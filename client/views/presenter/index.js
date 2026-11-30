@@ -34,6 +34,7 @@ import {
   normalizeNotesStrings,
 } from './deck-controller.js';
 import { attachPresenterKeys } from './keys.js';
+import { attachPointerFocusRelease } from './pointer-focus.js';
 import { attachSwipeNavigation } from '../../lib/dom/swipe-nav.js';
 import { ensureFollowAlongTranslations } from './translate-fill.js';
 import {
@@ -287,6 +288,9 @@ export async function renderPresenter(root, id) {
 
   shell.append(top, deck, progress);
   root.append(shell);
+  // A clicked control hands focus back so the presenter keys keep working
+  // (DY-882); one rule for the topbar, the console and the builds switch.
+  const detachPointerFocus = attachPointerFocusRelease(shell);
 
   // Presenter console rail: docked inside the deck, revealed by the toggle.
   // Same language source as the stage (deck-controller's `mountSlides`): the
@@ -785,6 +789,7 @@ export async function renderPresenter(root, id) {
     pauseVideoEmbeds,
     cleanupSlideRuntimes,
     detachKeys,
+    detachPointerFocus,
     detachSwipe,
     detachFullscreen,
     closeSessionEvents,
