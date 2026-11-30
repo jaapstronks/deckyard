@@ -29,6 +29,7 @@ export function attachPresenterKeys({
   onClearDrawings,
   onTogglePersistentDraw,
   onToggleAutoAdvance,
+  onToggleSteps,
   onToggleHelp,
 } = {}) {
   const onKeyDown = (e) => {
@@ -85,6 +86,12 @@ export function attachPresenterKeys({
     if (e.key.toLowerCase() === 'a') {
       e.preventDefault();
       onToggleAutoAdvance?.();
+    }
+    // S: builds on/off for this session only (the deck setting is untouched).
+    // A plain key only, so Cmd/Ctrl+S never flips builds mid-talk.
+    if (e.key.toLowerCase() === 's' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      e.preventDefault();
+      onToggleSteps?.();
     }
     // "?" (Shift+/) opens the shortcut help overlay.
     if (e.key === '?') {

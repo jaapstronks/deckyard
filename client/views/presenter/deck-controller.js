@@ -607,19 +607,28 @@ export function createPresenterDeckController({
     }
   };
 
+  // The stage's `data-step-mode` drives the CSS flash prevention for builds
+  // (70-step-reveal.css); it follows the live step mode, not the deck setting,
+  // so switching builds mid-talk (DY-881) neither pre-hides nor flashes.
+  const syncStepModeAttr = () => {
+    const wrap = getStageWrap();
+    if (!wrap) return;
+    if (getStepParagraphs?.()) wrap.dataset.stepMode = 'on';
+    else delete wrap.dataset.stepMode;
+  };
+
+  /**
+   * Turn builds on or off for this presenting session. Enabling restarts the
+   * current slide at step 0; disabling shows everything. The deck setting is
+   * not written: the change reaches the projector window and follow-along
+   * through the regular state broadcast.
+   * @param {boolean} enabled
+   */
   const setStepModeEnabled = (enabled) => {
-    const next = !!enabled;
-    setStepParagraphs?.(next);
-    // Re-apply to current slide: enabling starts at 0; disabling shows all.
+    setStepParagraphs?.(!!enabled);
+    syncStepModeAttr();
     const section = slides?.[idx];
     if (!section) return;
-    const mode = step.getStepMode(section);
-    if (!next || !mode) {
-      stepIdx = 0;
-      applyStepToSection(section);
-      afterChange();
-      return;
-    }
     stepIdx = 0;
     applyStepToSection(section);
     afterChange();
@@ -646,6 +655,7 @@ export function createPresenterDeckController({
     stepParagraphs: remoteStepParagraphs,
   } = {}) => {
     setStepParagraphs?.(!!remoteStepParagraphs);
+    syncStepModeAttr();
     const target = clampIndex(Number(slideIndex) || 0);
     if (target !== idx) {
       show(target, {

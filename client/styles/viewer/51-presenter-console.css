@@ -103,6 +103,39 @@ html.is-fullscreen .presenter-shell.is-console .deck {
   margin: 0;
 }
 
+/* --- Builds switch (DY-881) --------------------------------------------- */
+/* One row: checkbox switch, label, shortcut hint. The label wraps under a
+   large text size instead of pushing the hint out of the 360px rail. */
+.presenter-console-builds {
+  display: flex;
+  align-items: center;
+  gap: var(--ps-space-2);
+  padding: var(--ps-space-2) var(--ps-space-3);
+  border: 1px solid hsl(var(--app-border-default));
+  border-radius: 0.5rem;
+  cursor: pointer;
+  color: hsl(var(--app-text-primary));
+}
+.presenter-console-builds-input {
+  flex: none;
+  margin: 0;
+  accent-color: hsl(var(--app-accent-primary));
+}
+.presenter-console-builds-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.presenter-console-builds-key {
+  flex: none;
+  padding: 0 var(--ps-space-1-5);
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: var(--ps-text-sm);
+  color: hsl(var(--app-text-secondary));
+  border: 1px solid hsl(var(--app-border-default));
+  border-radius: 0.3rem;
+}
+
 /* --- Section labels ------------------------------------------------------ */
 .presenter-console-label {
   font-size: 0.6875rem;
