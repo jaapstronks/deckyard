@@ -68,6 +68,10 @@ function getShortcutGroups() {
           keys: ['A'],
           desc: t('presenter.shortcuts.autoAdvance', 'Toggle auto-advance'),
         },
+        {
+          keys: ['S'],
+          desc: t('presenter.shortcuts.builds', 'Builds on/off'),
+        },
       ],
     },
     {

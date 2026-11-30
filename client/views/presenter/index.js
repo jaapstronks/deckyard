@@ -212,8 +212,9 @@ export async function renderPresenter(root, id) {
   let closeSessionEvents = null;
   let keepAliveTid = null;
 
-  // Deck-level presenter stepping ("Stappen"). Controlled from the editor settings modal
-  // and persisted with the presentation (single source of truth).
+  // Presenter stepping ("Stappen"). Seeded from the deck setting (editor →
+  // Deck settings, persisted with the presentation); the presenter can switch
+  // it for this session only with the console switch or S (DY-881).
   let stepParagraphs = !!pres?.settings?.stepParagraphs;
   // Reveal style for step-by-step builds (theme default → deck override). Phase
   // 1 is a single global style; typewriter-per-bullet is the notable one.
@@ -291,10 +292,27 @@ export async function renderPresenter(root, id) {
   // Same language source as the stage (deck-controller's `mountSlides`): the
   // console's next-slide thumb renders the same slide types and reads the same
   // built-in copy, so it must not be left on the default language.
+  // Builds on/off mid-talk (DY-881): the console switch and the S key share
+  // this one path. Session-only: the deck setting stays as saved; the deck
+  // controller broadcasts the new mode to the projector and follow-along.
+  const setStepMode = (enabled) => {
+    deckCtl?.setStepModeEnabled?.(!!enabled);
+    presenterConsole?.syncStepMode();
+    edgeHintCtl.show(
+      stepParagraphs
+        ? t('presenter.stepModeOn', 'Builds: on')
+        : t('presenter.stepModeOff', 'Builds: off'),
+    );
+  };
+
   presenterConsole = createPresenterConsole({
     theme,
     presentationId: id,
     lang: resolveDeckLang(pres),
+    stepMode: {
+      getEnabled: () => stepParagraphs,
+      onChange: (enabled) => setStepMode(enabled),
+    },
   });
   deck.append(presenterConsole.el);
 
@@ -565,6 +583,7 @@ export async function renderPresenter(root, id) {
       if (!autoAdvanceEnabled) return;
       autoAdvance.toggle();
     },
+    onToggleSteps: () => setStepMode(!stepParagraphs),
     onToggleHelp: () => toggleShortcutsHelp(),
     onEscape: async () => {
       // Escape cascades from "least destructive" to "leave": dismiss the help
