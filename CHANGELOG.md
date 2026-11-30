@@ -4,6 +4,21 @@ Notable changes to Deckyard. The format follows
 [Keep a Changelog](https://keepachangelog.com/); given the project's pace,
 entries are grouped per release rather than exhaustively listed.
 
+## [1.105.0](https://github.com/jaapstronks/deckyard/compare/v1.104.1...v1.105.0) (2026-11-30)
+
+
+### Added
+
+* builds can be switched on and off while presenting (DY-881) ([#2035](https://github.com/jaapstronks/deckyard/issues/2035)) ([f3efd74](https://github.com/jaapstronks/deckyard/commit/f3efd74b559de5d1091bf25689c8beb586c45293))
+
+
+### Fixed
+
+* a clicked presenter control hands focus back to the deck (DY-882) ([#2036](https://github.com/jaapstronks/deckyard/issues/2036)) ([95a92b2](https://github.com/jaapstronks/deckyard/commit/95a92b29ecefb55bcb6d341cda081b62132f0bc7))
+* capture browsers start with spellcheck off (DY-878) ([#2037](https://github.com/jaapstronks/deckyard/issues/2037)) ([4d7536a](https://github.com/jaapstronks/deckyard/commit/4d7536aaa0b30600484a9c21a8986a82b15beaf3))
+* inviting a colleague gives edit by default, and the button names the role (DY-876) ([#2032](https://github.com/jaapstronks/deckyard/issues/2032)) ([7155cbc](https://github.com/jaapstronks/deckyard/commit/7155cbc255588c273fec0b171713c1f97888aa86))
+* the Dutch invite mail names the deck before the verb (DY-877) ([#2034](https://github.com/jaapstronks/deckyard/issues/2034)) ([ebb1a6b](https://github.com/jaapstronks/deckyard/commit/ebb1a6bbe3f4e143075a9ec8d8c4447be40c7038))
+
 ## [1.104.1](https://github.com/jaapstronks/deckyard/compare/v1.104.0...v1.104.1) (2026-11-25)
 
 
