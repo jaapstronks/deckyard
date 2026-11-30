@@ -19,14 +19,9 @@ export function createStepModeSwitch({ getEnabled, onChange } = {}) {
     role: 'switch',
     class: 'presenter-console-builds-input',
   });
-  const onInput = () => {
-    onChange?.(input.checked);
-    // A clicked switch would keep focus, and the presenter keys skip a focused
-    // input: Space would flip builds back instead of advancing. Hand focus
-    // back to the deck after a pointer click; a keyboard user who tabbed here
-    // (`:focus-visible`) keeps their place.
-    if (!input.matches(':focus-visible')) input.blur();
-  };
+  // Focus after a pointer click is released by the presenter-wide rule
+  // (`pointer-focus.js`, DY-882), like every other presenter control.
+  const onInput = () => onChange?.(input.checked);
   input.addEventListener('change', onInput);
 
   const el = h('label', { class: 'presenter-console-builds' }, [
