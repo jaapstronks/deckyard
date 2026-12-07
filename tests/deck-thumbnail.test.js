@@ -311,6 +311,20 @@ function getThumbnail(repoRoot, id, headers = {}) {
   ).then(() => res);
 }
 
+test('a trashed deck still shows its cached thumbnail to its owner', async () => {
+  const repoRoot = await tmpRoot();
+  const deck = await seedCachedDeck(repoRoot, 'Trashed deck');
+  assert.ok(
+    await deletePresentation(testScope(), deck.id, {
+      actorEmail: 'owner@example.com',
+    }),
+  );
+
+  const response = await getThumbnail(repoRoot, deck.id);
+  assert.equal(response.statusCode, 200);
+  assert.ok(response.body.equals(deck.webp));
+});
+
 test('a second request holding the current ETag gets a bodiless 304', async () => {
   const repoRoot = await tmpRoot();
   const deck = await seedCachedDeck(repoRoot, 'Conditional deck');

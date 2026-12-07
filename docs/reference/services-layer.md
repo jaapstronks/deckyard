@@ -24,7 +24,7 @@ The common call shape is `(scope, identity, input)`. The storage scope selects t
 - MCP uses `actorOf(context)` from `server/mcp/presentation-access.js` to construct its actor.
 - Services that admit verified share-link guests accept `{ guest, shareLink }` instead of `{ actor }`. A guest is not a user actor; the internal share-link routes resolve that identity.
 
-`loadPresentationForActor()` in `server/services/presentations.js` loads a deck within the supplied scope and checks the requested access. Read is the baseline for actor access; write, delete, manage, transfer, comment and moderate request their corresponding rights. An absent or out-of-scope deck throws `NotFoundError`; a deck present in scope without the required right throws `ForbiddenError`. The authorization deciders live in `server/utils/presentation-authz/index.js`.
+`loadPresentationForActor()` in `server/services/presentations.js` loads an active deck within the supplied scope and checks the requested access. Read is the baseline for actor access; write, delete, manage, transfer, comment and moderate request their corresponding rights. An absent, out-of-scope or trashed deck throws `NotFoundError`. An active deck present in scope without the required right throws `ForbiddenError`. Restore, permanent deletion and trash-card thumbnails use operation-specific checks. The authorization deciders live in `server/utils/presentation-authz/index.js`.
 
 For example, an adapter that has already authenticated its caller can load a deck for writing:
 

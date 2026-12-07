@@ -5,6 +5,7 @@
 import { permanentlyDeletePresentation } from '../../../services/permanent-delete.js';
 import {
   listTrashPage,
+  requirePermanentDeleteAccess,
   restorePresentation,
 } from '../../../services/presentations.js';
 import {
@@ -13,7 +14,6 @@ import {
   storageError,
 } from '../../../utils/http.js';
 import { withDeckCardFields } from '../../../utils/deck-card-fields.js';
-import { withPresentationAuth } from '../../../utils/route-middleware.js';
 
 /**
  * Human copy per failure the permanent-delete seam can report. A map rather
@@ -95,15 +95,7 @@ export async function handlePresentationPermanentDelete(
     return methodNotAllowed(res, ['DELETE']);
   }
 
-  // Permanent deletion is the owner's, as moving to the trash is (D49).
-  const existing = await withPresentationAuth({
-    storageScope,
-    id,
-    authedUser,
-    res,
-    permission: 'delete',
-  });
-  if (!existing) return true;
+  await requirePermanentDeleteAccess(storageScope, { actor: authedUser }, id);
 
   const deleted = await permanentlyDeletePresentation({
     repoRoot,
