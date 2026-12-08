@@ -52,6 +52,9 @@ info:
     their daily quota instead. A request-rate-limited response also includes
     `Retry-After`, the seconds until the next request can be admitted.
 
+    Model routes can also return 429 `ai_quota_exceeded` when the installation's
+    daily model-call quota is exhausted. Use `details.retryAfter` for this error.
+
     ## Errors
 
     The API uses standard HTTP status codes:
@@ -1352,7 +1355,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '429':
-          $ref: '#/components/responses/RateLimited'
+          $ref: '#/components/responses/AiRateLimited'
         '502':
           description: >-
             The provider failed, or the translation is incomplete. A
@@ -1858,7 +1861,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '429':
-          $ref: '#/components/responses/RateLimited'
+          $ref: '#/components/responses/AiRateLimited'
         '502':
           $ref: '#/components/responses/BadGateway'
         '503':
@@ -1938,7 +1941,7 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
         '429':
-          $ref: '#/components/responses/RateLimited'
+          $ref: '#/components/responses/AiRateLimited'
         '502':
           $ref: '#/components/responses/BadGateway'
         '503':
@@ -2989,6 +2992,56 @@ components:
           type: object
           description: Optional structured extra, omitted when absent.
 
+    RateLimitError:
+      allOf:
+        - $ref: '#/components/schemas/Error'
+        - type: object
+          properties:
+            error:
+              type: string
+              enum: [rate_limited]
+            details:
+              type: object
+              description: Present for a daily API-key limit.
+              required: [limit, used, resetAt]
+              properties:
+                limit:
+                  type: integer
+                  description: Daily API-key request limit
+                used:
+                  type: integer
+                  description: Requests used today
+                resetAt:
+                  description: Unix timestamp in seconds when the limit resets.
+                  oneOf:
+                    - type: string
+                      pattern: '^[0-9]+$'
+                    - type: integer
+                      description: Fallback when the usage lookup fails.
+
+    AiQuotaError:
+      allOf:
+        - $ref: '#/components/schemas/Error'
+        - type: object
+          required: [details]
+          properties:
+            error:
+              type: string
+              enum: [ai_quota_exceeded]
+            details:
+              type: object
+              required: [limit, used, retryAfter]
+              properties:
+                limit:
+                  type: integer
+                  description: Daily model-call limit for the installation
+                used:
+                  type: integer
+                  description: Model calls reserved today across the installation
+                retryAfter:
+                  type: integer
+                  description: Seconds until the next UTC day
+
   responses:
     BadRequest:
       description: Bad request
@@ -3042,7 +3095,7 @@ components:
         `X-RateLimit-*` and `Retry-After`; the daily AI/export limiters set
         `X-RateLimit-*` and carry `limit`, `used` and `resetAt` inside
         `details`. The daily limiters do not set `Retry-After`.
-      headers:
+      headers: &rateLimitHeaders
         X-RateLimit-Limit:
           schema:
             type: integer
@@ -3053,28 +3106,34 @@ components:
           schema:
             type: integer
         Retry-After:
+          description: >-
+            Seconds until the request limiter can admit another request.
+            Only set for the request limiter.
           schema:
             type: integer
       content:
         application/json:
           schema:
-            allOf:
-              - $ref: '#/components/schemas/Error'
-              - type: object
-                properties:
-                  details:
-                    type: object
-                    description: Present for the daily limiters.
-                    properties:
-                      limit:
-                        type: integer
-                        description: Daily limit
-                      used:
-                        type: integer
-                        description: Requests used today
-                      resetAt:
-                        type: integer
-                        description: Unix timestamp when the limit resets
+            $ref: '#/components/schemas/RateLimitError'
+
+    AiRateLimited:
+      description: >-
+        `rate_limited` means the request limiter or the daily AI limit for
+        the API key refused the request. The request limiter sets
+        `X-RateLimit-*` and `Retry-After`. The daily AI limit sets
+        `X-RateLimit-*` for the key's daily AI budget and includes
+        `limit`, `used` and `resetAt` in `details`.
+        `ai_quota_exceeded` means the installation used its daily model-call
+        quota. It carries the existing request limiter's `X-RateLimit-*`
+        headers and reports the wait in `details.retryAfter` (seconds).
+        Only the request limiter sets the `Retry-After` header.
+      headers: *rateLimitHeaders
+      content:
+        application/json:
+          schema:
+            oneOf:
+              - $ref: '#/components/schemas/RateLimitError'
+              - $ref: '#/components/schemas/AiQuotaError'
 
     BadGateway:
       description: >-

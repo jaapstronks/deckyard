@@ -23,8 +23,10 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { Readable } from 'node:stream';
 import http from 'node:http';
+import { parse as parseYaml } from 'yaml';
 import { brandSeedRow } from './helpers/theme-seed.js';
 
 process.env.AUTH_SECRET = ['deckyard', 'test', 'auth']
@@ -41,9 +43,44 @@ const { createFakeDb } = await import('./helpers/fake-db.js');
 const { __setTestDb } = await import('../server/db/client.js');
 const { initializeStorage } = await import('../server/db/lifecycle.js');
 const { handleAi } = await import('../server/routes/public-api/v1/ai.js');
-const { checkRequestRateLimit } =
+const { checkRequestRateLimit, withV1ErrorHandler } =
   await import('../server/routes/public-api/v1/middleware.js');
 const { getLlmStatus } = await import('../server/utils/llm/config.js');
+const { AiQuotaError } = await import('../server/utils/llm/meter.js');
+
+const spec = parseYaml(
+  readFileSync(new URL('../docs/openapi.yaml', import.meta.url), 'utf8'),
+);
+const aiLimitPaths = [
+  '/ai/wizard',
+  '/ai/append-slides',
+  '/presentations/{id}/translate',
+];
+
+function documented429Variant(res) {
+  const ref = spec.paths['/ai/wizard'].post.responses[res.statusCode].$ref;
+  const response = spec.components.responses[ref.split('/').at(-1)];
+  const variants = response.content['application/json'].schema.oneOf;
+  assert.ok(variants, 'the AI 429 must describe distinct error variants');
+  const shape = variants
+    .map(({ $ref }) => spec.components.schemas[$ref.split('/').at(-1)].allOf[1])
+    .find(({ properties }) => properties.error.enum.includes(res.body.error));
+  assert.ok(shape, `the AI 429 must document ${res.body.error}`);
+
+  const rateHeaders = Object.keys(res.headers).filter((header) =>
+    header.startsWith('X-RateLimit-'),
+  );
+  assert.deepEqual(
+    Object.keys(response.headers).sort(),
+    [...rateHeaders, 'Retry-After'].sort(),
+  );
+  assert.equal(res.headers['Retry-After'], undefined);
+  for (const header of rateHeaders) {
+    assert.equal(response.headers[header].schema.type, 'integer', header);
+    assert.match(String(res.headers[header]), /^\d+$/, header);
+  }
+  return shape;
+}
 
 /**
  * Install a freshly seeded double and point the storage facade at Postgres.
@@ -196,8 +233,57 @@ test('POST /ai/wizard answers 429 with limit details when the daily AI budget is
   assert.equal(ctx.res.body.error, 'rate_limited');
   assert.equal(ctx.res.body.details.limit, 10);
   assert.equal(ctx.res.body.details.used, 10);
-  assert.ok(ctx.res.body.details.resetAt, 'the details name the reset moment');
+  assert.match(ctx.res.body.details.resetAt, /^\d+$/);
+  assert.equal(
+    ctx.res.body.details.resetAt,
+    ctx.res.headers['X-RateLimit-Reset'],
+  );
   assert.equal(ctx.res.headers['X-RateLimit-Remaining'], '0');
+  const { details } = documented429Variant(ctx.res).properties;
+  assert.deepEqual(details.required, Object.keys(ctx.res.body.details));
+  assert.equal(details.properties.limit.type, 'integer');
+  assert.equal(details.properties.used.type, 'integer');
+  assert.deepEqual(
+    details.properties.resetAt.oneOf.map(({ type }) => type),
+    ['string', 'integer'],
+  );
+});
+
+test('all three v1 model routes document the serialized installation quota refusal', async () => {
+  const ctx = makeCtx('POST', '/api/v1/ai/wizard');
+  ctx.apiKey.id = 'installation-quota-contract';
+  assert.equal(await checkRequestRateLimit(ctx), true);
+  const details = { limit: 500, used: 500, retryAfter: 3600 };
+  await withV1ErrorHandler('test', async () => {
+    throw new AiQuotaError(details);
+  })(ctx);
+
+  assert.equal(ctx.res.statusCode, 429);
+  assert.equal(ctx.res.body.error, 'ai_quota_exceeded');
+  assert.deepEqual(ctx.res.body.details, details);
+  for (const name of Object.keys(ctx.requestRateLimitHeaders)) {
+    assert.equal(ctx.res.headers[name], ctx.requestRateLimitHeaders[name]);
+  }
+
+  const shape = documented429Variant(ctx.res);
+  assert.ok(shape.required.includes('details'));
+  assert.deepEqual(shape.properties.details.required, Object.keys(details));
+  assert.deepEqual(
+    Object.fromEntries(
+      Object.entries(shape.properties.details.properties).map(
+        ([field, schema]) => [field, schema.type],
+      ),
+    ),
+    { limit: 'integer', used: 'integer', retryAfter: 'integer' },
+  );
+  const refs = aiLimitPaths.map(
+    (path) => spec.paths[path].post.responses[429].$ref,
+  );
+  assert.equal(
+    new Set(refs).size,
+    1,
+    'all model routes share the same 429 response',
+  );
 });
 
 test('POST /ai/wizard without raw content answers 400', async () => {
