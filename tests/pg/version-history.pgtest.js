@@ -155,7 +155,7 @@ pgDescribe('version history via the facade (real PostgreSQL)', () => {
     };
 
     // Let PostgreSQL finish the first prune statement, then commit a backup
-    // on another connection before resolving that result to the pruner.
+    // in a separate transaction before resolving that result to the pruner.
     // A separate keep-list SELECT would now hand back stale exclusions.
     let writingBackup = false;
     let backup;
