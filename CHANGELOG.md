@@ -4,6 +4,21 @@ Notable changes to Deckyard. The format follows
 [Keep a Changelog](https://keepachangelog.com/); given the project's pace,
 entries are grouped per release rather than exhaustively listed.
 
+## [1.105.1](https://github.com/jaapstronks/deckyard/compare/v1.105.0...v1.105.1) (2026-12-08)
+
+
+### Fixed
+
+* dispatch only complete SSE frames (DY-886) ([#2047](https://github.com/jaapstronks/deckyard/issues/2047)) ([0619f3c](https://github.com/jaapstronks/deckyard/commit/0619f3cbc87259a5401c871f92a0d7ad343dc020))
+* document the public API AI quota response (DY-887) ([#2048](https://github.com/jaapstronks/deckyard/issues/2048)) ([83f889e](https://github.com/jaapstronks/deckyard/commit/83f889e6fc50661e4a04ffd776ef7cb61d442675))
+* prune presentation versions atomically (DY-885) ([#2045](https://github.com/jaapstronks/deckyard/issues/2045)) ([dc988c3](https://github.com/jaapstronks/deckyard/commit/dc988c348964a9fe388b73b9bcc129c03236f79e))
+
+
+### Security
+
+* a translation loads nothing its source did not (DY-868) ([#2020](https://github.com/jaapstronks/deckyard/issues/2020)) ([60e06b3](https://github.com/jaapstronks/deckyard/commit/60e06b37a9f421f18bc58e625027cc34a3772109))
+* the slide sanitizer drops what sits inside a select (DY-867) ([#2021](https://github.com/jaapstronks/deckyard/issues/2021)) ([459c318](https://github.com/jaapstronks/deckyard/commit/459c3185812f0670485ae0b4a615aa23933ebced))
+
 ## [1.105.0](https://github.com/jaapstronks/deckyard/compare/v1.104.1...v1.105.0) (2026-12-08)
 
 
