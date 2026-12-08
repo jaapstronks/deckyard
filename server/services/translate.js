@@ -58,6 +58,9 @@ import {
   slideTextRows,
 } from '../../shared/i18n-progress.js';
 import { valueAtPath } from '../../shared/slide-types/text-fields.js';
+import { getSlideType } from '../../shared/slide-types/registry.js';
+import { resolveFieldDef } from '../../shared/slide-types/field-lookup.js';
+import { validateFieldValue } from '../../shared/slide-types/field-types.js';
 import {
   AppError,
   NotFoundError,
@@ -265,7 +268,7 @@ function applyMissingAnswers(
   plannedTarget,
   filled,
   missing,
-  { allowEmpty = false, accepted = null } = {},
+  { slideTypes, allowEmpty = false, accepted = null },
 ) {
   const result = structuredClone(freshTarget);
   const byId = (version, id) =>
@@ -309,6 +312,16 @@ function applyMissingAnswers(
     const translated = valueAtPath(answer.content, path);
     if (typeof translated !== 'string' || (!allowEmpty && !translated.trim()))
       continue;
+    if (!allowEmpty) {
+      const def = getSlideType(fresh.type, slideTypes);
+      const field = resolveFieldDef(def?.fields, path);
+      // Discard an overlong answer even if an authoring write would truncate it.
+      if (
+        field &&
+        validateFieldValue(translated, { ...field, overflow: undefined }).length
+      )
+        continue;
+    }
     let node = current.content;
     for (let i = 0; i < path.length - 1; i += 1) {
       if (!node || typeof node !== 'object') break;
@@ -547,7 +560,7 @@ export async function translatePresentation(
         plannedTarget,
         blank,
         fields,
-        { allowEmpty: true },
+        { slideTypes, allowEmpty: true },
       );
       for (const row of slideTextRows(src, cleared, { slideTypes })) {
         if (!row.target.trim()) {
@@ -561,7 +574,7 @@ export async function translatePresentation(
         plannedTarget,
         blank,
         fields,
-        { allowEmpty: true },
+        { slideTypes, allowEmpty: true },
       );
       freshTarget = cleared;
       overwritePrepared = true;
@@ -586,7 +599,7 @@ export async function translatePresentation(
       plannedBatch,
       translated,
       fields,
-      { accepted },
+      { slideTypes, accepted },
     );
     const acceptedKeys = new Set(
       accepted.map((row) => translationFieldKey(row.slideId, row.path)),
@@ -778,7 +791,10 @@ export async function runMissingTranslation(
   const accepted = [];
   const merged = recordTranslatedVersion(
     source,
-    applyMissingAnswers(freshTarget, target, filled, missing, { accepted }),
+    applyMissingAnswers(freshTarget, target, filled, missing, {
+      slideTypes,
+      accepted,
+    }),
     from,
     { previous: freshTarget, slideTypes },
   );

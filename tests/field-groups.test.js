@@ -63,6 +63,12 @@ describe('field-lookup', () => {
     assert.equal(resolveFieldDef(null, 'title'), null);
     assert.equal(resolveFieldDef(DEF.fields, ''), null);
   });
+
+  it('resolves path arrays with literal field keys and numeric indices', () => {
+    const text = { key: 'text.en', type: 'string' };
+    const fields = [{ key: '0', type: 'items', itemFields: [text] }];
+    assert.equal(resolveFieldDef(fields, ['0', 0, 'text.en']), text);
+  });
 });
 
 describe('field-groups: declaration readers', () => {

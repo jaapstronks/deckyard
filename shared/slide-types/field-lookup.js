@@ -1,8 +1,9 @@
 /**
  * Resolve a `data-inline-field` key against a slide type's `fields[]`.
  *
- * The key may be dotted (`items.0.text`, `rows.0.blocks.1.title`): a numeric
- * segment descends into the preceding collection field's `itemFields`. Both
+ * The key may be dotted (`items.0.text`, `rows.0.blocks.1.title`) or a path
+ * array. A numeric index descends into the preceding field's `itemFields`.
+ * Path arrays distinguish literal field keys from indices and dots. Both
  * affordance axes — the field's text ROLE (text-roles.js) and its GROUP
  * membership (field-groups.js) — need this same walk, so it lives here rather
  * than in either of them; that also keeps those two modules free of a cycle.
@@ -12,15 +13,20 @@
  * The field declaration a key points at, or null when the key does not resolve
  * against this schema.
  * @param {Array<Object>} fields - a slide type's `fields` array
- * @param {string} key - the field key from `data-inline-field`
+ * @param {string|Array<string|number>} key - a dotted key or a field path
  * @returns {Object|null}
  */
 export function resolveFieldDef(fields, key) {
   if (!Array.isArray(fields) || !key) return null;
+  const path = Array.isArray(key)
+    ? key
+    : String(key)
+        .split('.')
+        .map((part) => (/^\d+$/.test(part) ? Number(part) : part));
   let defs = fields;
   let field = null;
-  for (const part of String(key).split('.')) {
-    if (/^\d+$/.test(part)) {
+  for (const part of path) {
+    if (typeof part === 'number') {
       // index into a collection field -> descend into its itemFields
       defs = field && Array.isArray(field.itemFields) ? field.itemFields : [];
       continue;

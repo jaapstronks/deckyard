@@ -192,13 +192,13 @@ const MODEL_ANSWER = JSON.stringify({
 });
 
 /** Swap the provider's `fetch` for a double for one test; counts the calls. */
-function stubModel(t) {
+function stubModel(t, answer = MODEL_ANSWER) {
   const saved = globalThis.fetch;
   const calls = [];
   globalThis.fetch = async (_url, opts = {}) => {
     calls.push(opts);
     return new Response(
-      JSON.stringify({ choices: [{ message: { content: MODEL_ANSWER } }] }),
+      JSON.stringify({ choices: [{ message: { content: answer } }] }),
       { status: 200, headers: { 'Content-Type': 'application/json' } },
     );
   };
@@ -938,6 +938,133 @@ for (const [name, translate] of [
     assert.ok(vendor.count() > 1);
   });
 }
+
+for (const [mode, route] of [
+  ['new version', 'translate'],
+  ['overwrite', 'translate'],
+  ['fill gaps', 'translate/missing'],
+]) {
+  test(`${mode}: overlong model text remains missing while valid text is saved`, async (t) => {
+    const nl = {
+      ...NL,
+      slides: [
+        slide('slide-1', 'Hoi', 'content-slide'),
+        slide('slide-2', 'Twee', 'content-slide'),
+      ],
+    };
+    const db = await installDb({ nl, de: null });
+    const longTitle = 'a'.repeat(200);
+    const validTitle = 'b'.repeat(120);
+    if (mode === 'overwrite')
+      storedDeck(db).i18n.versions.de = structuredClone(nl);
+    if (mode === 'fill gaps') {
+      storedDeck(db).i18n.versions.de = {
+        title: 'Fahrplan',
+        slides: nl.slides.map(({ id, type }) => slide(id, '', type)),
+      };
+    }
+    stubModel(
+      t,
+      JSON.stringify({
+        title: 'Fahrplan',
+        slides: [
+          slide('slide-1', longTitle, 'content-slide'),
+          slide('slide-2', validTitle, 'content-slide'),
+        ],
+        translations: { f0: longTitle, f1: validTitle },
+      }),
+    );
+
+    const result = await editorPost(
+      OWNER,
+      {
+        from: 'nl',
+        to: 'de',
+        ...(mode === 'overwrite' ? { overwrite: true } : {}),
+      },
+      route,
+    );
+
+    const { versions, translation } = storedDeck(db).i18n;
+    assert.deepEqual(titles(versions.de), ['', validTitle]);
+    assert.equal(translation.de.missingCount, 1);
+    assert.equal(
+      versions.de.translationSources[translationFieldKey('slide-1', ['title'])],
+      undefined,
+    );
+    assert.deepEqual(
+      versions.de.translationSources[translationFieldKey('slide-2', ['title'])],
+      translationSource('nl', 'Twee'),
+    );
+    if (route === 'translate') {
+      assert.equal(result.statusCode, 502);
+      assert.equal(result.json().error, 'translation_partial');
+    } else {
+      assert.equal(result.statusCode, 200);
+    }
+  });
+}
+
+test('fill gaps validates a nested text field at its own path', async (t) => {
+  const content = {
+    rows: [{ blocks: [{ title: 'Blok', body: 'Tekst' }] }],
+  };
+  const nl = {
+    title: 'Roadmap',
+    slides: [{ id: 'nested', type: 'text-blocks-slide', content }],
+  };
+  const de = structuredClone(nl);
+  de.title = 'Fahrplan';
+  const block = de.slides[0].content.rows[0].blocks[0];
+  block.title = '';
+  block.body = '';
+  const db = await installDb({ nl, de });
+  const text = 'a'.repeat(81);
+  stubModel(t, JSON.stringify({ translations: { f0: text, f1: text } }));
+
+  const result = await editorPost(
+    OWNER,
+    { from: 'nl', to: 'de' },
+    'translate/missing',
+  );
+
+  assert.equal(result.statusCode, 200);
+  const { versions, translation } = storedDeck(db).i18n;
+  assert.deepEqual(versions.de.slides[0].content.rows[0].blocks[0], {
+    title: '',
+    body: text,
+  });
+  assert.equal(translation.de.missingCount, 1);
+});
+
+test('fill gaps leaves overlong image alt text missing rather than clipping it', async (t) => {
+  const nl = {
+    title: 'Roadmap',
+    slides: [
+      {
+        id: 'photo',
+        type: 'image-slide',
+        content: { alt: 'Foto van het team' },
+      },
+    ],
+  };
+  const de = structuredClone(nl);
+  de.title = 'Fahrplan';
+  de.slides[0].content.alt = '';
+  const db = await installDb({ nl, de });
+  stubModel(t, JSON.stringify({ translations: { f0: 'a'.repeat(200) } }));
+
+  const result = await editorPost(
+    OWNER,
+    { from: 'nl', to: 'de' },
+    'translate/missing',
+  );
+
+  assert.equal(result.statusCode, 200);
+  const { versions, translation } = storedDeck(db).i18n;
+  assert.equal(versions.de.slides[0].content.alt, '');
+  assert.equal(translation.de.missingCount, 1);
+});
 
 test('a failed batch saves earlier slides and a retry fills the gaps', async (t) => {
   const db = await installDb({ nl: LARGE_NL, de: null });
