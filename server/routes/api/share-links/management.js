@@ -118,14 +118,18 @@ async function handleShareLinkUpdate(
 ) {
   const parsed = await requireJsonBody(req, res);
   if (!parsed.ok) return true;
-  const body = parsed.body;
+  const body = parsed.body ?? {};
+  const updates = {};
+  for (const field of ['label', 'expiresAt', 'maxUses']) {
+    if (Object.hasOwn(body, field)) updates[field] = body[field];
+  }
 
   const shareLink = await updateShareLinkForActor(
     storageScope,
     { actor: authedUser },
     presentationId,
     linkId,
-    { label: body?.label, expiresAt: body?.expiresAt, maxUses: body?.maxUses },
+    updates,
   );
   serveJson(res, 200, shareLink);
   return true;

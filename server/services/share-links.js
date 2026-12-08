@@ -21,11 +21,14 @@ import {
 import { isValidShareLinkPermission } from '../../shared/constants/permissions.js';
 import { loadPresentationForActor } from './presentations.js';
 
-async function managedDeckScope(scope, identity, presentationId) {
+async function loadManagedDeck(scope, identity, presentationId) {
   const pres = await loadPresentationForActor(scope, identity, presentationId, {
     access: 'manage',
   });
-  return { ...scope, organizationId: pres.organizationId };
+  return {
+    id: pres.id,
+    deckScope: { ...scope, organizationId: pres.organizationId },
+  };
 }
 
 async function requireDeckLink(scope, presentationId, linkId) {
@@ -40,8 +43,12 @@ export async function listShareLinksForActor(
   presentationId,
   options,
 ) {
-  const deckScope = await managedDeckScope(scope, identity, presentationId);
-  return listShareLinks(deckScope, presentationId, options);
+  const { id, deckScope } = await loadManagedDeck(
+    scope,
+    identity,
+    presentationId,
+  );
+  return listShareLinks(deckScope, id, options);
 }
 
 /** Issue a new share link for a managed deck. */
@@ -52,13 +59,17 @@ export async function createShareLinkForActor(
   options,
 ) {
   assertSharingEnabled();
-  const deckScope = await managedDeckScope(scope, identity, presentationId);
+  const { id, deckScope } = await loadManagedDeck(
+    scope,
+    identity,
+    presentationId,
+  );
   if (!isValidShareLinkPermission(options.permission)) {
     throw new ValidationError(
       'Invalid share-link permission. Must be view, comment, or edit.',
     );
   }
-  const result = await createShareLink(deckScope, presentationId, {
+  const result = await createShareLink(deckScope, id, {
     ...options,
     createdBy: identity.actor?.email,
   });
@@ -74,8 +85,12 @@ export async function revokeShareLinkForActor(
   linkId,
   options,
 ) {
-  const deckScope = await managedDeckScope(scope, identity, presentationId);
-  await requireDeckLink(deckScope, presentationId, linkId);
+  const { id, deckScope } = await loadManagedDeck(
+    scope,
+    identity,
+    presentationId,
+  );
+  await requireDeckLink(deckScope, id, linkId);
   const result = await revokeShareLink(
     deckScope,
     linkId,
@@ -91,10 +106,14 @@ export async function revokeAllShareLinksForActor(
   identity,
   presentationId,
 ) {
-  const deckScope = await managedDeckScope(scope, identity, presentationId);
+  const { id, deckScope } = await loadManagedDeck(
+    scope,
+    identity,
+    presentationId,
+  );
   const result = await revokeAllShareLinks(
     deckScope,
-    presentationId,
+    id,
     identity.actor?.email,
   );
   if (!result.ok) throwStorageFailure(result);
@@ -109,8 +128,12 @@ export async function updateShareLinkForActor(
   linkId,
   updates,
 ) {
-  const deckScope = await managedDeckScope(scope, identity, presentationId);
-  await requireDeckLink(deckScope, presentationId, linkId);
+  const { id, deckScope } = await loadManagedDeck(
+    scope,
+    identity,
+    presentationId,
+  );
+  await requireDeckLink(deckScope, id, linkId);
   const result = await updateShareLink(deckScope, linkId, updates);
   if (!result.ok) throwStorageFailure(result);
   return result.shareLink;

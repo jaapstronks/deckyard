@@ -88,7 +88,7 @@ export async function listCollaboratorsForActor(
   });
   const collaborators = await listCollaborators(
     deckScope(scope, pres),
-    presentationId,
+    pres.id,
   );
   const userMap = await getUsersByEmails(
     scope,
@@ -264,7 +264,7 @@ export async function inviteCollaborators(
 
     let result;
     try {
-      result = await addCollaborator(deckScope(scope, pres), presentationId, {
+      result = await addCollaborator(deckScope(scope, pres), pres.id, {
         userEmail,
         permission,
         invitedBy: actor?.email,
@@ -364,7 +364,7 @@ export async function updateCollaboratorForActor(
   }
   const result = await updateCollaboratorPermission(
     deckScope(scope, pres),
-    presentationId,
+    pres.id,
     userEmail,
     permission,
   );
@@ -393,7 +393,7 @@ export async function removeCollaboratorForActor(
   });
   const result = await removeCollaborator(
     deckScope(scope, pres),
-    presentationId,
+    pres.id,
     userEmail,
     identity.actor?.email,
     { message },
