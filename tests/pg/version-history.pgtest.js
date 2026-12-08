@@ -30,7 +30,9 @@ import {
   truncate,
 } from './helpers/harness.js';
 import { seedDefaultOrganization, seedPresentation } from './helpers/seed.js';
-import { testScope } from '../helpers/storage-scope.js';
+import { otherOrganizationScope, testScope } from '../helpers/storage-scope.js';
+import { __setTestDb } from '../../server/db/client.js';
+import { LANGUAGE_REMOVAL_REASON } from '../../server/services/language-versions.js';
 import {
   createPresentationVersion,
   listPresentationVersions,
@@ -39,6 +41,16 @@ import {
 } from '../../server/storage/presentations/index.js';
 
 const storageScope = testScope();
+
+function storedVersion(presentationId, createdAt, fields = {}) {
+  return {
+    presentation_id: presentationId,
+    organization_id: storageScope.organizationId,
+    presentation_data: { slides: [] },
+    created_at: createdAt,
+    ...fields,
+  };
+}
 
 pgDescribe('version history via the facade (real PostgreSQL)', () => {
   /** @type {import('kysely').Kysely<any>} */
@@ -116,5 +128,129 @@ pgDescribe('version history via the facade (real PostgreSQL)', () => {
     await prunePresentationVersions(storageScope, deckId);
     const list = await listPresentationVersions(storageScope, deckId);
     assert.strictEqual(list.length, 1, 'recent manual snapshot retained');
+  });
+
+  it('keeps a language backup committed while pruning is in progress', async () => {
+    const presentationId = await seedPresentation(db);
+    await db
+      .insertInto('presentation_versions')
+      .values([
+        storedVersion(presentationId, '2025-01-01'),
+        storedVersion(presentationId, '2025-02-01'),
+      ])
+      .execute();
+    const backupDeck = {
+      id: presentationId,
+      title: 'Bilingual deck',
+      revision: 3,
+      slides: [],
+      i18n: {
+        active: 'nl',
+        dominant: 'nl',
+        versions: {
+          nl: { title: 'Nederlandse titel', slides: [] },
+          'en-GB': { title: 'English title', slides: [] },
+        },
+      },
+    };
+
+    // Let PostgreSQL finish the first prune statement, then commit a backup
+    // on another connection before resolving that result to the pruner.
+    // A separate keep-list SELECT would now hand back stale exclusions.
+    let writingBackup = false;
+    let backup;
+    const interleavedDb = db.withPlugin({
+      transformQuery: ({ node }) => node,
+      async transformResult({ result }) {
+        if (!writingBackup) {
+          writingBackup = true;
+          backup = await createPresentationVersion(
+            storageScope,
+            presentationId,
+            backupDeck,
+            { reason: LANGUAGE_REMOVAL_REASON },
+          );
+        }
+        return result;
+      },
+    });
+
+    let deleted;
+    __setTestDb(interleavedDb);
+    try {
+      deleted = await prunePresentationVersions(storageScope, presentationId, {
+        keep: 1,
+      });
+    } finally {
+      __setTestDb(db);
+    }
+
+    assert.ok(backup, 'the overlapping write returned a backup');
+    const readable = await getPresentationVersion(
+      storageScope,
+      presentationId,
+      backup.id,
+    );
+    assert.ok(readable, 'the concurrent backup survives pruning');
+    assert.strictEqual(readable.reason, LANGUAGE_REMOVAL_REASON);
+    assert.deepStrictEqual(
+      readable.presentation.i18n.versions['en-GB'],
+      backupDeck.i18n.versions['en-GB'],
+    );
+    assert.strictEqual(deleted, 1);
+    assert.strictEqual(
+      (await listPresentationVersions(storageScope, presentationId)).length,
+      2,
+    );
+  });
+
+  it('prunes only the requested deck and organization, breaking ties by id', async () => {
+    const presentationId = await seedPresentation(db);
+    const otherDeck = await seedPresentation(db);
+    const { id: otherOrg } = await db
+      .insertInto('organizations')
+      .values({ name: 'Other Org', slug: 'other-org' })
+      .returning('id')
+      .executeTakeFirstOrThrow();
+    const keepId = '00000000-0000-4000-8000-000000000003';
+    await db
+      .insertInto('presentation_versions')
+      .values([
+        storedVersion(presentationId, '2025-02-01', {
+          id: '00000000-0000-4000-8000-000000000002',
+        }),
+        storedVersion(presentationId, '2025-02-01', { id: keepId }),
+        storedVersion(presentationId, '2025-01-01'),
+        storedVersion(otherDeck, '2025-03-01'),
+        // The schema allows an independent organization on a version row.
+        storedVersion(presentationId, '2025-03-01', {
+          organization_id: otherOrg,
+        }),
+      ])
+      .execute();
+
+    const prune = () =>
+      prunePresentationVersions(storageScope, presentationId, { keep: 1 });
+    assert.strictEqual(await prune(), 2);
+    assert.deepStrictEqual(
+      (await listPresentationVersions(storageScope, presentationId)).map(
+        ({ id }) => id,
+      ),
+      [keepId],
+    );
+    assert.strictEqual(await prune(), 0);
+    assert.strictEqual(
+      (await listPresentationVersions(storageScope, otherDeck)).length,
+      1,
+    );
+    assert.strictEqual(
+      (
+        await listPresentationVersions(
+          otherOrganizationScope(null, otherOrg),
+          presentationId,
+        )
+      ).length,
+      1,
+    );
   });
 });

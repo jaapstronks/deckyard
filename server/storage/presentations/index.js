@@ -1603,23 +1603,20 @@ async function prunePresentationVersionRows(presentationId, ctx, opts = {}) {
   const orgId = getOrgId(ctx);
   const keep = opts?.keep || 50;
 
-  const toKeep = await db
+  // Select expired ids inside the DELETE so concurrent inserts cannot fall
+  // outside a keep list computed from an earlier statement snapshot.
+  const expiredVersions = db
     .selectFrom('presentation_versions')
     .select('id')
     .where('presentation_id', '=', presentationId)
     .where('organization_id', '=', orgId)
     .orderBy('created_at', 'desc')
-    .limit(keep)
-    .execute();
-
-  const keepIds = toKeep.map((r) => r.id);
-  if (keepIds.length === 0) return 0;
+    .orderBy('id', 'desc')
+    .offset(keep);
 
   const result = await db
     .deleteFrom('presentation_versions')
-    .where('presentation_id', '=', presentationId)
-    .where('organization_id', '=', orgId)
-    .where('id', 'not in', keepIds)
+    .where('id', 'in', expiredVersions)
     .executeTakeFirst();
 
   return Number(result.numDeletedRows) || 0;
