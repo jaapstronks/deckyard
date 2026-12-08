@@ -26,7 +26,9 @@ import { fencedData } from './helpers/fenced-data.js';
 import { createMockRes } from './helpers/http-mocks.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { Readable } from 'node:stream';
+import { parse as parseYaml } from 'yaml';
 import { userIdFor, userRows } from './helpers/identity-fixtures.js';
 
 process.env.AUTH_SECRET = ['deckyard', 'test', 'b610']
@@ -973,7 +975,25 @@ for (const [name, translate] of [
     } else {
       const response = await translate({ from: 'nl', to: 'en-GB' });
       assert.equal(response.statusCode, 502);
-      assert.equal(response.json().error, 'translation_partial');
+      const { error, details } = response.json();
+      assert.equal(error, 'translation_partial');
+      assert.equal(details.completedBatches, 1);
+      assert.ok(
+        Number.isInteger(details.totalBatches) && details.totalBatches > 1,
+      );
+      assert.equal(details.retryable, true);
+
+      const spec = parseYaml(
+        readFileSync(new URL('../docs/openapi.yaml', import.meta.url), 'utf8'),
+      );
+      const { description } =
+        spec.paths['/presentations/{id}/translate'].post.responses[
+          response.statusCode
+        ];
+      assert.ok(description.includes(error));
+      for (const field of Object.keys(details))
+        assert.ok(description.includes(field), field);
+      assert.match(description, /fillMissing: true/);
     }
     const stored = storedDeck(db);
     assert.equal(

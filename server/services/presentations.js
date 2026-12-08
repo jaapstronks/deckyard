@@ -15,7 +15,7 @@
  *
  * The answer is the same on all three contracts (D255):
  *
- *   - **404** (`NotFoundError`) — no deck with this id in the caller's scope.
+ *   - **404** (`NotFoundError`) — no active deck with this id in the caller's scope.
  *     A deck in another organization is absent, not forbidden: the storage
  *     scope already answers `null` for it.
  *   - **403** (`ForbiddenError`) — the deck is there and the caller may not
@@ -195,6 +195,19 @@ async function refusal(pres, identity, access) {
   return null;
 }
 
+async function requirePresentation(scope, presentationId) {
+  const pres = presentationId
+    ? await getPresentation(scope, presentationId)
+    : null;
+  if (!pres) throw new NotFoundError('Presentation not found');
+  return pres;
+}
+
+async function requireAccess(pres, identity, access) {
+  const refused = await refusal(pres, identity, access);
+  if (refused) throw new ForbiddenError(refused);
+}
+
 /**
  * Load a deck by id for someone who wants to do something with it.
  *
@@ -206,7 +219,7 @@ async function refusal(pres, identity, access) {
  * @param {PresentationAccess} [options.access='read'] - The right the handling
  *   needs.
  * @returns {Promise<Object>} The presentation.
- * @throws {NotFoundError} No deck with this id in this scope.
+ * @throws {NotFoundError} No active deck with this id in this scope.
  * @throws {ForbiddenError} The deck is there, the right is not.
  */
 export async function loadPresentationForActor(
@@ -218,14 +231,27 @@ export async function loadPresentationForActor(
   if (!ACTOR_RIGHTS[access]) {
     throw new Error(`Unknown presentation access: ${access}`);
   }
-  const pres = presentationId
-    ? await getPresentation(scope, presentationId)
-    : null;
-  if (!pres) throw new NotFoundError('Presentation not found');
+  const pres = await requirePresentation(scope, presentationId);
+  if (pres.trashedAt) throw new NotFoundError('Presentation not found');
 
-  const refused = await refusal(pres, identity, access);
-  if (refused) throw new ForbiddenError(refused);
+  await requireAccess(pres, identity, access);
   return pres;
+}
+
+/** Load the raster source for a deck card the actor may read or find in trash. */
+export async function loadPresentationForThumbnail(scope, { actor }, id) {
+  const pres = await requirePresentation(scope, id);
+  if (pres.trashedAt && !canRestorePresentation({ user: actor, pres })) {
+    throw new NotFoundError('Presentation not found');
+  }
+  await requireAccess(pres, { actor }, 'read');
+  return pres;
+}
+
+/** Authorize the owner for the permanent-delete operation in the trash. */
+export async function requirePermanentDeleteAccess(scope, identity, id) {
+  const pres = await requirePresentation(scope, id);
+  await requireAccess(pres, identity, 'delete');
 }
 
 /**
@@ -813,9 +839,7 @@ export async function duplicatePresentation(scope, identity, presentationId) {
  * `access: 'delete'`, so the owner decides (`ownerId`, D22) and the refusal is
  * the loader's (404 absent or already trashed, 403 not the owner; D255). A
  * delete is always the trash: the permanent delete is its own handling
- * (`services/permanent-delete.js`). The loader reads a trashed deck too, so a
- * deck already in the trash is answered by storage's refusal to trash it
- * twice: absent, on every contract. The activity row is
+ * (`services/permanent-delete.js`). The activity row is
  * left for an organization-visible deck only: the row outlives the deck and
  * carries its title, and the feed cannot check read access on a deck it no
  * longer has.
@@ -849,10 +873,7 @@ export async function deletePresentation(scope, identity, presentationId) {
 
 /** Restore a trashed deck for its owner, creator, trasher or admin. */
 export async function restorePresentation(scope, { actor }, presentationId) {
-  const pres = presentationId
-    ? await getPresentation(scope, presentationId)
-    : null;
-  if (!pres) throw new NotFoundError('Presentation not found');
+  const pres = await requirePresentation(scope, presentationId);
   if (!pres.trashedAt) {
     throw new AppError(
       'Presentation is not in trash',

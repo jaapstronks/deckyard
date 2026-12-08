@@ -248,7 +248,8 @@ pgDescribe('activity feed on the list-page contract (real PostgreSQL)', () => {
         makerEmail: RENAMED_BEFORE,
       }),
     );
-    // In the trash: opening it by id is still a read.
+    // Both the owner and an active collaborator lose ordinary read access
+    // while the deck is in the trash.
     const trashed = await insertDeck({ owner: OWNER, trashed: true });
     await invite(trashed, COLLAB);
     decks.push(trashed);
@@ -411,25 +412,28 @@ pgDescribe('activity feed on the list-page contract (real PostgreSQL)', () => {
       onNoDeck.map((row) => row.id),
     );
 
-    // The operator reads every deck still in org A, the trashed one too,
-    // never the deck that moved to org B.
+    // The operator reads every active deck still in org A.
     const operator = await decksOf({ email: null, unrestricted: true });
-    assert.equal(operator.size, 54 + 2, 'the matrix, renamed and trashed');
+    assert.equal(operator.size, 54 + 1, 'the matrix and renamed deck');
 
     // The renamed owner keeps its deck by id, not by the old address.
     const renamedDecks = await decksOf(withOrg(RENAMED));
     const oldAddressDecks = await decksOf(withOrg({ email: RENAMED_BEFORE }));
     assert.equal(renamedDecks.size - oldAddressDecks.size, 1);
 
-    // The collaborator reaches the trashed private deck through its active
-    // row; an outsider does not.
     const [{ id: trashed }] = await db
       .selectFrom('presentations')
       .select('id')
       .where('trashed_at', 'is not', null)
       .execute();
-    assert.ok((await decksOf(withOrg(COLLAB))).has(trashed));
-    assert.ok(!(await decksOf(withOrg(OUTSIDER))).has(trashed));
+    assert.equal(operator.has(trashed), false, 'operator cannot read trash');
+    for (const actor of [OWNER, COLLAB, OUTSIDER]) {
+      assert.equal(
+        (await decksOf(withOrg(actor))).has(trashed),
+        false,
+        `${actor.name} cannot read trash`,
+      );
+    }
   });
 
   it('1+2+6: every visible event once, in (created_at desc, id desc), full pages for a narrow reader', async () => {
@@ -458,6 +462,17 @@ pgDescribe('activity feed on the list-page contract (real PostgreSQL)', () => {
     for (let i = 0; i < 10; i++) {
       await insertEvent({ presentationId: readable[0] });
     }
+    // A newer event on a deck MAKER could read before trash must leave
+    // the first page full.
+    const trashed = await insertDeck({
+      owner: OWNER,
+      maker: MAKER,
+      trashed: true,
+    });
+    await insertEvent({
+      presentationId: trashed,
+      createdAt: '2026-10-02 00:00:00+00',
+    });
 
     const reader = withOrg(MAKER);
     const pages = await walkRoute({ limit: '4' }, reader);

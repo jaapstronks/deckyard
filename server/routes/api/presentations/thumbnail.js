@@ -1,4 +1,7 @@
-import { mayOnPresentation } from '../../../services/presentations.js';
+import {
+  loadPresentationForThumbnail,
+  mayOnPresentation,
+} from '../../../services/presentations.js';
 import { projectPresentationForAudience } from '../../../utils/public-output.js';
 /**
  * Deck overview thumbnail (Fase B of the front-page-perf track).
@@ -6,10 +9,9 @@ import { projectPresentationForAudience } from '../../../utils/public-output.js'
  * GET /api/presentations/:id/thumbnail
  *
  * Serves a cached, server-rasterized WebP of slide 1 for the deck grid. Auth is
- * the same read-access gate as the deck itself — these are private author decks,
- * NOT the public OG previews. On a cache miss the request never blocks on
- * headless Chrome: it kicks generation off asynchronously and falls back to the
- * deck's previous raster (stale-while-revalidate). With no raster at all the
+ * checked against deck read access and, in the trash, restore rights. A cache
+ * miss starts headless Chrome asynchronously and falls back to the deck's
+ * previous raster (stale-while-revalidate). With no raster at all the
  * 404 says which kind of nothing it is: `thumbnail_pending` with a
  * `Retry-After` while generation runs, `thumbnail_unavailable` with the reason
  * when it failed (remembered for a few minutes), the deck has no slides or its
@@ -42,8 +44,8 @@ import {
   methodNotAllowed,
   matchesIfNoneMatch,
   notModified,
+  serveJson,
 } from '../../../utils/http.js';
-import { withPresentationAuth } from '../../../utils/route-middleware.js';
 import { isAppError } from '../../../utils/errors.js';
 
 /** Cache directive for every raster this route serves. See the module note. */
@@ -63,13 +65,18 @@ export async function handlePresentationThumbnail(
     return methodNotAllowed(res, ['GET']);
   }
 
-  let pres = await withPresentationAuth({
-    storageScope,
-    id: presentationId,
-    authedUser,
-    res,
-  });
-  if (!pres) return true;
+  let pres;
+  try {
+    pres = await loadPresentationForThumbnail(
+      storageScope,
+      { actor: authedUser },
+      presentationId,
+    );
+  } catch (err) {
+    if (!isAppError(err)) throw err;
+    serveJson(res, err.statusCode, err.toJSON());
+    return true;
+  }
   const mayEdit = await mayOnPresentation(pres, { actor: authedUser }, 'write');
   const slideTypes = await buildMergedSlideTypes(storageScope);
   if (!mayEdit) {
