@@ -7,7 +7,7 @@
 import { debugLog } from '../state/debug.js';
 
 /**
- * Parse SSE events from a text chunk.
+ * Parse SSE events from text ending at a frame boundary.
  *
  * SSE format:
  * event: eventName
@@ -15,12 +15,12 @@ import { debugLog } from '../state/debug.js';
  *
  * Events are separated by blank lines.
  *
- * @param {string} chunk - Raw text chunk from SSE stream
+ * @param {string} frames - Complete text frames from the SSE stream
  * @returns {Array<{event: string, data: object}>} Parsed events
  */
-function parseSSEChunk(chunk) {
+function parseSSEFrames(frames) {
   const events = [];
-  const lines = chunk.split('\n');
+  const lines = frames.split('\n');
   let currentEvent = null;
   let currentData = '';
 
@@ -72,13 +72,12 @@ export async function processSSEStream(body, handlers = {}, { signal } = {}) {
       if (done) break;
 
       buffer += decoder.decode(value, { stream: true });
-      const events = parseSSEChunk(buffer);
+      const lastSeparator = buffer.lastIndexOf('\n\n');
+      if (lastSeparator === -1) continue;
 
-      // Keep only the unparsed remainder
-      const lastNewline = buffer.lastIndexOf('\n\n');
-      if (lastNewline !== -1) {
-        buffer = buffer.slice(lastNewline + 2);
-      }
+      const frameEnd = lastSeparator + 2;
+      const events = parseSSEFrames(buffer.slice(0, frameEnd));
+      buffer = buffer.slice(frameEnd);
 
       for (const evt of events) {
         signal?.throwIfAborted();
