@@ -779,6 +779,7 @@ export async function renderPresenter(root, id) {
       api,
       presentationId: id,
       pres,
+      slideTypes,
       translatePill,
     });
 

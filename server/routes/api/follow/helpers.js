@@ -53,24 +53,23 @@ export function pickPresentationForLang(pres, lang) {
   return pres;
 }
 
+/** Number of gaps in the requested version, or null if it does not exist. */
+export function followMissingCount(pres, lang, slideTypes) {
+  if (!pres?.i18n?.versions?.[lang]) return null;
+  const sourceLang = translationSourceFor(pres, lang);
+  if (!sourceLang) return 0;
+  return computeMissingTranslation({
+    source: pickVersion(pres, sourceLang),
+    target: pickVersion(pres, lang),
+    slideTypes,
+  }).missingCount;
+}
+
 /** The one slide list every public follow read and render must use. */
 export function followAudiencePresentation(pres, lang, slideTypes) {
   const requested = normalizeLang(lang);
-  let unavailable = false;
-  if (requested) {
-    const version = pres?.i18n?.versions?.[requested];
-    const sourceLang = translationSourceFor(pres, requested);
-    const missing =
-      version && sourceLang
-        ? computeMissingTranslation({
-            source: pickVersion(pres, sourceLang),
-            target: pickVersion(pres, requested),
-          }).missingCount
-        : null;
-    if (!version || (typeof missing === 'number' && missing > 0)) {
-      unavailable = true;
-    }
-  }
+  const unavailable =
+    requested && followMissingCount(pres, requested, slideTypes) !== 0;
   const projected = projectPresentationForAudience(
     pickPresentationForLang(pres, lang),
     {
@@ -199,6 +198,7 @@ export function ensureInteractionDeviceCookie(req) {
  *
  * @param {Object} pres - a presentation
  * @param {Object} [opts]
+ * @param {Object} [opts.slideTypes] - the deck organization’s slide-type registry
  * @param {boolean} [opts.includeTranslationStatus] - add the per-version status
  * @returns {{dominantLang: string|null, availableLangs: string[],
  *   translationStatus?: Record<string, {complete: boolean, missing: number|null,
@@ -206,7 +206,7 @@ export function ensureInteractionDeviceCookie(req) {
  */
 export function followMetaFromPresentation(
   pres,
-  { includeTranslationStatus = false } = {},
+  { includeTranslationStatus = false, slideTypes } = {},
 ) {
   const availableLangs = existingVersionLangs(pres);
 
@@ -220,7 +220,7 @@ export function followMetaFromPresentation(
       pres?.i18n?.translation && typeof pres.i18n.translation === 'object'
         ? pres.i18n.translation
         : {};
-    const { dominant, missing } = translationProgress(pres);
+    const { dominant, missing } = translationProgress(pres, { slideTypes });
     const status = {};
     for (const lang of availableLangs) {
       const count = lang === dominant ? 0 : missing[lang];

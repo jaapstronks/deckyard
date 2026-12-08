@@ -105,7 +105,10 @@ function publishedTypeRow({ id, organizationId, slug }) {
     slug,
     label: slug,
     base_type: null,
-    fields: [{ key: 'title', type: 'string', label: 'Title' }],
+    fields: [
+      { key: 'title', type: 'string', label: 'Title' },
+      { key: 'picture', type: 'image', label: 'Picture' },
+    ],
     defaults: { title: '' },
     defaults_by_lang: null,
     template: `<div class="slide ${slug}-marker"><h2>{{esc title}}</h2></div>`,
@@ -1111,6 +1114,40 @@ test('follow locates a stable id after a translated reorder and never reuses its
   });
   assert.equal(state.body.slideId, slideIds[2]);
   assert.equal(state.body.slideIndex, 0);
+});
+
+test('follow counts only missing text in the organization’s published type', async () => {
+  const { pres } = await seedLiveDeck({
+    slides: [
+      {
+        type: HOME_TYPE,
+        content: { title: 'Bron', picture: '/uploads/source.jpg' },
+      },
+    ],
+  });
+  const row = fakeDb.__tables.presentations.find((item) => item.id === pres.id);
+  const target = {
+    ...pres.slides[0],
+    content: { title: 'Titel', picture: '' },
+  };
+  row.i18n = {
+    dominant: 'nl',
+    versions: {
+      nl: { title: pres.title, slides: pres.slides },
+      de: { title: pres.title, slides: [target] },
+    },
+  };
+  const complete = await callFollowPresentation(pres.id, { lang: 'de' });
+  assert.equal(complete.body.meta.translationStatus.de.missing, 0);
+  assert.equal(complete.body.status, 'live');
+  assert.equal(complete.body.presentation.slides[0].content.title, 'Titel');
+
+  target.content.title = '';
+  const incomplete = await callFollowPresentation(pres.id, { lang: 'de' });
+  assert.equal(incomplete.body.meta.translationStatus.de.missing, 1);
+  assert.equal(incomplete.body.missing, 1);
+  assert.equal(incomplete.body.status, 'translating');
+  assert.equal(incomplete.body.presentation, null);
 });
 
 test('missing and incomplete follow translations return no audience deck or current slide', async () => {

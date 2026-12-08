@@ -64,7 +64,7 @@ import { qualityIssueCounts } from '../save-feedback.js';
  * @param {(targetLang?: string) => void} [options.onOpenTranslateView] - Open
  *   the side-by-side view, with a newly created language as its target
  * @param {object} [options.slideTypes] - The slide-type registry, for the
- *   stored-quality count per version
+ *   quality and translation counts per version
  * @param {() => void} [options.onVersionShown] - After another version is on
  *   screen, so the save notice can speak about that version's own problems
  * @returns {object} Language menu controller
@@ -90,7 +90,7 @@ export function createLanguageMode({
   // `{ loadLanguageVersion(lang) => presLike|null }`
   collabLanguage = null,
   onOpenTranslateView,
-  slideTypes = null,
+  slideTypes,
   onVersionShown,
 } = {}) {
   const errorMessage = (e) => String(e?.message || e || '').trim();
@@ -480,7 +480,7 @@ export function createLanguageMode({
    */
   const buildMenu = () => {
     const active = activeLang();
-    const progress = translationProgress(pres);
+    const progress = translationProgress(pres, { slideTypes });
     const listed = listedLangs();
     const issues = slideTypes ? qualityIssueCounts(pres, slideTypes) : {};
     const items = listed.map((lang) =>

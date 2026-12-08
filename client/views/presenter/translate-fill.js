@@ -23,10 +23,11 @@ const DONE_LINGER_MS = 1400;
  * source, so it is never a target.
  *
  * @param {Object} pres - the deck being presented
+ * @param {Object} [slideTypes] - the deck organization’s slide-type registry
  * @returns {string[]}
  */
-function incompleteTargets(pres) {
-  const { dominant, missing } = translationProgress(pres);
+function incompleteTargets(pres, slideTypes) {
+  const { dominant, missing } = translationProgress(pres, { slideTypes });
   const out = [];
   for (const lang of getSupportedLangs()) {
     if (!lang || lang === dominant) continue;
@@ -51,17 +52,19 @@ function incompleteTargets(pres) {
  * @param {Function} args.api - the authenticated fetch wrapper
  * @param {string} args.presentationId
  * @param {Object} args.pres - the deck being presented
+ * @param {Object} [args.slideTypes] - the registry used to present the deck
  * @param {HTMLElement} [args.translatePill] - status pill in the presenter topbar
  */
 export function ensureFollowAlongTranslations({
   api,
   presentationId,
   pres,
+  slideTypes,
   translatePill,
 } = {}) {
   try {
     if (!translatePill) return;
-    const targets = incompleteTargets(pres);
+    const targets = incompleteTargets(pres, slideTypes);
     if (!targets.length) return;
 
     translatePill.hidden = false;

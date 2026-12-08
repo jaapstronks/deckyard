@@ -2,16 +2,12 @@ import { notFound, methodNotAllowed, serveJson } from '../../../utils/http.js';
 import { getFollowStateForPresentation } from '../../../storage/live-sessions/index.js';
 import { getPresentation } from '../../../storage/presentations/index.js';
 import { countDeckView } from '../../../storage/instance-health.js';
-import {
-  computeMissingTranslation,
-  pickVersion,
-} from '../../../../shared/i18n-progress.js';
+import { buildMergedSlideTypes } from '../../../utils/custom-slide-type-runtime.js';
 import { crossOrganizationScope } from '../../../storage/scope.js';
 import { isFeatureEnabled } from '../../../config/flags-snapshot.js';
 import {
   normalizeLang,
   resolveDeckLang,
-  translationSourceFor,
 } from '../../../../shared/i18n-utils.js';
 import { customThemeConfig } from '../../../utils/themes.js';
 import {
@@ -20,7 +16,8 @@ import {
   followWireState,
   followAudienceScope,
   followMetaFromPresentation,
-  loadFollowAudience,
+  followAudiencePresentation,
+  followMissingCount,
 } from './helpers.js';
 
 /**
@@ -74,28 +71,19 @@ export async function handleFollowPresentation(
     presentationId,
   );
   if (!pres) return notFound(res);
+  const slideTypes = await buildMergedSlideTypes({
+    repoRoot,
+    organizationId: pres.organizationId,
+  });
   const meta = followMetaFromPresentation(pres, {
     includeTranslationStatus: true,
+    slideTypes,
   });
 
   // If the requested language version is missing or incomplete, signal "translating".
   if (lang) {
-    const hasVersion =
-      pres?.i18n?.versions &&
-      typeof pres.i18n.versions === 'object' &&
-      !!pres.i18n.versions?.[lang];
-    // The source is the dominant version, whatever `lang` is — "the other one"
-    // only had an answer inside the NL/EN pair, so an incomplete German version
-    // used to measure itself against the deck's top-level fields (D72).
-    const srcLang = translationSourceFor(pres, lang);
-    const missing =
-      hasVersion && srcLang
-        ? computeMissingTranslation({
-            source: pickVersion(pres, srcLang),
-            target: pickVersion(pres, lang),
-          }).missingCount
-        : null;
-    if (!hasVersion || (typeof missing === 'number' && missing > 0)) {
+    const missing = followMissingCount(pres, lang, slideTypes);
+    if (missing !== 0) {
       const audienceState = followAudienceState({
         ...state,
         status: 'translating',
@@ -105,7 +93,7 @@ export async function handleFollowPresentation(
         status: 'translating',
         lang,
         meta,
-        missing: typeof missing === 'number' ? missing : null,
+        missing,
         job:
           pres?.i18n?.translation?.[lang] &&
           typeof pres.i18n.translation[lang] === 'object'
@@ -118,7 +106,7 @@ export async function handleFollowPresentation(
     }
   }
 
-  const picked = await loadFollowAudience(repoRoot, pres, lang);
+  const picked = followAudiencePresentation(pres, lang, slideTypes);
   const audienceState = followAudienceState(state, pres, picked);
   countDeckView('follow', pres);
   serveJson(res, 200, {
