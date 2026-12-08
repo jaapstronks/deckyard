@@ -283,9 +283,11 @@ export function existingVersionLangs(pres) {
  * it never appears in the map.
  *
  * @param {Object} [pres] - a presentation
+ * @param {Object} [opts]
+ * @param {Object} [opts.slideTypes] - the deck organization’s slide-type registry
  * @returns {{dominant: string|null, missing: Record<string, number>}}
  */
-export function translationProgress(pres) {
+export function translationProgress(pres, { slideTypes } = {}) {
   const dominant =
     normalizeLang(pres?.i18n?.dominant) || normalizeLang(pres?.lang) || null;
   const missing = {};
@@ -296,6 +298,7 @@ export function translationProgress(pres) {
     missing[lang] = computeMissingTranslation({
       source,
       target: pickVersion(pres, lang),
+      slideTypes,
     }).missingCount;
   }
   return { dominant, missing };
