@@ -11,13 +11,14 @@ import {
   formatClock,
   parseTargetToSeconds,
 } from './console-timer.js';
+import { createStepModeSwitch } from './step-mode-switch.js';
 
 const TARGET_STORAGE_KEY = 'deckyard:presenterConsoleTargetSeconds';
 
 /**
  * Presenter console panel: the presenter-only aid that lives beside the stage.
- * Shows the elapsed timer (with optional target), a next-slide thumbnail, and
- * the current slide's speaker notes.
+ * Shows the elapsed timer (with optional target), the builds switch, a
+ * next-slide thumbnail, and the current slide's speaker notes.
  *
  * The panel owns its stopwatch; call {@link startTimer} when the presentation
  * begins. Slide-dependent content is refreshed via {@link update}.
@@ -29,14 +30,22 @@ const TARGET_STORAGE_KEY = 'deckyard:presenterConsoleTargetSeconds';
  *   next-slide thumbnail is a render surface like the stage: without it every
  *   `SLIDE_COPY` string in the thumb (admonition eyebrows, poll/likert/feedback
  *   copy, the image placeholder) falls back to `DEFAULT_SLIDE_COPY_LANG`.
+ * @param {{ getEnabled: () => boolean, onChange: (enabled: boolean) => void }} [opts.stepMode]
+ *   Live builds switch (see `step-mode-switch.js`); omitted, the console has none.
  * @returns {{
  *   el: HTMLElement,
  *   update: (state: { current: any, next: any, idx: number, total: number }) => void,
  *   startTimer: () => void,
+ *   syncStepMode: () => void,
  *   detach: () => void,
  * }}
  */
-export function createPresenterConsole({ theme, presentationId, lang } = {}) {
+export function createPresenterConsole({
+  theme,
+  presentationId,
+  lang,
+  stepMode,
+} = {}) {
   // --- Timer block -------------------------------------------------------
   const clockEl = h('div', {
     class: 'presenter-console-clock',
@@ -144,6 +153,9 @@ export function createPresenterConsole({ theme, presentationId, lang } = {}) {
     targetHintEl,
   ]);
 
+  // --- Builds switch -----------------------------------------------------
+  const stepModeSwitch = stepMode ? createStepModeSwitch(stepMode) : null;
+
   // --- Next-slide block --------------------------------------------------
   const nextThumb = h('div', { class: 'presenter-console-thumb thumb' });
   const detachThumb = attachThumbScale(nextThumb, { virtualWidth: 1600 });
@@ -179,7 +191,7 @@ export function createPresenterConsole({ theme, presentationId, lang } = {}) {
       class: 'presenter-console',
       'aria-label': t('presenter.console.title', 'Presenter console'),
     },
-    [timerBlock, nextBlock, notesBlock],
+    [timerBlock, stepModeSwitch?.el, nextBlock, notesBlock].filter(Boolean),
   );
 
   const update = ({ current, next, idx = 0, total = 0 } = {}) => {
@@ -219,6 +231,7 @@ export function createPresenterConsole({ theme, presentationId, lang } = {}) {
 
   const detach = () => {
     timer.detach();
+    stepModeSwitch?.detach();
     try {
       detachThumb?.();
     } catch {
@@ -227,5 +240,11 @@ export function createPresenterConsole({ theme, presentationId, lang } = {}) {
     cleanupSlideRuntimes(nextThumb);
   };
 
-  return { el, update, startTimer: () => timer.start(), detach };
+  return {
+    el,
+    update,
+    startTimer: () => timer.start(),
+    syncStepMode: () => stepModeSwitch?.sync(),
+    detach,
+  };
 }

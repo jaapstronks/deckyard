@@ -32,6 +32,7 @@ export function createPresenterTeardown({
   pauseVideoEmbeds,
   cleanupSlideRuntimes,
   detachKeys,
+  detachPointerFocus,
   detachSwipe,
   detachFullscreen,
   closeSessionEvents,
@@ -61,6 +62,7 @@ export function createPresenterTeardown({
         stage.replaceChildren();
       },
       detachKeys,
+      detachPointerFocus,
       detachSwipe,
       detachFullscreen,
       () => {

@@ -319,9 +319,6 @@ point of the seam.
   itself holds no organization id. General rules:
   [`tenant-isolation.md`](tenant-isolation.md).
 - **Admin only**: `/api/admin/ai-logs*` (validation logs, downloads, cleanup).
-- **No per-user or per-org spend limit exists.** Any authenticated member can
-  spend the instance's API budget; the only cost control is turning AI off. This
-  is why sandbox mode disables AI outright.
 
 ## Implementation status (as of 2026-08-21)
 
@@ -339,10 +336,11 @@ Honest gaps:
 - **Spend is counted per call, budgeted per installation only.** Every model
   call goes through the meter on the transport (`llm/meter.js`, DY-844): it is
   counted per organization and person per day, with the tokens the vendor
-  reported, and refused with `ai_quota_exceeded` (429) past
-  `AI_DAILY_CALL_LIMIT`. There is no budget per organization or per person,
-  and a call outside a request that binds attribution counts on the instance
-  total only.
+  reported. Calls without bound attribution count toward the installation
+  total only. The optional `AI_DAILY_CALL_LIMIT` applies to that total.
+  See the [registered quota error](api-error-format.md)
+  and the [public v1 response](../openapi.yaml), including the distinction
+  between the installation ceiling and API-key request limits.
 - **`type-ai.js` is generated, not authored.** It must be regenerated with
   `node scripts/generate-slide-ai-aggregator.js` after a slide type's `ai.js`
   changes; nothing in the test suite fails loudly if it drifts.

@@ -11,6 +11,8 @@ import puppeteer from 'puppeteer-core';
 
 import { resolveChromeExecutablePath } from '../../server/utils/puppeteer-browser.js';
 
+import { createCaptureProfile } from './profile.js';
+
 /** @typedef {{ width: number, height: number, deviceScaleFactor?: number }} Viewport */
 
 /** Default capture viewport — the fixed convention for stable re-captures. */
@@ -154,21 +156,35 @@ async function launchCaptureBrowser(extraArgs = []) {
   }
   const display =
     process.platform === 'linux' ? (await startXvfb()).display : null;
-  return puppeteer.launch({
-    headless: display === null,
-    executablePath,
-    env: display ? { ...process.env, DISPLAY: display } : process.env,
-    args: [
-      '--no-sandbox',
-      '--disable-setuid-sandbox',
-      '--disable-dev-shm-usage',
-      // A scrollbar is host chrome, not app UI: macOS draws overlay bars that
-      // are invisible at rest, headful Linux draws classic ones into every
-      // scrolling panel. Hidden everywhere, so a shot is the same on both.
-      '--hide-scrollbars',
-      ...extraArgs,
-    ],
-  });
+  // Spellcheck off before Chrome starts, or typed Dutch text gets squiggles
+  // whenever the dictionary download wins the race (see lib/profile.js).
+  const profile = await createCaptureProfile();
+  let browser;
+  try {
+    browser = await puppeteer.launch({
+      headless: display === null,
+      executablePath,
+      env: display ? { ...process.env, DISPLAY: display } : process.env,
+      userDataDir: profile.dir,
+      args: [
+        '--no-sandbox',
+        '--disable-setuid-sandbox',
+        '--disable-dev-shm-usage',
+        // A scrollbar is host chrome, not app UI: macOS draws overlay bars that
+        // are invisible at rest, headful Linux draws classic ones into every
+        // scrolling panel. Hidden everywhere, so a shot is the same on both.
+        '--hide-scrollbars',
+        ...extraArgs,
+      ],
+    });
+  } catch (err) {
+    profile.remove();
+    throw err;
+  }
+  // Puppeteer leaves a profile it did not create; remove it once Chrome has
+  // exited. Synchronous, so it is gone by the time `browser.close()` resolves.
+  browser.process()?.once('exit', profile.remove);
+  return browser;
 }
 
 /** @type {Promise<import('puppeteer-core').Browser> | null} */
