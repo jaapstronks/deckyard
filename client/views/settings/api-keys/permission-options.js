@@ -91,7 +91,31 @@ export function permissionOptions() {
       ),
       desc: t(
         'settings.apiKeys.permissionDesc.collaboratorsWrite',
-        'Give organization members access to presentations you manage',
+        'Grant, change, or remove private access to presentations you manage',
+      ),
+      defaultChecked: false,
+    },
+    {
+      value: 'share-links:read',
+      label: t(
+        'settings.apiKeys.permissions.shareLinksRead',
+        'Share links: read',
+      ),
+      desc: t(
+        'settings.apiKeys.permissionDesc.shareLinksRead',
+        'List share links for presentations you manage',
+      ),
+      defaultChecked: false,
+    },
+    {
+      value: 'share-links:write',
+      label: t(
+        'settings.apiKeys.permissions.shareLinksWrite',
+        'Share links: write',
+      ),
+      desc: t(
+        'settings.apiKeys.permissionDesc.shareLinksWrite',
+        'Create and revoke share links for presentations you manage',
       ),
       defaultChecked: false,
     },

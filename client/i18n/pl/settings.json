@@ -385,7 +385,7 @@
   "settings.apiKeys.never": "Nigdy",
   "settings.apiKeys.permissionDesc.ai": "Korzystanie z funkcji generowania i dopracowywania AI",
   "settings.apiKeys.permissionDesc.collaboratorsRead": "Sprawdzanie, kto ma dostęp do zarządzanych przez Ciebie prezentacji",
-  "settings.apiKeys.permissionDesc.collaboratorsWrite": "Nadawanie członkom organizacji dostępu do zarządzanych przez Ciebie prezentacji",
+  "settings.apiKeys.permissionDesc.collaboratorsWrite": "Nadawaj, zmieniaj lub cofaj prywatny dostęp do prezentacji, którymi zarządzasz",
   "settings.apiKeys.permissionDesc.commentsRead": "Odczyt komentarzy w dostępnych prezentacjach",
   "settings.apiKeys.permissionDesc.commentsWrite": "Dodawanie komentarzy i odpowiedzi, rozwiązywanie i ponowne otwieranie",
   "settings.apiKeys.permissionDesc.export": "Eksport prezentacji do HTML, JSON lub PDF",

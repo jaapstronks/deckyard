@@ -1,5 +1,5 @@
 /**
- * Collaborators — who has access to a deck and granting it, decided and done
+ * Collaborators — who has access to a deck, decided and managed
  * in one place (B807).
  *
  * The internal route used to load the deck, check the input, resolve the
@@ -21,6 +21,8 @@
 import {
   addCollaborator,
   listCollaborators,
+  removeCollaborator,
+  updateCollaboratorPermission,
 } from '../storage/collaborators.js';
 import { getUsersByEmails } from '../storage/users.js';
 import { sendCollaboratorInviteEmail } from '../integrations/email/index.js';
@@ -37,7 +39,8 @@ import {
 import { assertSharingEnabled } from '../sandbox/sharing.js';
 import { isValidPermission } from '../../shared/constants/permissions.js';
 import { normalizeEmail } from '../../shared/email.js';
-import { ValidationError } from '../utils/errors.js';
+import { throwStorageFailure, ValidationError } from '../utils/errors.js';
+import { isCollabEnabled } from '../config/features.js';
 import { createLogger } from '../utils/logger.js';
 import { fireAndForget } from '../utils/fire-and-forget.js';
 import { loadPresentationForActor } from './presentations.js';
@@ -298,4 +301,112 @@ export async function inviteCollaborators(
   }
 
   return { presentation: pres, results };
+}
+
+/**
+ * Close sockets that lost write access, then record the change. The storage
+ * mutation has already invalidated the permission cache. If closing fails,
+ * connected clients are rechecked when their authorization lease expires.
+ */
+async function announceAccessChange(
+  scope,
+  actor,
+  pres,
+  collaborator,
+  eventType,
+  data,
+) {
+  if (isCollabEnabled()) {
+    try {
+      const { revalidateCollabAccess } = await import('../collab/mount.js');
+      await revalidateCollabAccess(pres.id);
+    } catch (err) {
+      log.warn(
+        `closing lost collab access on ${pres.id} failed:`,
+        err?.message || err,
+      );
+    }
+  }
+
+  try {
+    await createActivityEvent(scope, {
+      eventType,
+      entityType: ENTITY_TYPES.COLLABORATOR,
+      entityId: collaborator.id,
+      presentationId: pres.id,
+      actorEmail: actor?.email,
+      actorName: actor?.name,
+      data: {
+        collaboratorEmail: collaborator.userEmail,
+        presentationTitle: pres.title || 'Untitled presentation',
+        ...data,
+      },
+    });
+  } catch (err) {
+    log.error(`[collaborators] Failed to record ${eventType}:`, err);
+  }
+}
+
+/** Change an active collaborator's permission as a deck manager. */
+export async function updateCollaboratorForActor(
+  scope,
+  identity,
+  presentationId,
+  { userEmail, permission },
+) {
+  const pres = await loadPresentationForActor(scope, identity, presentationId, {
+    access: 'manage',
+  });
+  if (!isValidPermission(permission)) {
+    throw new ValidationError(
+      'Invalid permission. Must be view, comment, edit, or admin.',
+    );
+  }
+  const result = await updateCollaboratorPermission(
+    deckScope(scope, pres),
+    presentationId,
+    userEmail,
+    permission,
+  );
+  if (!result.ok) throwStorageFailure(result);
+
+  await announceAccessChange(
+    scope,
+    identity.actor,
+    pres,
+    result.collaborator,
+    EVENT_TYPES.COLLABORATOR_PERMISSION_CHANGED,
+    { permission },
+  );
+  return result.collaborator;
+}
+
+/** Revoke an active collaborator's access as a deck manager. */
+export async function removeCollaboratorForActor(
+  scope,
+  identity,
+  presentationId,
+  { userEmail, message },
+) {
+  const pres = await loadPresentationForActor(scope, identity, presentationId, {
+    access: 'manage',
+  });
+  const result = await removeCollaborator(
+    deckScope(scope, pres),
+    presentationId,
+    userEmail,
+    identity.actor?.email,
+    { message },
+  );
+  if (!result.ok) throwStorageFailure(result);
+
+  await announceAccessChange(
+    scope,
+    identity.actor,
+    pres,
+    result.collaborator,
+    EVENT_TYPES.COLLABORATOR_REMOVED,
+    { revocationMessage: result.collaborator.revocationMessage },
+  );
+  return result.collaborator;
 }

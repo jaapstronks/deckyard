@@ -52,6 +52,7 @@ const READ_ONLY_TOOLS = [
   'list_comments',
   'list_recent_comments',
   'list_collaborators',
+  'list_share_links',
 ];
 
 function buildServer() {
@@ -137,7 +138,7 @@ describe('MCP tool classification', () => {
       .sort();
     assert.deepEqual(readOnly, [...READ_ONLY_TOOLS].sort());
     // Sanity: the registry is complete and the rest are writes.
-    assert.equal(server.tools.size, 29);
+    assert.equal(server.tools.size, 34);
   });
 
   it('tools/list advertises readOnlyHint for the read-only tools only', async () => {
@@ -174,7 +175,7 @@ describe('MCP write-gate behavior', () => {
     const writeTools = [...server.tools.values()]
       .filter((t) => !t.readOnly)
       .map((t) => t.name);
-    assert.equal(writeTools.length, 16, 'the 16 mutating tools');
+    assert.equal(writeTools.length, 20, 'the 20 mutating tools');
     for (const name of writeTools) {
       // Empty args: the refusal must come from the gate, not from argument
       // validation inside the handler — the maintenance text proves which.

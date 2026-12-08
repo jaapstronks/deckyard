@@ -7,7 +7,13 @@
 
 import { repoRoot } from '../config/paths.js';
 import { getAppBaseUrl } from '../config/utils.js';
-import { ALL_PERMISSIONS } from '../../shared/constants/permissions.js';
+import {
+  ALL_PERMISSIONS,
+  SHARE_LINK_PERMISSIONS,
+} from '../../shared/constants/permissions.js';
+import { normalizeEmail } from '../../shared/email.js';
+import { shareLinkPath } from '../utils/request-url.js';
+import { isUuid } from '../utils/uuid.js';
 import { loadPresentationChecked, mcpActor } from './presentation-access.js';
 import { projectReaderPresentation } from '../utils/reader-presentation.js';
 import { singleOrganizationScope } from '../storage/scope.js';
@@ -59,7 +65,14 @@ import {
 import {
   inviteCollaborators,
   listCollaboratorsForActor,
+  removeCollaboratorForActor,
+  updateCollaboratorForActor,
 } from '../services/collaborators.js';
+import {
+  createShareLinkForActor,
+  listShareLinksForActor,
+  revokeShareLinkForActor,
+} from '../services/share-links.js';
 import {
   generateDeck,
   generatedDeckToParts,
@@ -149,12 +162,6 @@ function presentationUrl(id, mode = 'edit', { slideId } = {}) {
 }
 
 /**
- * A collaborator as the MCP tools report it: who, at what level, invited by
- * whom and when. Revocation fields stay out; the tools list active rows only.
- * @param {Object} c - A collaborator from `services/collaborators.js`
- * @returns {Object}
- */
-/**
  * The slide indexes a starter names in a tool's `apply` (DY-812): integers
  * within the deck, at least one, no repeats. Anything else is refused before
  * a model call or a write.
@@ -183,6 +190,7 @@ function slideIndexList(value, slideCount, field) {
   return value;
 }
 
+/** The identity and access fields returned for an active collaborator. */
 function collaboratorView(c) {
   return {
     email: c.userEmail,
@@ -191,6 +199,42 @@ function collaboratorView(c) {
     invitedBy: c.invitedBy,
     invitedAt: c.invitedAt,
   };
+}
+
+const SHARE_LINK_EXPIRY =
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
+const MAX_SHARE_LINK_USES = 2 ** 31 - 1;
+
+/** Management metadata and the URL, without echoing any password. */
+function shareLinkView(link) {
+  return {
+    id: link.id,
+    url: `${getAppBaseUrl()}${shareLinkPath(link.token)}`,
+    label: link.label,
+    permission: link.permission,
+    hasPassword: link.hasPassword,
+    expiresAt: link.expiresAt,
+    maxUses: link.maxUses,
+    useCount: link.useCount,
+    registrationMode: link.registrationMode,
+    revokedAt: link.revokedAt,
+  };
+}
+
+function requireSharingId(value, field) {
+  if (!isUuid(value)) throw new ValidationError(`${field} must be a UUID.`);
+}
+
+function requireCollaboratorEmail(value) {
+  if (typeof value !== 'string' || !normalizeEmail(value)?.includes('@')) {
+    throw new ValidationError('userEmail must be an email address.');
+  }
+}
+
+function validateOptionalSharingText(value, field) {
+  if (value !== undefined && typeof value !== 'string') {
+    throw new ValidationError(`${field} must be a string.`);
+  }
 }
 
 /** Render the service's conversion refusal in MCP's tool vocabulary. */
@@ -2327,6 +2371,204 @@ export function registerTools(
       );
     },
     { permission: 'collaborators:write' },
+  );
+
+  server.tool(
+    'update_collaborator',
+    "Change an active collaborator's permission on a presentation you manage. This changes their access immediately. Use list_collaborators to check the result.",
+    {
+      type: 'object',
+      properties: {
+        presentationId: { type: 'string', description: 'Presentation ID' },
+        userEmail: { type: 'string', description: 'Active collaborator email' },
+        permission: { type: 'string', enum: [...ALL_PERMISSIONS] },
+      },
+      required: ['presentationId', 'userEmail', 'permission'],
+    },
+    async ({ presentationId, userEmail, permission }, context) => {
+      requireActingUser(context, 'the permission change');
+      requireSharingId(presentationId, 'presentationId');
+      requireCollaboratorEmail(userEmail);
+      const collaborator = await updateCollaboratorForActor(
+        storageScopeOf(context),
+        { actor: actorOf(context) },
+        presentationId,
+        { userEmail, permission },
+      );
+      return {
+        presentationId,
+        email: collaborator.userEmail,
+        permission: collaborator.permission,
+      };
+    },
+    { permission: 'collaborators:write' },
+  );
+
+  server.tool(
+    'remove_collaborator',
+    "Revoke a collaborator's private access to a presentation you manage. This removes their entry from list_collaborators.",
+    {
+      type: 'object',
+      properties: {
+        presentationId: { type: 'string', description: 'Presentation ID' },
+        userEmail: { type: 'string', description: 'Active collaborator email' },
+        message: { type: 'string', description: 'Optional revocation message' },
+      },
+      required: ['presentationId', 'userEmail'],
+    },
+    async ({ presentationId, userEmail, message }, context) => {
+      requireActingUser(context, 'the removal');
+      requireSharingId(presentationId, 'presentationId');
+      requireCollaboratorEmail(userEmail);
+      validateOptionalSharingText(message, 'message');
+      const collaborator = await removeCollaboratorForActor(
+        storageScopeOf(context),
+        { actor: actorOf(context) },
+        presentationId,
+        { userEmail, message },
+      );
+      return { ok: true, presentationId, email: collaborator.userEmail };
+    },
+    { permission: 'collaborators:write' },
+  );
+
+  server.tool(
+    'list_share_links',
+    'List bearer links for a presentation you manage. Includes the URLs and their access levels. Pass includeRevoked to include links that have been revoked.',
+    {
+      type: 'object',
+      properties: {
+        presentationId: { type: 'string', description: 'Presentation ID' },
+        includeRevoked: { type: 'boolean', default: false },
+      },
+      required: ['presentationId'],
+    },
+    async ({ presentationId, includeRevoked = false }, context) => {
+      requireSharingId(presentationId, 'presentationId');
+      if (typeof includeRevoked !== 'boolean') {
+        throw new ValidationError('includeRevoked must be a boolean.');
+      }
+      const links = await listShareLinksForActor(
+        storageScopeOf(context),
+        { actor: actorOf(context) },
+        presentationId,
+        { includeRevoked },
+      );
+      return { presentationId, shareLinks: links.map(shareLinkView) };
+    },
+    { readOnly: true, permission: 'share-links:read' },
+  );
+
+  server.tool(
+    'create_share_link',
+    'Create a new bearer link for a presentation you manage. Anyone holding the link can open it, subject to its password, expiration and usage limit. On comment links, invite_only restricts guest commenting to pre-registered guests.',
+    {
+      type: 'object',
+      properties: {
+        presentationId: { type: 'string', description: 'Presentation ID' },
+        permission: { type: 'string', enum: [...SHARE_LINK_PERMISSIONS] },
+        label: { type: 'string' },
+        password: { type: 'string', minLength: 1 },
+        expiresAt: { type: 'string', format: 'date-time' },
+        maxUses: { type: 'integer', minimum: 1, maximum: MAX_SHARE_LINK_USES },
+        registrationMode: {
+          type: 'string',
+          enum: ['open', 'invite_only'],
+          default: 'open',
+        },
+      },
+      required: ['presentationId', 'permission'],
+    },
+    async (
+      {
+        presentationId,
+        permission,
+        label,
+        password,
+        expiresAt,
+        maxUses,
+        registrationMode,
+      },
+      context,
+    ) => {
+      requireActingUser(context, 'the share link');
+      requireSharingId(presentationId, 'presentationId');
+      validateOptionalSharingText(label, 'label');
+      validateOptionalSharingText(password, 'password');
+      if (password === '') {
+        throw new ValidationError(
+          'Omit password or provide a non-empty password.',
+        );
+      }
+      if (
+        expiresAt !== undefined &&
+        (typeof expiresAt !== 'string' ||
+          !SHARE_LINK_EXPIRY.test(expiresAt) ||
+          !Number.isFinite(Date.parse(expiresAt)))
+      ) {
+        throw new ValidationError(
+          'expiresAt must be an ISO timestamp with a time zone.',
+        );
+      }
+      if (
+        maxUses !== undefined &&
+        (!Number.isInteger(maxUses) ||
+          maxUses < 1 ||
+          maxUses > MAX_SHARE_LINK_USES)
+      ) {
+        throw new ValidationError('maxUses must be a positive 32-bit integer.');
+      }
+      if (
+        registrationMode !== undefined &&
+        !['open', 'invite_only'].includes(registrationMode)
+      ) {
+        throw new ValidationError(
+          'registrationMode must be open or invite_only.',
+        );
+      }
+      if (registrationMode === 'invite_only' && permission !== 'comment') {
+        throw new ValidationError(
+          'invite_only is available for comment links.',
+        );
+      }
+      const link = await createShareLinkForActor(
+        storageScopeOf(context),
+        { actor: actorOf(context) },
+        presentationId,
+        { permission, label, password, expiresAt, maxUses, registrationMode },
+      );
+      return { presentationId, shareLink: shareLinkView(link) };
+    },
+    { permission: 'share-links:write' },
+  );
+
+  server.tool(
+    'revoke_share_link',
+    'Revoke one link belonging to a presentation you manage. Use the link ID from list_share_links.',
+    {
+      type: 'object',
+      properties: {
+        presentationId: { type: 'string', description: 'Presentation ID' },
+        linkId: { type: 'string', description: 'Share link ID' },
+        message: { type: 'string', description: 'Optional revocation message' },
+      },
+      required: ['presentationId', 'linkId'],
+    },
+    async ({ presentationId, linkId, message }, context) => {
+      requireActingUser(context, 'the link revocation');
+      requireSharingId(presentationId, 'presentationId');
+      requireSharingId(linkId, 'linkId');
+      validateOptionalSharingText(message, 'message');
+      await revokeShareLinkForActor(
+        storageScopeOf(context),
+        { actor: actorOf(context) },
+        presentationId,
+        linkId,
+        { message },
+      );
+      return { ok: true, presentationId, linkId };
+    },
+    { permission: 'share-links:write' },
   );
 
   // ─── custom tools (fork extension seam) ─────────────────────────────────

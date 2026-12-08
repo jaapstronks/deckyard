@@ -105,6 +105,11 @@ export function buildRequestUrl(req, path, { validateHost = true } = {}) {
   }
 }
 
+/** The public path for a share token, encoded as one URL segment. */
+export function shareLinkPath(token) {
+  return `/s/${encodeURIComponent(token)}`;
+}
+
 /**
  * Build a share link URL from a request and token.
  * Convenience wrapper around buildRequestUrl.
@@ -115,7 +120,7 @@ export function buildRequestUrl(req, path, { validateHost = true } = {}) {
  */
 export function buildShareUrl(req, token) {
   if (!token) return null;
-  return buildRequestUrl(req, `/s/${encodeURIComponent(token)}`);
+  return buildRequestUrl(req, shareLinkPath(token));
 }
 
 /**

@@ -27,7 +27,9 @@ info:
     | `comments:read` | Read comments on accessible presentations |
     | `comments:write` | Create comments/replies and change comment status |
     | `collaborators:read` | See who has access to presentations the key's owner manages (MCP only) |
-    | `collaborators:write` | Grant organization members access to those presentations (MCP only) |
+    | `collaborators:write` | Grant, change, or revoke colleagues' private access (MCP only) |
+    | `share-links:read` | List share links for presentations the key's owner manages (MCP only) |
+    | `share-links:write` | Create or revoke links for presentations the key's owner manages (MCP only) |
 
     ## Rate Limits
 

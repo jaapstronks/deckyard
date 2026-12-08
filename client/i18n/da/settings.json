@@ -373,7 +373,7 @@
   "settings.apiKeys.never": "Aldrig",
   "settings.apiKeys.permissionDesc.ai": "Bruge AI-funktioner til generering og forfining",
   "settings.apiKeys.permissionDesc.collaboratorsRead": "Se, hvem der har adgang til præsentationer, du administrerer",
-  "settings.apiKeys.permissionDesc.collaboratorsWrite": "Give medlemmer af organisationen adgang til præsentationer, du administrerer",
+  "settings.apiKeys.permissionDesc.collaboratorsWrite": "Giv, rediger eller fjern privat adgang til præsentationer, du administrerer",
   "settings.apiKeys.permissionDesc.commentsRead": "Læse kommentarer i tilgængelige præsentationer",
   "settings.apiKeys.permissionDesc.commentsWrite": "Tilføje kommentarer og svar samt løse eller genåbne dem",
   "settings.apiKeys.permissionDesc.export": "Eksportere præsentationer til HTML, JSON eller PDF",

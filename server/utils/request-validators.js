@@ -5,7 +5,6 @@
 
 import { validateDateRange } from './normalize.js';
 import { badRequest } from './http.js';
-import { isValidPermission as _isValidPermission } from '../../shared/constants/permissions.js';
 import { normalizeLang } from '../../shared/i18n-utils.js';
 
 /**
@@ -195,35 +194,6 @@ export function getConvertParams(body) {
     lang: getLangOrAuto(body),
     theme: body?.theme,
   };
-}
-
-// ============================================================
-// PERMISSION VALIDATION
-// ============================================================
-
-/**
- * Validate a permission string.
- * Re-exported from shared/constants/permissions.js for backwards compatibility.
- * @param {string} permission - The permission to validate
- * @returns {boolean} - True if valid
- */
-const isValidPermission = _isValidPermission;
-
-/**
- * Validate permission and send badRequest if invalid.
- * @param {string} permission - The permission to validate
- * @param {Object} res - HTTP response object
- * @returns {boolean} - True if valid, false if error response was sent
- */
-export function validatePermission(permission, res) {
-  if (!isValidPermission(permission)) {
-    badRequest(
-      res,
-      'Invalid permission. Must be view, comment, edit, or admin.',
-    );
-    return false;
-  }
-  return true;
 }
 
 // ============================================================

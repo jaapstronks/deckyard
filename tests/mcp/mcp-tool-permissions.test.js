@@ -83,6 +83,11 @@ const TOOL_PERMISSIONS = {
   set_comment_status: 'comments:write',
   list_collaborators: 'collaborators:read',
   add_collaborator: 'collaborators:write',
+  update_collaborator: 'collaborators:write',
+  remove_collaborator: 'collaborators:write',
+  list_share_links: 'share-links:read',
+  create_share_link: 'share-links:write',
+  revoke_share_link: 'share-links:write',
 };
 
 /**

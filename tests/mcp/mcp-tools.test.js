@@ -18,20 +18,20 @@ import { TRANSLATION_LANGS } from '../../shared/i18n-utils.js';
 // ============================================================================
 
 describe('MCP Tools Registration', () => {
-  it('all 29 tools are registered', async () => {
+  it('all 34 tools are registered', async () => {
     const server = new McpServer();
     registerTools(server, { defaultOwnerEmail: 'test@test.com' });
     assert.strictEqual(
       server.tools.size,
-      29,
-      `Expected 29 tools, got ${server.tools.size}`,
+      34,
+      `Expected 34 tools, got ${server.tools.size}`,
     );
   });
 
   it('registers without defaultOwnerEmail', async () => {
     const server = new McpServer();
     registerTools(server, {});
-    assert.strictEqual(server.tools.size, 29);
+    assert.strictEqual(server.tools.size, 34);
   });
 
   it('all tools have required fields', async () => {
@@ -111,6 +111,11 @@ describe('MCP Tools Inventory', () => {
     'set_comment_status',
     'list_collaborators',
     'add_collaborator',
+    'update_collaborator',
+    'remove_collaborator',
+    'list_share_links',
+    'create_share_link',
+    'revoke_share_link',
   ];
 
   it('has all expected tools', async () => {

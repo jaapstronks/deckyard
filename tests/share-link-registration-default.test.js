@@ -33,8 +33,8 @@ const { createPresentation } =
   await import('../server/storage/presentations/index.js');
 const { createShareLink } =
   await import('../server/storage/share-links/index.js');
-const { handleShareLinkManagement } =
-  await import('../server/routes/api/share-links/management.js');
+const { handleShareLinks } =
+  await import('../server/routes/api/share-links/index.js');
 
 const OWNER = {
   id: 'user-owner',
@@ -90,7 +90,7 @@ async function post(presentationId, body) {
     },
   };
   const res = createMockRes();
-  await handleShareLinkManagement({
+  await handleShareLinks({
     repoRoot: process.cwd(),
     storageScope: createStorageScope(OWNER, { repoRoot: process.cwd() }),
     req,
