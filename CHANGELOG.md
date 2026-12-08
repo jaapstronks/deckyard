@@ -4,6 +4,18 @@ Notable changes to Deckyard. The format follows
 [Keep a Changelog](https://keepachangelog.com/); given the project's pace,
 entries are grouped per release rather than exhaustively listed.
 
+## [1.106.0](https://github.com/jaapstronks/deckyard/compare/v1.105.1...v1.106.0) (2026-12-08)
+
+
+### Added
+
+* manage collaborators and share links through MCP ([#2049](https://github.com/jaapstronks/deckyard/issues/2049)) ([026cea9](https://github.com/jaapstronks/deckyard/commit/026cea96b8c170ae3a49e2a98638fe784b7e5a72))
+
+
+### Fixed
+
+* count translated slide fields with the organization registry ([#2051](https://github.com/jaapstronks/deckyard/issues/2051)) ([52c2acd](https://github.com/jaapstronks/deckyard/commit/52c2acdfb5e2d2303277e4d6b1f3b133b9a6fc42))
+
 ## [1.105.1](https://github.com/jaapstronks/deckyard/compare/v1.105.0...v1.105.1) (2026-12-08)
 
 
