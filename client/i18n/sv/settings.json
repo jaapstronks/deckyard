@@ -377,7 +377,7 @@
   "settings.apiKeys.never": "Aldrig",
   "settings.apiKeys.permissionDesc.ai": "Använda AI-funktioner för generering och finslipning",
   "settings.apiKeys.permissionDesc.collaboratorsRead": "Se vem som har åtkomst till presentationer du hanterar",
-  "settings.apiKeys.permissionDesc.collaboratorsWrite": "Ge medlemmar i organisationen åtkomst till presentationer du hanterar",
+  "settings.apiKeys.permissionDesc.collaboratorsWrite": "Ge, ändra eller ta bort privat åtkomst till presentationer som du hanterar",
   "settings.apiKeys.permissionDesc.commentsRead": "Läsa kommentarer i tillgängliga presentationer",
   "settings.apiKeys.permissionDesc.commentsWrite": "Lägga till kommentarer och svar samt lösa eller öppna dem igen",
   "settings.apiKeys.permissionDesc.export": "Exportera presentationer till HTML, JSON eller PDF",

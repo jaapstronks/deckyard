@@ -16,7 +16,7 @@
  * Run with: node --test tests/share-link-registration-default.test.js
  */
 
-import { createMockRes } from './helpers/http-mocks.js';
+import { createMockReq, createMockRes } from './helpers/http-mocks.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -33,8 +33,8 @@ const { createPresentation } =
   await import('../server/storage/presentations/index.js');
 const { createShareLink } =
   await import('../server/storage/share-links/index.js');
-const { handleShareLinkManagement } =
-  await import('../server/routes/api/share-links/management.js');
+const { handleShareLinks } =
+  await import('../server/routes/api/share-links/index.js');
 
 const OWNER = {
   id: 'user-owner',
@@ -79,24 +79,22 @@ async function seedDeck() {
   });
 }
 
-async function post(presentationId, body) {
-  const payload = JSON.stringify(body);
-  const req = {
-    method: 'POST',
+async function request(method, presentationId, body, linkId) {
+  const req = createMockReq({
+    method,
     headers: { host: 'decks.example.test', 'content-type': 'application/json' },
-    socket: { remoteAddress: '203.0.113.9' },
-    async *[Symbol.asyncIterator]() {
-      yield Buffer.from(payload, 'utf8');
-    },
-  };
+    body,
+  });
   const res = createMockRes();
-  await handleShareLinkManagement({
+  const path = `/api/presentations/${presentationId}/share-links`;
+  await handleShareLinks({
     repoRoot: process.cwd(),
     storageScope: createStorageScope(OWNER, { repoRoot: process.cwd() }),
     req,
     res,
     url: new URL(
-      `http://decks.example.test/api/presentations/${presentationId}/share-links`,
+      linkId ? `${path}/${linkId}` : path,
+      'http://decks.example.test',
     ),
     authedUser: OWNER,
   });
@@ -123,7 +121,7 @@ test('storage: invite_only is still the opt-in', async () => {
 
 test('route: POST without registrationMode creates an open link', async () => {
   const pres = await seedDeck();
-  const res = await post(pres.id, { permission: 'comment' });
+  const res = await request('POST', pres.id, { permission: 'comment' });
   assert.equal(res.statusCode, 201, String(res.body));
   const body = JSON.parse(String(res.body));
   assert.equal(body.registrationMode, 'open');
@@ -131,10 +129,40 @@ test('route: POST without registrationMode creates an open link', async () => {
 
 test('route: an explicit invite_only is kept', async () => {
   const pres = await seedDeck();
-  const res = await post(pres.id, {
+  const res = await request('POST', pres.id, {
     permission: 'comment',
     registrationMode: 'invite_only',
   });
   assert.equal(res.statusCode, 201, String(res.body));
   assert.equal(JSON.parse(String(res.body)).registrationMode, 'invite_only');
+});
+
+test('route: PATCH preserves omitted settings and clears explicitly null settings', async () => {
+  const pres = await seedDeck();
+  const expiresAt = '2099-01-01T00:00:00.000Z';
+  const created = await request('POST', pres.id, {
+    permission: 'view',
+    label: 'Original',
+    expiresAt,
+    maxUses: 3,
+  });
+  assert.equal(created.statusCode, 201, String(created.body));
+  const { id } = created.json();
+
+  const renamed = await request('PATCH', pres.id, { label: 'Renamed' }, id);
+  assert.equal(renamed.statusCode, 200, String(renamed.body));
+  assert.equal(renamed.json().label, 'Renamed');
+  assert.equal(renamed.json().expiresAt, expiresAt);
+  assert.equal(renamed.json().maxUses, 3);
+
+  const cleared = await request(
+    'PATCH',
+    pres.id,
+    { expiresAt: null, maxUses: null },
+    id,
+  );
+  assert.equal(cleared.statusCode, 200, String(cleared.body));
+  assert.equal(cleared.json().label, 'Renamed');
+  assert.equal(cleared.json().expiresAt, null);
+  assert.equal(cleared.json().maxUses, null);
 });

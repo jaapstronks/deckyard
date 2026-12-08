@@ -50,8 +50,8 @@ const { handleLiveSessions } =
 const { createStorageScope } = await import('../server/utils/context.js');
 const { handleLiveSessionsPublic } =
   await import('../server/routes/api/live-session-audience.js');
-const { handleShareLinkManagement, shareLinkBelongsToPresentation } =
-  await import('../server/routes/api/share-links/management.js');
+const { handleShareLinks } =
+  await import('../server/routes/api/share-links/index.js');
 const { fetchCsvData } =
   await import('../server/utils/data-source/providers/csv-url.js');
 const { sessions } = await import('../server/storage/live-sessions/state.js');
@@ -73,6 +73,7 @@ test.beforeEach(async () => {
     // (shared/identity-match.js).
     users: userRows(OWNER.email),
     presentations: [],
+    presentation_share_links: [],
   });
   __setTestDb(db);
   await initializeStorage();
@@ -397,60 +398,43 @@ test('MH1: the fetch is pinned to redirect:error (no 30x bounce into private spa
 // MH2 — share-link management IDOR (linkId ↔ presentation containment)
 // ============================================================================
 
-test('MH2: shareLinkBelongsToPresentation is fail-closed', () => {
-  assert.equal(shareLinkBelongsToPresentation(null, 'p1'), false);
-  assert.equal(shareLinkBelongsToPresentation(undefined, 'p1'), false);
-  assert.equal(
-    shareLinkBelongsToPresentation({ presentationId: 'p2' }, 'p1'),
-    false,
-  );
-  assert.equal(
-    shareLinkBelongsToPresentation({ presentationId: 'p1' }, ''),
-    false,
-  );
-  assert.equal(
-    shareLinkBelongsToPresentation({ presentationId: 'p1' }, 'p1'),
-    true,
-  );
-});
-
-test('MH2: revoke/update run the containment gate before mutating', async () => {
-  const src = await fs.readFile(
-    fileURLToPath(
-      new URL(
-        '../server/routes/api/share-links/management.js',
-        import.meta.url,
-      ),
-    ),
-    'utf8',
-  );
-  // The gate must precede each linkId-scoped storage call so a forged linkId
-  // from another deck can't slip through.
-  const gates = src.match(/loadLinkForPresentation\(/g) || [];
-  assert.ok(
-    gates.length >= 2,
-    `expected containment on both linkId routes, found ${gates.length}`,
-  );
-});
-
-test('MH2: a linkId that resolves to no in-scope link is denied (404, fail closed)', async () => {
+test('MH2: only links belonging to the authorized deck are managed', async () => {
   await withTempRoot(async (root) => {
-    seedPresentation('deck-h', { ownerEmail: OWNER.email });
-    const res = new MockRes();
+    const deck = 'cccccccc-0000-4000-8000-000000000001';
+    const other = 'cccccccc-0000-4000-8000-000000000002';
+    const linkId = 'cccccccc-0000-4000-8000-000000000003';
+    seedPresentation(deck, { ownerEmail: OWNER.email });
+    seedPresentation(other, { ownerEmail: OWNER.email });
+    const row = {
+      id: linkId,
+      organization_id: ORG,
+      presentation_id: other,
+      label: 'Original label',
+      revoked_at: null,
+    };
+    db.__tables.presentation_share_links.push(row);
     const url = new URL(
-      'http://localhost/api/presentations/deck-h/share-links/foreign-link-id',
+      `http://localhost/api/presentations/${deck}/share-links/${linkId}`,
     );
-    // Owner can write deck-h, but the linkId doesn't belong to it (no DB → the
-    // lookup returns null): the containment gate must 404, never 200.
-    const handled = await handleShareLinkManagement({
-      repoRoot: root,
-      storageScope: createStorageScope(OWNER, { repoRoot: root }),
-      req: mockReq('DELETE'),
-      res,
-      url,
-      authedUser: OWNER,
-    });
-    assert.equal(handled, true);
-    assert.equal(res.statusCode, 404);
+
+    for (const [method, body] of [
+      ['PATCH', { label: 'New label' }],
+      ['DELETE', null],
+    ]) {
+      const res = new MockRes();
+      const handled = await handleShareLinks({
+        repoRoot: root,
+        storageScope: createStorageScope(OWNER, { repoRoot: root }),
+        req: mockReq(method, body),
+        res,
+        url,
+        authedUser: OWNER,
+      });
+      assert.equal(handled, true);
+      assert.equal(res.statusCode, 404);
+    }
+    const [persisted] = db.__tables.presentation_share_links;
+    assert.equal(persisted.label, 'Original label');
+    assert.equal(persisted.revoked_at, null);
   });
 });

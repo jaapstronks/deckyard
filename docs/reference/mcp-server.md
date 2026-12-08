@@ -97,15 +97,17 @@ Details, payload shape and the matching REST endpoints:
 
 ### Sharing privately
 
-| Tool                 | Description                                                                       |
-| -------------------- | --------------------------------------------------------------------------------- |
-| `list_collaborators` | Who has private access to a deck, with name and permission                        |
-| `add_collaborator`   | Give one existing member of the organization `view`, `comment`, `edit` or `admin` |
+| Tool                  | Description                                                                       |
+| --------------------- | --------------------------------------------------------------------------------- |
+| `list_collaborators`  | Who has private access to a deck, with name and permission                        |
+| `add_collaborator`    | Give one existing member of the organization `view`, `comment`, `edit` or `admin` |
+| `update_collaborator` | Change an existing collaborator's permission                                      |
+| `remove_collaborator` | Revoke an existing collaborator's access                                          |
 
 These are the editor's share dialog for an agent: the same service
 (`server/services/collaborators.js`) and the same rule, so only someone who
 may manage the deck's collaborators (owner, creator or an `admin`
-collaborator) may read the list or add to it. The actor is the session owner;
+collaborator) may read the list or change access. The actor is the session owner;
 a fork that sets the session owner from an `X-On-Behalf-Of` header gets the
 acting user's rights, never those of the API key's owner.
 
@@ -133,11 +135,35 @@ The contract an agent can rely on:
   `unchanged`, and `collaborator` carries the permission as stored; confirm
   with `list_collaborators`.
 
-Both tools need an opt-in scope, `collaborators:read` or
+These tools need an opt-in scope, `collaborators:read` or
 `collaborators:write`. An existing key gets it without rotation: Settings →
 API Keys → **Edit permissions**, or `PATCH /api/api-keys/:id` with
 `{ "permissions": [...] }` (B813). The gate re-reads the key on every request,
 so the new scope applies from the next call.
+
+Use `update_collaborator` and `remove_collaborator` with the colleague's
+`userEmail`. The updated permission or removal is visible immediately in
+`list_collaborators` and when the share dialog loads its list. Both mutations
+record an activity event and recheck open live-edit connections.
+
+### Share links
+
+| Tool                | Description                                                                     |
+| ------------------- | ------------------------------------------------------------------------------- |
+| `list_share_links`  | List links and their URLs. Set `includeRevoked: true` to include revoked links. |
+| `create_share_link` | Issue a new link with `view`, `comment` or `edit` access.                       |
+| `revoke_share_link` | Revoke one link by its `linkId` and `presentationId`.                           |
+
+These tools require the same deck management right as collaborator tools.
+An open link can be used by anyone holding it, subject to its password,
+expiry and usage limit. Creation takes an explicit `permission` and optionally
+a `label`, `password`, `expiresAt` timestamp, `maxUses`, or
+`registrationMode: "invite_only"` to restrict guest commenting to pre-registered guests. The returned URL
+uses the configured public app URL, or is a relative `/s/…` path if none is set.
+
+Grant `share-links:read` to list links and `share-links:write` to create or
+revoke them. These are separate opt-in scopes, including for keys already
+allowed to manage collaborators.
 
 ### A model's answer brings no media of its own
 
@@ -588,10 +614,9 @@ curl -X POST https://your-deckyard.com/mcp \
 
 ### Permissions and quota
 
-`/mcp` and `/api/v1` authenticate with the same `dk_live_*` keys, so a key may
-do the same things on both. Every tool declares the one API-key permission it
-requires — the same one its v1 counterpart requires — and the dispatch refuses
-a call outside it:
+`/mcp` and `/api/v1` authenticate with the same `dk_live_*` keys.
+Where an operation is available on both transports, it has the same scope.
+Every tool declares one required scope and dispatch enforces it:
 
 | Permission            | Tools                                                                                                                                                                |
 | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -602,7 +627,9 @@ a call outside it:
 | `comments:read`       | `list_comments`, `list_recent_comments`                                                                                                                              |
 | `comments:write`      | `add_comment`, `reply_to_comment`, `set_comment_status`                                                                                                              |
 | `collaborators:read`  | `list_collaborators`                                                                                                                                                 |
-| `collaborators:write` | `add_collaborator`                                                                                                                                                   |
+| `collaborators:write` | `add_collaborator`, `update_collaborator`, `remove_collaborator`                                                                                                     |
+| `share-links:read`    | `list_share_links`                                                                                                                                                   |
+| `share-links:write`   | `create_share_link`, `revoke_share_link`                                                                                                                             |
 
 A refusal is a JSON-RPC tool error naming the missing permission
 (`API key lacks required permission: write`), not an HTTP status — see
@@ -610,12 +637,10 @@ A refusal is a JSON-RPC tool error naming the missing permission
 also hides the tools the key may not call, so an agent is not offered a menu it
 cannot order from.
 
-The collaborator scopes have no `/api/v1` counterpart: managing who has
-access is a right of its own, so a key with `write` cannot share a deck until
-its owner grants `collaborators:write` explicitly. Existing keys gain nothing
-until their owner adds the scope (Settings → API Keys → Edit permissions), which
-takes effect on the next request without a new key. The same holds for
-`comments:read` and `comments:write`.
+Collaborator and share-link scopes apply to MCP. The scopes take effect on
+the next request after the key owner saves **Edit permissions** under
+**Settings → API Keys**. A key with `collaborators:write` can grant, change and
+revoke private access. Share-link operations require their own scopes.
 
 The two previewing tools require `read`, not `export`: they render content the
 key can already fetch with `get_presentation` and produce no file.

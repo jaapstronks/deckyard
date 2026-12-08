@@ -9,15 +9,13 @@
  *   GET    /api/presentations/shared-with-me          - List presentations shared with current user
  */
 
-import {
-  removeCollaborator,
-  updateCollaboratorPermission,
-} from '../../storage/collaborators.js';
 import { listPresentationPage } from '../../services/presentations.js';
 import { deckListInput, toDeckGridCards } from './presentations/list.js';
 import {
   inviteCollaborators,
   listCollaboratorsForActor,
+  removeCollaboratorForActor,
+  updateCollaboratorForActor,
 } from '../../services/collaborators.js';
 import { dispatchRoutes } from '../../utils/router.js';
 import {
@@ -27,39 +25,6 @@ import {
   unauthorized,
   withErrorHandler,
 } from '../../utils/http.js';
-import {
-  createActivityEvent,
-  EVENT_TYPES,
-  ENTITY_TYPES,
-} from '../../storage/activity-events.js';
-import { createLogger } from '../../utils/logger.js';
-import { withPresentationAuth } from '../../utils/route-middleware.js';
-import { isCollabEnabled } from '../../config/features.js';
-import { validatePermission } from '../../utils/request-validators.js';
-const log = createLogger('collaborators');
-
-/**
- * Close the open collab connections on a deck whose user lost write
- * permission (B767): the socket syncs the unfiltered author document, so a
- * removed or demoted editor must not keep it until the connection's
- * authorization lease runs out. Lazy, so installs without collab never load
- * the module; a failure only leaves the close to that lease.
- *
- * @param {string} presentationId
- * @returns {Promise<void>}
- */
-async function closeLostCollabAccess(presentationId) {
-  if (!isCollabEnabled()) return;
-  try {
-    const { revalidateCollabAccess } = await import('../../collab/mount.js');
-    await revalidateCollabAccess(presentationId);
-  } catch (err) {
-    log.warn(
-      `closing lost collab access on ${presentationId} failed:`,
-      err?.message || err,
-    );
-  }
-}
 
 /**
  * Human-readable text per invite-failure reason, for the single-invite
@@ -210,64 +175,19 @@ async function handleCollaboratorRemove(
   presentationId,
   rawEmail,
 ) {
-  const email = decodeURIComponent(rawEmail);
-
-  const pres = await withPresentationAuth({
-    storageScope,
-    id: presentationId,
-    authedUser,
-    res,
-    permission: 'manage',
-  });
-  if (!pres) return true;
-
-  // Parse optional message from request body
   const parsed = await requireJsonBody(req, res, { allowEmpty: true });
   if (!parsed.ok) return true;
-  const message = parsed.body?.message || null;
 
-  const result = await removeCollaborator(
-    { ...storageScope, organizationId: pres.organizationId },
+  const collaborator = await removeCollaboratorForActor(
+    storageScope,
+    { actor: authedUser },
     presentationId,
-    email,
-    authedUser?.email,
     {
-      message,
+      userEmail: decodeURIComponent(rawEmail),
+      message: parsed.body?.message,
     },
   );
-
-  if (!result.ok) {
-    return storageError(res, result);
-  }
-
-  await closeLostCollabAccess(presentationId);
-
-  // Log the revocation the way a grant is logged (non-blocking): a grant
-  // writes collaborator.added, so a revoke writes collaborator.removed —
-  // without it the security-relevant half of the model is nowhere in the
-  // feed.
-  try {
-    await createActivityEvent(storageScope, {
-      eventType: EVENT_TYPES.COLLABORATOR_REMOVED,
-      entityType: ENTITY_TYPES.COLLABORATOR,
-      entityId: result.collaborator?.id || presentationId,
-      presentationId,
-      actorEmail: authedUser?.email,
-      actorName: authedUser?.name,
-      data: {
-        collaboratorEmail: result.collaborator?.userEmail || email,
-        presentationTitle: pres.title || 'Untitled presentation',
-        revocationMessage: result.collaborator?.revocationMessage || null,
-      },
-    });
-  } catch (err) {
-    log.error(
-      `[collaborators] Failed to record revoke event for ${email}:`,
-      err,
-    );
-  }
-
-  serveJson(res, 200, { ok: true, collaborator: result.collaborator });
+  serveJson(res, 200, { ok: true, collaborator });
   return true;
 }
 
@@ -277,61 +197,19 @@ async function handleCollaboratorUpdate(
   presentationId,
   rawEmail,
 ) {
-  const email = decodeURIComponent(rawEmail);
+  const parsed = await requireJsonBody(req, res);
+  if (!parsed.ok) return true;
 
-  const pres = await withPresentationAuth({
+  const collaborator = await updateCollaboratorForActor(
     storageScope,
-    id: presentationId,
-    authedUser,
-    res,
-    permission: 'manage',
-  });
-  if (!pres) return true;
-
-  const jsonResult = await requireJsonBody(req, res);
-  if (!jsonResult.ok) return true;
-  const body = jsonResult.body;
-
-  const permission = body?.permission;
-  if (!validatePermission(permission, res)) return true;
-
-  const result = await updateCollaboratorPermission(
-    { ...storageScope, organizationId: pres.organizationId },
+    { actor: authedUser },
     presentationId,
-    email,
-    permission,
+    {
+      userEmail: decodeURIComponent(rawEmail),
+      permission: parsed.body?.permission,
+    },
   );
-
-  if (!result.ok) {
-    return storageError(res, result);
-  }
-
-  await closeLostCollabAccess(presentationId);
-
-  // Log the permission change symmetrically with grant and revoke
-  // (non-blocking): a promotion or demotion is an access-model event too.
-  try {
-    await createActivityEvent(storageScope, {
-      eventType: EVENT_TYPES.COLLABORATOR_PERMISSION_CHANGED,
-      entityType: ENTITY_TYPES.COLLABORATOR,
-      entityId: result.collaborator?.id || presentationId,
-      presentationId,
-      actorEmail: authedUser?.email,
-      actorName: authedUser?.name,
-      data: {
-        collaboratorEmail: result.collaborator?.userEmail || email,
-        permission,
-        presentationTitle: pres.title || 'Untitled presentation',
-      },
-    });
-  } catch (err) {
-    log.error(
-      `[collaborators] Failed to record permission-change event for ${email}:`,
-      err,
-    );
-  }
-
-  serveJson(res, 200, { collaborator: result.collaborator });
+  serveJson(res, 200, { collaborator });
   return true;
 }
 

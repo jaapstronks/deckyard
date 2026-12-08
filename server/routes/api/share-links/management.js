@@ -12,105 +12,46 @@
  */
 
 import {
-  createShareLink,
-  listShareLinks,
-  revokeShareLink,
-  revokeAllShareLinks,
-  updateShareLink,
-  getShareLinkById,
-} from '../../../storage/share-links/index.js';
-import { withPresentationAuth } from '../../../utils/route-middleware.js';
-import { dispatchRoutes } from '../../../utils/router.js';
+  createShareLinkForActor,
+  listShareLinksForActor,
+  revokeShareLinkForActor,
+  revokeAllShareLinksForActor,
+  updateShareLinkForActor,
+} from '../../../services/share-links.js';
+import { badRequest, requireJsonBody, serveJson } from '../../../utils/http.js';
 import {
-  badRequest,
-  notFound,
-  requireJsonBody,
-  serveJson,
-  storageError,
-} from '../../../utils/http.js';
-import { validatePermission } from '../../../utils/request-validators.js';
-import { assertSharingEnabled } from '../../../sandbox/sharing.js';
-import { buildShareUrl } from '../../../utils/request-url.js';
-
-/**
- * Whether a loaded share link belongs to the given presentation. Fail-closed:
- * a null/unknown link or a mismatching presentationId returns false.
- * @param {Object|null} link - Formatted share link (has `presentationId`)
- * @param {string} presentationId - The presentation the caller is authorized for
- * @returns {boolean}
- */
-export function shareLinkBelongsToPresentation(link, presentationId) {
-  return !!link && !!presentationId && link.presentationId === presentationId;
-}
-
-/**
- * Load a share link and assert it belongs to the presentation the caller is
- * already authorized to write. Prevents a linkId-based IDOR: withPresentationAuth
- * only proves write on `presentationId`, not that `linkId` belongs to that deck,
- * so a forged linkId from another (private) deck could otherwise be
- * revoked or relabeled.
- *
- * @returns {Promise<Object|null>} the share link if it belongs to the
- *   presentation, or null after sending a 404 (mismatch or unknown link).
- */
-async function loadLinkForPresentation({
-  linkId,
-  presentationId,
-  res,
-  storageScope,
-}) {
-  const link = await getShareLinkById(storageScope, linkId);
-  if (!shareLinkBelongsToPresentation(link, presentationId)) {
-    notFound(res);
-    return null;
-  }
-  return link;
-}
+  buildRequestUrl,
+  buildShareUrl,
+  shareLinkPath,
+} from '../../../utils/request-url.js';
 
 /** POST /api/presentations/:id/share-links - Create share link */
 async function handleShareLinkCreate(
   { storageScope, req, res, authedUser },
   presentationId,
 ) {
-  assertSharingEnabled();
-  const pres = await withPresentationAuth({
+  const parsed = await requireJsonBody(req, res);
+  if (!parsed.ok) return true;
+  const body = parsed.body;
+  const origin = buildRequestUrl(req, '/');
+  if (!origin) return badRequest(res, 'Invalid host header');
+
+  const shareLink = await createShareLinkForActor(
     storageScope,
-    id: presentationId,
-    authedUser,
-    res,
-    permission: 'write',
-  });
-  if (!pres) return true;
-
-  const jsonResult = await requireJsonBody(req, res);
-  if (!jsonResult.ok) return true;
-  const body = jsonResult.body;
-
-  const permission = body?.permission;
-  if (!validatePermission(permission, res)) return true;
-
-  const result = await createShareLink(storageScope, presentationId, {
-    permission,
-    label: body?.label,
-    password: body?.password,
-    expiresAt: body?.expiresAt,
-    maxUses: body?.maxUses,
-    createdBy: authedUser?.email,
-    registrationMode: body?.registrationMode,
-  });
-
-  if (!result.ok) {
-    return storageError(res, result);
-  }
-
-  const shareUrl = buildShareUrl(req, result.shareLink.token);
-  if (!shareUrl) {
-    return badRequest(res, 'Invalid host header');
-  }
-
+    { actor: authedUser },
+    presentationId,
+    {
+      permission: body?.permission,
+      label: body?.label,
+      password: body?.password,
+      expiresAt: body?.expiresAt,
+      maxUses: body?.maxUses,
+      registrationMode: body?.registrationMode,
+    },
+  );
   serveJson(res, 201, {
-    ...result.shareLink,
-    url: shareUrl,
+    ...shareLink,
+    url: new URL(shareLinkPath(shareLink.token), origin).href,
   });
   return true;
 }
@@ -120,30 +61,18 @@ async function handleShareLinkList(
   { storageScope, req, res, url, authedUser },
   presentationId,
 ) {
-  const pres = await withPresentationAuth({
+  const links = await listShareLinksForActor(
     storageScope,
-    id: presentationId,
-    authedUser,
-    res,
-    permission: 'write',
-  });
-  if (!pres) return true;
-
-  const includeRevoked = url.searchParams.get('includeRevoked') === 'true';
-  const links = await listShareLinks(storageScope, presentationId, {
-    includeRevoked,
-  });
-
-  // Add URLs to each link
-  const linksWithUrls = links.map((link) => {
-    const shareUrl = buildShareUrl(req, link.token);
-    return {
+    { actor: authedUser },
+    presentationId,
+    { includeRevoked: url.searchParams.get('includeRevoked') === 'true' },
+  );
+  serveJson(res, 200, {
+    shareLinks: links.map((link) => ({
       ...link,
-      url: shareUrl || '',
-    };
+      url: buildShareUrl(req, link.token) || '',
+    })),
   });
-
-  serveJson(res, 200, { shareLinks: linksWithUrls });
   return true;
 }
 
@@ -152,25 +81,12 @@ async function handleShareLinksRevokeAll(
   { storageScope, res, authedUser },
   presentationId,
 ) {
-  const pres = await withPresentationAuth({
+  const count = await revokeAllShareLinksForActor(
     storageScope,
-    id: presentationId,
-    authedUser,
-    res,
-    permission: 'write',
-  });
-  if (!pres) return true;
-
-  const result = await revokeAllShareLinks(
-    storageScope,
+    { actor: authedUser },
     presentationId,
-    authedUser?.email,
   );
-  if (!result.ok) {
-    return storageError(res, result);
-  }
-
-  serveJson(res, 200, { ok: true, count: result.count });
+  serveJson(res, 200, { ok: true, count });
   return true;
 }
 
@@ -180,39 +96,16 @@ async function handleShareLinkRevoke(
   presentationId,
   linkId,
 ) {
-  const pres = await withPresentationAuth({
-    storageScope,
-    id: presentationId,
-    authedUser,
-    res,
-    permission: 'write',
-  });
-  if (!pres) return true;
-
-  // Bind linkId to the authorized presentation (prevents cross-deck IDOR).
-  const link = await loadLinkForPresentation({
-    linkId,
-    presentationId,
-    res,
-    storageScope,
-  });
-  if (!link) return true;
-
-  // Parse optional message from request body
   const parsed = await requireJsonBody(req, res, { allowEmpty: true });
   if (!parsed.ok) return true;
-  const message = parsed.body?.message || null;
 
-  const result = await revokeShareLink(
+  await revokeShareLinkForActor(
     storageScope,
+    { actor: authedUser },
+    presentationId,
     linkId,
-    authedUser?.email,
-    { message },
+    { message: parsed.body?.message },
   );
-  if (!result.ok) {
-    return storageError(res, result);
-  }
-
   serveJson(res, 200, { ok: true });
   return true;
 }
@@ -223,39 +116,22 @@ async function handleShareLinkUpdate(
   presentationId,
   linkId,
 ) {
-  const pres = await withPresentationAuth({
-    storageScope,
-    id: presentationId,
-    authedUser,
-    res,
-    permission: 'write',
-  });
-  if (!pres) return true;
-
-  // Bind linkId to the authorized presentation (prevents cross-deck IDOR).
-  const link = await loadLinkForPresentation({
-    linkId,
-    presentationId,
-    res,
-    storageScope,
-  });
-  if (!link) return true;
-
-  const jsonResult = await requireJsonBody(req, res);
-  if (!jsonResult.ok) return true;
-  const body = jsonResult.body;
-
-  const result = await updateShareLink(storageScope, linkId, {
-    label: body?.label,
-    expiresAt: body?.expiresAt,
-    maxUses: body?.maxUses,
-  });
-
-  if (!result.ok) {
-    return storageError(res, result);
+  const parsed = await requireJsonBody(req, res);
+  if (!parsed.ok) return true;
+  const body = parsed.body ?? {};
+  const updates = {};
+  for (const field of ['label', 'expiresAt', 'maxUses']) {
+    if (Object.hasOwn(body, field)) updates[field] = body[field];
   }
 
-  serveJson(res, 200, result.shareLink);
+  const shareLink = await updateShareLinkForActor(
+    storageScope,
+    { actor: authedUser },
+    presentationId,
+    linkId,
+    updates,
+  );
+  serveJson(res, 200, shareLink);
   return true;
 }
 
@@ -299,11 +175,3 @@ export const MANAGEMENT_ROUTES = [
     handler: handleShareLinkUpdate,
   },
 ];
-
-/**
- * Handle share link management endpoints (CRUD).
- * @param {import('../../../utils/context.js').AuthedContext} ctx
- */
-export async function handleShareLinkManagement(ctx) {
-  return dispatchRoutes(MANAGEMENT_ROUTES, ctx);
-}

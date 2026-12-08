@@ -382,7 +382,7 @@
   "settings.apiKeys.never": "Nunca",
   "settings.apiKeys.permissionDesc.ai": "Usar as funcionalidades de geração e refinamento com IA",
   "settings.apiKeys.permissionDesc.collaboratorsRead": "Ver quem tem acesso às apresentações que gere",
-  "settings.apiKeys.permissionDesc.collaboratorsWrite": "Dar aos membros da organização acesso às apresentações que gere",
+  "settings.apiKeys.permissionDesc.collaboratorsWrite": "Conceder, alterar ou retirar o acesso privado às apresentações que geres",
   "settings.apiKeys.permissionDesc.commentsRead": "Ler os comentários das apresentações acessíveis",
   "settings.apiKeys.permissionDesc.commentsWrite": "Adicionar comentários e respostas, resolvê-los ou reabri-los",
   "settings.apiKeys.permissionDesc.export": "Exportar apresentações para HTML, JSON ou PDF",

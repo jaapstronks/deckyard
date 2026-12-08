@@ -30,6 +30,7 @@
 import { test, describe, beforeEach, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { fencedData } from '../helpers/fenced-data.js';
+import { createMockReq, createMockRes } from '../helpers/http-mocks.js';
 
 process.env.DEFAULT_ORGANIZATION_ID = '00000000-0000-0000-0000-0000000000aa';
 process.env.STORAGE_MODE = 'postgres';
@@ -47,6 +48,10 @@ const { invalidatePermission } =
   await import('../../server/storage/cache/permission-cache.js');
 const { resetRateLimitBuckets } =
   await import('../../server/utils/rate-limit.js');
+const { handleCollaborators } =
+  await import('../../server/routes/api/collaborators.js');
+const { handleShareLinks } =
+  await import('../../server/routes/api/share-links/index.js');
 const BREVO_API_URL = 'https://api.brevo.com/v3/smtp/email';
 
 const DECK = {
@@ -72,6 +77,8 @@ const ALL_SCOPES = [
   'write',
   'collaborators:read',
   'collaborators:write',
+  'share-links:read',
+  'share-links:write',
 ];
 
 /** @type {ReturnType<typeof createFakeDb>} */
@@ -500,4 +507,188 @@ describe('discovery and key scopes', () => {
     assert.match(res.text, /lacks required permission: collaborators:write/);
     assert.equal(activeRows(P.colleague.email).length, 0);
   });
+});
+
+const SHARE_LINK_ID = '0000d0c0-0000-4000-8000-0000000000c1';
+const DECK_ARGS = { presentationId: DECK.owned };
+const COLLEAGUE_ARGS = { ...DECK_ARGS, userEmail: P.editor.email };
+
+const MANAGEMENT_TOOLS = [
+  [
+    'update_collaborator',
+    'collaborators:write',
+    { ...COLLEAGUE_ARGS, permission: 'view' },
+  ],
+  ['remove_collaborator', 'collaborators:write', COLLEAGUE_ARGS],
+  ['list_share_links', 'share-links:read', DECK_ARGS],
+  [
+    'create_share_link',
+    'share-links:write',
+    { ...DECK_ARGS, permission: 'view' },
+  ],
+  [
+    'revoke_share_link',
+    'share-links:write',
+    { ...DECK_ARGS, linkId: SHARE_LINK_ID },
+  ],
+];
+
+describe('sharing management scopes and deck rights', () => {
+  for (const [name, scope, args] of MANAGEMENT_TOOLS) {
+    test(`${name} requires its own scope and deck management rights`, async () => {
+      const wrongScopes = ALL_SCOPES.filter((entry) => entry !== scope);
+      const unscoped = await callTool(
+        name,
+        args,
+        session(P.owner, { scopes: wrongScopes }),
+      );
+      assert.equal(unscoped.isError, true);
+      assert.equal(
+        unscoped.text,
+        `Error: API key lacks required permission: ${scope}`,
+      );
+
+      const editor = await callTool(
+        name,
+        args,
+        session(P.editor, { keyOwner: P.owner }),
+      );
+      assert.equal(editor.isError, true);
+      assert.match(editor.text, /manage/i);
+
+      const foreign = await callTool(
+        name,
+        { ...args, presentationId: DECK.foreign },
+        session(P.owner),
+      );
+      assert.equal(foreign.isError, true);
+      assert.match(foreign.text, /not found/i);
+      assert.equal(activeRows(P.editor.email)[0].permission, 'edit');
+      assert.equal(db.__tables.presentation_share_links.length, 0);
+    });
+  }
+
+  test('a previously granted collaborator key does not gain access to link tools', async () => {
+    const scopes = ALL_SCOPES.filter(
+      (entry) => !entry.startsWith('share-links:'),
+    );
+    const raw = await buildServer().handleMessage(
+      { jsonrpc: '2.0', id: 1, method: 'tools/list' },
+      session(P.owner, { scopes }),
+    );
+    const names = JSON.parse(raw).result.tools.map((tool) => tool.name);
+    for (const [name, , args] of MANAGEMENT_TOOLS.filter(([, scope]) =>
+      scope.startsWith('share-links:'),
+    )) {
+      assert.ok(!names.includes(name));
+      const response = await callTool(name, args, session(P.owner, { scopes }));
+      assert.equal(response.isError, true);
+      assert.match(response.text, /lacks required permission: share-links:/);
+    }
+  });
+});
+
+async function editorList(handler, collection, as = P.owner) {
+  const res = createMockRes();
+  await handler({
+    url: new URL(
+      `http://deckyard.test/api/presentations/${DECK.owned}/${collection}`,
+    ),
+    req: createMockReq({ headers: { host: 'deckyard.test' } }),
+    res,
+    storageScope: { organizationId: ORG, actorEmail: as.email },
+    authedUser: { email: as.email, id: as.id, organizationId: ORG },
+  });
+  return res;
+}
+
+test('permission updates and removals are reflected in both collaborator lists', async () => {
+  const updated = await callTool(
+    'update_collaborator',
+    { ...COLLEAGUE_ARGS, permission: 'comment' },
+    session(P.admin),
+  );
+  assert.equal(updated.isError, false, updated.text);
+  assert.equal(updated.data.permission, 'comment');
+
+  const mcpList = () =>
+    callTool('list_collaborators', DECK_ARGS, session(P.owner));
+  const collaborators = async () =>
+    (await editorList(handleCollaborators, 'collaborators')).json()
+      .collaborators;
+  assert.equal(
+    (await mcpList()).data.collaborators.find(
+      (row) => row.email === P.editor.email,
+    ).permission,
+    'comment',
+  );
+  assert.equal(
+    (await collaborators()).find((row) => row.userEmail === P.editor.email)
+      .permission,
+    'comment',
+  );
+
+  const removed = await callTool(
+    'remove_collaborator',
+    COLLEAGUE_ARGS,
+    session(P.admin),
+  );
+  assert.equal(removed.isError, false, removed.text);
+  assert.ok(
+    !(await mcpList()).data.collaborators.some(
+      (row) => row.email === P.editor.email,
+    ),
+  );
+  assert.ok(
+    !(await collaborators()).some((row) => row.userEmail === P.editor.email),
+  );
+  const eventTypes = db.__tables.activity_events.map((row) => row.event_type);
+  assert.ok(eventTypes.includes('collaborator.permission_changed'));
+  assert.ok(eventTypes.includes('collaborator.removed'));
+});
+
+test('one link lifecycle is visible in both management surfaces', async () => {
+  const created = await callTool(
+    'create_share_link',
+    {
+      ...DECK_ARGS,
+      permission: 'comment',
+      label: 'Review',
+      password: 'synthetic-password',
+      registrationMode: 'invite_only',
+    },
+    session(P.admin),
+  );
+  assert.equal(created.isError, false, created.text);
+  assert.ok(!created.text.includes('synthetic-password'));
+  const { shareLink } = created.data;
+  assert.equal(shareLink.hasPassword, true);
+  assert.equal(shareLink.registrationMode, 'invite_only');
+
+  const mcpList = (args = {}) =>
+    callTool('list_share_links', { ...DECK_ARGS, ...args }, session(P.owner));
+  const editorLinks = async () =>
+    (await editorList(handleShareLinks, 'share-links')).json().shareLinks;
+  assert.deepEqual((await mcpList()).data.shareLinks, [shareLink]);
+  const [editorLink] = await editorLinks();
+  assert.equal(editorLink.id, shareLink.id);
+  assert.equal(editorLink.permission, shareLink.permission);
+  assert.equal(editorLink.label, 'Review');
+  assert.equal(
+    (await editorList(handleShareLinks, 'share-links', P.editor)).statusCode,
+    403,
+  );
+
+  const revoked = await callTool(
+    'revoke_share_link',
+    { ...DECK_ARGS, linkId: shareLink.id },
+    session(P.admin),
+  );
+  assert.equal(revoked.isError, false, revoked.text);
+  assert.deepEqual((await mcpList()).data.shareLinks, []);
+  assert.deepEqual(await editorLinks(), []);
+  const [revokedLink] = (await mcpList({ includeRevoked: true })).data
+    .shareLinks;
+  assert.equal(revokedLink.id, shareLink.id);
+  assert.ok(revokedLink.revokedAt);
 });

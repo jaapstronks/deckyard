@@ -61,7 +61,9 @@ export const AVAILABLE_PERMISSIONS = [
   'comments:read', // Read comments on accessible presentations
   'comments:write', // Create comments/replies and change comment status
   'collaborators:read', // See who has access to presentations the key's owner manages
-  'collaborators:write', // Grant organization members access to those presentations
+  'collaborators:write', // Grant, change or remove collaborators' access
+  'share-links:read', // List bearer links to presentations the key's owner manages
+  'share-links:write', // Create or revoke links to those presentations
 ];
 
 /**

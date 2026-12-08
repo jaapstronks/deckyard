@@ -358,11 +358,13 @@ through iterate, convert or compress with persistence, and choose the
 `vendor` that receives the content. With `comments:write`: post comments as
 the user, which email, notify and webhook other members. With
 `collaborators:write` and `manage` on the deck: grant any organization member
-`admin` and email them the invitation. With `collaborators:read`: list
-collaborators' emails. What it cannot do: publish, make share links, translate
-(v1 only), change organization settings, move ownership. **Publication and
-share links are outside MCP**, which is the one reason an injected agent
-cannot make a private deck public.
+`admin`, email them an invitation, change existing permissions or revoke
+access. With `collaborators:read`: list collaborators' emails. With
+`share-links:read` and deck management rights: retrieve bearer URLs. With
+`share-links:write` and those rights: create a bearer link to a private deck
+or revoke a link. Both link scopes must be granted explicitly. Publishing,
+translation (v1 only), organization settings and ownership transfer stay
+outside MCP.
 
 **What a reader can get out.** The reader projection
 ([`viewer-read-data.md`](viewer-read-data.md)) bounds what a reader sees, and

@@ -25,6 +25,7 @@
 
 import { after, before, beforeEach, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 
 import {
   closeTestDb,
@@ -41,6 +42,16 @@ import {
 import { canActorAccessPresentation } from '../../server/utils/presentation-authz/actor-access.js';
 import { resolveIdentityByEmail } from '../../server/storage/identity-resolver.js';
 import { getDefaultOrganizationId } from '../../server/config/database.js';
+import {
+  removeCollaboratorForActor,
+  updateCollaboratorForActor,
+} from '../../server/services/collaborators.js';
+import {
+  connectAs,
+  cookieFor,
+  startCollabServer,
+  waitFor,
+} from '../helpers/collab-socket.js';
 
 // The seeded org is the instance DEFAULT, and the machine actors below state it
 // explicitly: since L10 an actor carries the organization its key acts in instead
@@ -55,6 +66,13 @@ const PID = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
 
 const OWNER_EMAIL = 'owner@example.com';
 const OWNER_ID = '11111111-1111-1111-1111-111111111111';
+
+process.env.COLLAB_ENABLED = 'true';
+process.env.COLLAB_LIVE_EDITS = 'true';
+process.env.AUTH_ENABLED = 'true';
+process.env.AUTH_SECRET = randomUUID();
+delete process.env.AUTH_DEV_BYPASS;
+delete process.env.MULTI_ORG_ENABLED;
 
 pgDescribe(
   'collaborator authz resolution + identity resolver (real PostgreSQL)',
@@ -94,7 +112,9 @@ pgDescribe(
           organization_id: ORG,
           title: 'Deck',
           owner_email: OWNER_EMAIL,
+          owner_user_id: OWNER_ID,
           created_by: OWNER_EMAIL,
+          created_by_user_id: OWNER_ID,
           visibility: 'private',
         })
         .execute();
@@ -173,6 +193,60 @@ pgDescribe(
         'admin',
       );
     });
+
+    for (const [action, changeAccess, expectedPermission] of [
+      ['downgrade', updateCollaboratorForActor, 'view'],
+      ['removal', removeCollaboratorForActor, null],
+    ]) {
+      it(`disconnects an editor after a ${action} using either UUID case`, async (t) => {
+        const scope = { organizationId: ORG, repoRoot: process.cwd() };
+        const actor = { id: OWNER_ID, email: OWNER_EMAIL, organizationId: ORG };
+        const userEmail = `editor-${action}@example.com`;
+        const editorRow = await db
+          .insertInto('users')
+          .values({
+            id: randomUUID(),
+            organization_id: ORG,
+            email: userEmail,
+            name: 'Editor',
+            role: 'user',
+          })
+          .returningAll()
+          .executeTakeFirstOrThrow();
+        const added = await addCollaborator(scope, PID, {
+          userEmail,
+          permission: 'edit',
+        });
+        assert.equal(added.ok, true);
+
+        const collab = await startCollabServer({
+          repoRoot: scope.repoRoot,
+          authorizationLeaseMs: 60_000,
+        });
+        let editor;
+        t.after(async () => {
+          editor?.destroy();
+          await collab.stop();
+        });
+        editor = await connectAs(collab.url, PID, await cookieFor(editorRow));
+        await waitFor(() => collab.connections(PID).length === 1);
+        assert.equal(
+          await getCollaboratorPermission(scope, PID, userEmail),
+          'edit',
+        );
+
+        await changeAccess(scope, { actor }, PID.toUpperCase(), {
+          userEmail,
+          permission: expectedPermission,
+        });
+
+        assert.equal(
+          await getCollaboratorPermission(scope, PID, userEmail),
+          expectedPermission,
+        );
+        await waitFor(() => editor.events.closes > 0, { timeout: 2000 });
+      });
+    }
 
     it("stamps a new row with the deck's organization", async () => {
       // The write path used to stamp the *inviter's* session organization, which
