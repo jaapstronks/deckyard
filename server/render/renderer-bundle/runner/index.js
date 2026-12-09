@@ -26,7 +26,7 @@ export async function runnerCommand(args) {
     await callRunner(path.resolve(rest[0]));
   } else
     throw new Error(
-      'usage: runner/index.js build <new-directory> <pinned-crun> | install <build> <caller-uid> <caller-gid> <subid-start> | register <source-store> <renderer-hash> | call <request-file> | supervisor | broker',
+      'usage: runner/index.js build <new-directory> <runtime-directory> | install <build> <caller-uid> <caller-gid> <subid-start> | register <source-store> <renderer-hash> | call <request-file> | supervisor | broker',
     );
 }
 if (
@@ -36,16 +36,14 @@ if (
   try {
     await runnerCommand(process.argv.slice(2));
   } catch (error) {
-    // Operator commands run as root at a terminal: name the refusal. The
-    // service commands keep their journal line fixed.
-    const operator = ['build', 'install', 'register', 'call'].includes(
-      process.argv[2],
-    );
-    process.stderr.write(
-      operator
-        ? `renderer runner refused: ${error.message}\n`
-        : 'renderer runner refused\n',
-    );
+    // Every refusal names its reason, the services' too (D377): their start
+    // functions return once set up, so this catch only sees a startup refusal
+    // (installation, paths, policy, runtime), before any caller frame or guest
+    // output exists. Later failures never reach it. One line, bounded.
+    const reason = String(error?.message ?? error)
+      .replace(/\s+/g, ' ')
+      .slice(0, 300);
+    process.stderr.write(`renderer runner refused: ${reason}\n`);
     process.exitCode = 1;
   }
 }

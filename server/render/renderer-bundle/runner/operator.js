@@ -19,12 +19,8 @@ import path from 'node:path';
 import net from 'node:net';
 import { sha256Hex, isRendererHash } from '../manifest.js';
 import { openRendererBundle } from '../store.js';
-import {
-  inventory,
-  NODE_DIGEST,
-  CRUN_DIGEST,
-  HOST_LIBRARIES,
-} from './build.js';
+import { NODE_DIGEST, CRUN_DIGEST, runnerLibraryPins } from './build.js';
+import { inventory } from './inventory.js';
 import { PATHS, loadInstallation, loadControl, trustedPath } from './paths.js';
 import { saveLedger } from './ledger.js';
 import { readFrame, OUTPUT_LIMIT, parseRequest } from '../protocol.js';
@@ -77,12 +73,13 @@ export async function installRunner(build, callerUid, callerGid, subid) {
   for (const target of INSTALL_TARGETS) trustedPath(target);
   const lock = JSON.parse(readFileSync(`${build}/build.json`, 'utf8'));
   if (
-    lock.schema !== 'deckyard.renderer-runner.build/1' ||
-    JSON.stringify(lock.hostLibraries) !== JSON.stringify(HOST_LIBRARIES) ||
+    lock.schema !== 'deckyard.renderer-runner.build/2' ||
+    JSON.stringify(lock.libraries) !== JSON.stringify(runnerLibraryPins()) ||
     lock.node !== NODE_DIGEST ||
     lock.crun !== CRUN_DIGEST ||
     JSON.stringify(inventory(`${build}/image`)) !==
       JSON.stringify(lock.image) ||
+    JSON.stringify(inventory(`${build}/lib`)) !== JSON.stringify(lock.lib) ||
     JSON.stringify(inventory(`${build}/self-test`)) !==
       JSON.stringify(lock.selfTest) ||
     !isRendererHash(lock.selfTestHash)
@@ -143,6 +140,7 @@ export async function installRunner(build, callerUid, callerGid, subid) {
   mkdirSync(PATHS.install, { mode: 0o755 });
   for (const name of [
     'image',
+    'lib',
     'crun',
     'control.node',
     'launch-runtime',

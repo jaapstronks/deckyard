@@ -1,7 +1,7 @@
-import { lstatSync, readFileSync, realpathSync } from 'node:fs';
+import { lstatSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { sha256Hex, isRendererHash } from '../manifest.js';
-import { inventory, HOST_LIBRARIES } from './build.js';
+import { inventory } from './inventory.js';
 import { runnerIdentity } from './identity.js';
 
 export const PATHS = Object.freeze({
@@ -92,12 +92,6 @@ export function loadInstallation() {
     if (sha256Hex(readFileSync(file)) !== digest)
       throw new Error('runner service policy changed');
   }
-  if (
-    JSON.stringify(config.build.hostLibraries) !==
-    JSON.stringify(HOST_LIBRARIES)
-  )
-    throw new Error('host library policy changed');
-  verifyHostLibraries();
   for (const entry of config.files)
     trustedPath(`${PATHS.install}/${entry.path}`);
   for (const p of [
@@ -145,12 +139,17 @@ export function jobPaths(id) {
   };
 }
 
-/** Recheck before a job as well as at startup. Host package maintenance must
- * never silently select a different dynamic runtime library set. */
-export function verifyHostLibraries() {
-  for (const [file, digest] of Object.entries(HOST_LIBRARIES)) {
-    trustedPath(realpathSync(file));
-    if (sha256Hex(readFileSync(file)) !== digest)
-      throw new Error('host library changed');
+/** Services only: every executable mapping of this process (Node, its
+ * libraries, control.node) comes from the installation. A host package
+ * update cannot reach a runner process; a host library that still gets in (a
+ * unit started without the installed loader, an `/etc/ld.so.preload` entry)
+ * refuses the start instead of running unnoticed. */
+export function assertInstalledRuntime(
+  maps = readFileSync('/proc/self/maps', 'utf8'),
+) {
+  for (const line of maps.split('\n')) {
+    const match = /^\S+ (\S+) \S+ \S+ \S+\s+(\/.*)$/.exec(line);
+    if (match?.[1].includes('x') && !match[2].startsWith(`${PATHS.install}/`))
+      throw new Error(`runner code outside the installation: ${match[2]}`);
   }
 }
