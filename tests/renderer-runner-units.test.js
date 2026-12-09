@@ -139,3 +139,16 @@ test('a service refuses an executable mapping from outside the installation', as
     },
   );
 });
+
+test('the journal names each service, not the loader that starts it', () => {
+  for (const name of [
+    'deckyard-render-supervisor.service',
+    'deckyard-render-broker.service',
+  ])
+    assert.ok(
+      sections(unit(name)).Service.includes(
+        `SyslogIdentifier=${name.replace('.service', '')}`,
+      ),
+      name,
+    );
+});
