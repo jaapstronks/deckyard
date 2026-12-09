@@ -101,7 +101,7 @@ export function runnerLibraryPins() {
 export const NODE_DIGEST =
   'e32e2d16081cf644f88392934288086e7662529d0d43277c34f7aad2207cfafb';
 export const CRUN_DIGEST =
-  '7f20cf8b40d12ad50d3ae70734f07254ba23d3b6ec9a6f0257c8f51e6aa04f1d';
+  '0eb12dcabec38b7ca45a1a61d36efc74b7495caad6ae7dcf527cebbf470c6fe5';
 
 /** Build only into a new directory. Never installs or starts services.
  * `runtime` is build-runtime.sh's output: the pinned crun and the extracted
