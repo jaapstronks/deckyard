@@ -15,6 +15,7 @@ import {
   trustedPath,
   jobPaths,
   isInternalId,
+  assertInstalledRuntime,
 } from './paths.js';
 import {
   parseRequest,
@@ -52,6 +53,7 @@ export async function startBroker() {
   const config = loadInstallation(),
     native = loadControl();
   native.assertProducerIo();
+  assertInstalledRuntime();
   let binding = null,
     channel = null,
     server = null,

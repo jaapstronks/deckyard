@@ -33,6 +33,9 @@ export function loadInstallation() {
   };
 }
 
+/** The double runs on the test's own Node, not an installed loader. */
+export function assertInstalledRuntime() {}
+
 export function loadControl() {
   return {
     assertProducerIo() {},

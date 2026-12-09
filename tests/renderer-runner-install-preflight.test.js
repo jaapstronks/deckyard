@@ -159,8 +159,11 @@ test('the install command names the refused path on stderr', () => {
   );
 });
 
-test('a service command keeps its fixed journal line', () => {
+test('a refused service start names its reason in the journal', () => {
+  // Off Linux (this suite's macOS run) and on Linux alike the installation
+  // check refuses first; the journal line carries why (D377).
   const run = runCli('supervisor');
   assert.equal(run.status, 1);
-  assert.equal(run.stderr, 'renderer runner refused\n');
+  assert.match(run.stderr, /^renderer runner refused: \S.*\n$/);
+  assert.equal(run.stderr.split('\n').length, 2, 'one line');
 });

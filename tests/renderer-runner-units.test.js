@@ -74,3 +74,68 @@ test('every relative import of the installed runner resolves inside the installa
     }
   }
 });
+
+test('both services start Node through the installed loader, never the host one', async () => {
+  const { RUNNER_LOADER } =
+    await import('../server/render/renderer-bundle/runner/build.js');
+  for (const [name, command] of [
+    ['deckyard-render-supervisor.service', 'supervisor'],
+    ['deckyard-render-broker.service', 'broker'],
+  ])
+    assert.ok(
+      sections(unit(name)).Service.includes(
+        `ExecStart=${RUNNER_LOADER} --inhibit-cache --library-path /opt/deckyard-render/image/lib/x86_64-linux-gnu /opt/deckyard-render/image/bin/node /opt/deckyard-render/code/runner/index.js ${command}`,
+      ),
+      name,
+    );
+});
+
+test('crun is linked against the installed loader and library path', async () => {
+  const { RUNNER_LOADER, RUNNER_LIBRARY_PATH } =
+    await import('../server/render/renderer-bundle/runner/build.js');
+  const script = readFileSync(path.join(RUNNER, 'build-runtime.sh'), 'utf8');
+  assert.ok(script.includes(`-Wl,--dynamic-linker=${RUNNER_LOADER}`));
+  assert.ok(script.includes(`-Wl,-rpath,${RUNNER_LIBRARY_PATH}`));
+});
+
+test('every pinned runner library comes from a package build-runtime.sh fetches by digest', async () => {
+  const { RUNNER_LIBRARIES } =
+    await import('../server/render/renderer-bundle/runner/build.js');
+  const script = readFileSync(path.join(RUNNER, 'build-runtime.sh'), 'utf8');
+  const packages = /<<'PACKAGES'\n([\s\S]*?)\nPACKAGES/.exec(script)[1];
+  for (const row of packages.split('\n'))
+    assert.match(row, /^[0-9a-f]{64} [\w.+~-]+_amd64\.deb$/);
+  assert.equal(new Set(RUNNER_LIBRARIES.map((l) => l.target)).size, 10);
+  for (const { target, source, sha256 } of RUNNER_LIBRARIES) {
+    assert.match(target, /^(image\/lib64|image\/lib\/x86_64-linux-gnu|lib)\//);
+    assert.match(source, /^usr\/lib\/x86_64-linux-gnu\/[^/]+$/);
+    assert.match(sha256, /^[0-9a-f]{64}$/);
+  }
+});
+
+test('a service refuses an executable mapping from outside the installation', async () => {
+  const { assertInstalledRuntime } =
+    await import('../server/render/renderer-bundle/runner/paths.js');
+  const own = [
+    '55d0c0000000-55d0c2000000 r-xp 00000000 08:01 11 /opt/deckyard-render/image/bin/node',
+    '7f0000000000-7f0000100000 r-xp 00028000 08:01 12 /opt/deckyard-render/image/lib/x86_64-linux-gnu/libc.so.6',
+    '7f0000200000-7f0000201000 r-xp 00000000 08:01 13 /opt/deckyard-render/control.node',
+    '7f0000300000-7f0000400000 r--p 00000000 08:01 14 /usr/lib/locale/C.utf8/LC_CTYPE',
+    '7f0000500000-7f0000600000 rwxp 00000000 00:00 0 ',
+    '7ffc00000000-7ffc00001000 r-xp 00000000 00:00 0                          [vdso]',
+  ];
+  assert.doesNotThrow(() => assertInstalledRuntime(own.join('\n')));
+  assert.throws(
+    () =>
+      assertInstalledRuntime(
+        [
+          ...own,
+          '7f0000700000-7f0000800000 r-xp 00028000 08:01 15 /usr/lib/x86_64-linux-gnu/libc.so.6',
+        ].join('\n'),
+      ),
+    {
+      message:
+        'runner code outside the installation: /usr/lib/x86_64-linux-gnu/libc.so.6',
+    },
+  );
+});

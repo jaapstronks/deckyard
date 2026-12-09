@@ -18,6 +18,7 @@ import {
   PATHS,
   trustedPath,
   SUPERVISOR_CGROUP,
+  assertInstalledRuntime,
 } from './paths.js';
 import {
   loadLedger,
@@ -58,6 +59,7 @@ export async function startSupervisor() {
   const config = loadInstallation(),
     native = loadControl();
   native.assertProducerIo();
+  assertInstalledRuntime();
   const ledger = loadLedger(config.installation);
   const own = readFileSync('/proc/self/cgroup', 'utf8').trim().split('::')[1];
   if (own !== `${SUPERVISOR_CGROUP}/manager`)
