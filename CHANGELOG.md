@@ -4,6 +4,23 @@ Notable changes to Deckyard. The format follows
 [Keep a Changelog](https://keepachangelog.com/); given the project's pace,
 entries are grouped per release rather than exhaustively listed.
 
+## [1.107.0](https://github.com/jaapstronks/deckyard/compare/v1.106.0...v1.107.0) (2026-12-09)
+
+
+### ⚠ BREAKING CHANGES
+
+* a renderer runner host needs a fresh installation from this release: new runnerId, build.json schema 2, and the `build` command takes the runtime directory instead of the crun path. The wire contract, host.js and the webapp are unchanged.
+
+### Fixed
+
+* enforce slide field limits on machine translations ([#2052](https://github.com/jaapstronks/deckyard/issues/2052)) ([9c64524](https://github.com/jaapstronks/deckyard/commit/9c645241a6e13292cf5e7d9976d42edbc4047fd7))
+* run the renderer runner on its own pinned libc ([#2054](https://github.com/jaapstronks/deckyard/issues/2054)) ([c519ad5](https://github.com/jaapstronks/deckyard/commit/c519ad5717ad91278d50feff34c37ba12ffa1882))
+
+
+### Changed
+
+* record the 1.107.0 beta version for the runner libc change ([236335d](https://github.com/jaapstronks/deckyard/commit/236335de4eaac74f7147dd29db2e2bf01da28e8d))
+
 ## [1.106.0](https://github.com/jaapstronks/deckyard/compare/v1.105.1...v1.106.0) (2026-12-08)
 
 
