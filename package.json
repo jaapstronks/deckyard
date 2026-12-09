@@ -96,8 +96,8 @@
     "acorn": "^8.19.0",
     "es-module-lexer": "^3.0.4",
     "esbuild": "0.28.2",
-    "eslint": "^10.14.0",
-    "eslint-plugin-import-x": "^4.17.1",
+    "eslint": "^10.16.0",
+    "eslint-plugin-import-x": "^4.19.0",
     "globals": "^17.14.0",
     "image-size": "file:./vendor/image-size-stub",
     "prettier": "3.9.10"
