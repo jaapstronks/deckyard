@@ -2,9 +2,9 @@ import { createMockRes } from '../helpers/http-mocks.js';
 /**
  * `/api/home` aggregation round-trip against real PostgreSQL, through the facade.
  *
- * This asserts the assembly path —
- * `handleHome` fanning organization slides, organization collections and the user's usage set
- * into the shape the Home loaders consume — against the backend PR G keeps.
+ * This asserts the assembly path — `handleHome` fanning organization slides,
+ * organization collections and the user's usage set into the shape the Home
+ * loaders consume — against the backend PR G keeps.
  */
 
 import { after, before, it } from 'node:test';

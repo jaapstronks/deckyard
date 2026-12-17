@@ -42,9 +42,9 @@
  * (third-party code). The client was never in scope, so it had grown 19 pairs
  * of its own: seven route shims, three small re-export shims and nine real
  * modules beside the folder of their concern. The shims are gone; each real
- * module is now its folder's `index.js`. The storage rules stay
- * storage-only: client folders like `lib/<area>/` and `views/editor/` are
- * groups that import by path, and a barrel duty there would be ceremony.
+ * module is now its folder's `index.js`. The storage rules stay storage-only:
+ * client folders like `lib/<area>/` and `views/editor/` are groups that import
+ * by path, and a barrel duty there would be ceremony.
  *
  * **There is no allowlist** on any of the four, on purpose. The previous scan
  * found four of these and they were still here at the next one; a burndown list

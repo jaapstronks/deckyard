@@ -14,9 +14,11 @@
  *    constraint; where it came from belongs in git.
  *
  * Comments are found by a small scanner per language, one file at a time;
- * strings and regex literals are skipped. A misread string can only add a
- * finding, never hide one, except a quote inside a regex the heuristic does not
- * recognise. Rejected: a real tokenizer per language, for a ratchet.
+ * strings, regex literals and template literals (with their `${…}` read as
+ * code) are skipped. A misread string can only add a finding, never hide one,
+ * except where the regex guess is wrong (a quote in a regex it does not
+ * recognise, a division after `++`) or a shell or YAML word holds an
+ * apostrophe. Rejected: a real tokenizer per language, for a ratchet.
  *
  * The CLI is `scripts/comment-refs.js`; this module holds the pure parts and the
  * git read, so the test drives both on throwaway repos.
@@ -192,6 +194,11 @@ function slashComments(text, lineComments) {
   let inBlock = false;
   let quote = '';
   let last = ''; // the last non-blank code character, to tell a regex from a division
+  // A `${` in a template literal returns to code until its own `}`; the brace
+  // depth at each open substitution, so a nested template closes the right one.
+  /** @type {number[]} */
+  const substitutions = [];
+  let depth = 0;
   let i = 0;
 
   /** @param {string} chunk */
@@ -221,6 +228,11 @@ function slashComments(text, lineComments) {
         // A backslash before a newline continues the string; the line still counts.
         if (text[i + 1] === '\n') line += 1;
         i += 2;
+      } else if (quote === '`' && text.startsWith('${', i)) {
+        substitutions.push(depth);
+        quote = '';
+        last = '{';
+        i += 2;
       } else {
         if (c === quote) quote = '';
         i += 1;
@@ -244,7 +256,13 @@ function slashComments(text, lineComments) {
     ) {
       i = skipRegex(text, i);
       last = '/';
+    } else if (c === '}' && depth === substitutions.at(-1)) {
+      substitutions.pop();
+      quote = '`';
+      i += 1;
     } else {
+      if (c === '{') depth += 1;
+      else if (c === '}') depth -= 1;
       if (!/\s/.test(c)) last = c;
       i += 1;
     }

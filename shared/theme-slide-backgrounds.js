@@ -11,12 +11,13 @@
 //       "linkColor": "#8fd0ff" }
 //   ]
 //
-// Normalization (client `client/lib/theme/theme.js` + server `server/utils/themes.js`)
-// turns each entry into `--t-slide-bg-<id>[-text[-muted]][-link]` cssVars, and
-// the generated CSS rules below map the `slide-bg-<id>` class (emitted by
-// `bgClass()` in shared/slide-types/helpers.js) onto those vars. The rules
-// redirect `--slide-on-surface` / `--slide-on-surface-muted` / `--slide-link` the same way
-// the background-image contrast classes do (see
+// Normalization (client `client/lib/theme/theme.js` + server
+// `server/utils/themes.js`) turns each entry into
+// `--t-slide-bg-<id>[-text[-muted]][-link]` cssVars, and the generated CSS
+// rules below map the `slide-bg-<id>` class (emitted by `bgClass()` in
+// shared/slide-types/helpers.js) onto those vars. The rules redirect
+// `--slide-on-surface` / `--slide-on-surface-muted` / `--slide-link` the same
+// way the background-image contrast classes do (see
 // client/styles/slides/01-layout-and-title/00-base.css), so per-variant
 // contrast reaches every component without per-slide-type CSS.
 //

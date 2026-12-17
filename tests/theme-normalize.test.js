@@ -1,11 +1,11 @@
 /**
  * Tests for the shared theme normalizer.
  *
- * `shared/theme-normalize.js` replaced two near-identical private copies (one in
- * client/lib/theme/theme.js, one in server/utils/themes.js) that had drifted apart —
- * the client copy never gained the table-variant contrast derivation, so a table
- * slide could read fine in an export and be unreadable in the editor. These
- * tests pin the derivations that both sides now share.
+ * `shared/theme-normalize.js` replaced two near-identical private copies (one
+ * in client/lib/theme/theme.js, one in server/utils/themes.js) that had drifted
+ * apart — the client copy never gained the table-variant contrast derivation,
+ * so a table slide could read fine in an export and be unreadable in the
+ * editor. These tests pin the derivations that both sides now share.
  *
  * Run with: node --test tests/theme-normalize.test.js
  */

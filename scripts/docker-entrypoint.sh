@@ -51,7 +51,7 @@ until node "${APP_DIR}/server/db/migrate.js" up; do
 done
 
 # A Postgres-mode boot that would show an empty workspace next to a full data
-# directory is refused by the app itself (server/db/boot-check.js), which
-# can see whether the database is actually empty. Nothing to duplicate here.
+# directory is refused by the app itself (server/db/boot-check.js), which can
+# see whether the database is actually empty. Nothing to duplicate here.
 
 exec "$@"

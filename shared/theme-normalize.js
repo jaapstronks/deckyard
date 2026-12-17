@@ -1,12 +1,12 @@
 /**
  * Shared theme normalization.
  *
- * Both loaders — `client/lib/theme/theme.js` (browser) and `server/utils/themes.js`
- * (render/export/SSR) — must derive exactly the same tokens from a theme, or a
- * slide looks different in the editor than in a PDF. They used to hold
- * near-identical private copies of this function, which drifted: the client
- * copy never gained the table-variant contrast derivation. This module is the
- * single source of truth.
+ * Both loaders — `client/lib/theme/theme.js` (browser) and
+ * `server/utils/themes.js` (render/export/SSR) — must derive exactly the same
+ * tokens from a theme, or a slide looks different in the editor than in a PDF.
+ * They used to hold near-identical private copies of this function, which
+ * drifted: the client copy never gained the table-variant contrast derivation.
+ * This module is the single source of truth.
  *
  * Contract: `normalizeTheme` clones its input and returns the clone. It never
  * mutates the theme you hand it, so callers must use the return value.

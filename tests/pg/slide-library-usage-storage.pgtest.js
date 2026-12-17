@@ -11,9 +11,9 @@
  *
  * The increment path is the point of running it here: the adapter upserts with
  * `ON CONFLICT (…) DO UPDATE SET use_count = use_count + 1`
- * (server/storage/slide-library-usage.js) — one of the conflict shapes the in-memory
- * double only approximates. `item_id` is a bare varchar (no FK), so no
- * slide-library rows are needed; only the owning organization is seeded.
+ * (server/storage/slide-library-usage.js) — one of the conflict shapes the
+ * in-memory double only approximates. `item_id` is a bare varchar (no FK), so
+ * no slide-library rows are needed; only the owning organization is seeded.
  */
 
 import { after, before, it } from 'node:test';

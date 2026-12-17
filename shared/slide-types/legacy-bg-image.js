@@ -17,11 +17,11 @@
  * full-slide background is decorative (the heading carries the meaning), so
  * the generic `aria-hidden` layer is the correct treatment.
  *
- * The pair is a CONTENT legacy, not a title-slide
- * one — any type could declare it, and the doc taught forks to (the CIIIC fork
- * type shipped `bgImage` + `bgAlt` and so rendered both controls side by side).
- * So the authority sits with the other shared slide-content helpers and the
- * fold is type-agnostic: one legacy, one place, one fold. The funnel and
+ * The pair is a CONTENT legacy, not a title-slide one — any type could declare
+ * it, and the doc taught forks to (the CIIIC fork type shipped `bgImage` +
+ * `bgAlt` and so rendered both controls side by side). So the authority sits
+ * with the other shared slide-content helpers and the fold is type-agnostic:
+ * one legacy, one place, one fold. The funnel and
  * `scripts/migrate-legacy-bg-image.js` (which persists it) both call it.
  */
 

@@ -290,6 +290,12 @@ test('the scanner reads comments, not strings, regexes or URLs', () => {
     '  // still a string a/d.js',
     '`; /* block a/e.js */',
     'const div = 4 / 2; // half a/f.js',
+    // A template nested in a substitution, with an escaped backtick: the
+    // backticks do not pair up per line, so counting them hid the rest.
+    'const n = `of ${xs.map((r) => `\\`${r}\\``).join(`, `)}.`;',
+    'const m = `${{ a: 1 }.a} ${f({',
+    '  // inside a substitution a/g.js',
+    '})}`; // after it a/h.js',
   ].join('\n');
   assert.deepEqual(
     [...commentLines(js, 'slash')].map(([line, body]) => [line, pathsIn(body)]),
@@ -297,6 +303,8 @@ test('the scanner reads comments, not strings, regexes or URLs', () => {
       [1, ['a/b.js']],
       [5, ['a/e.js']],
       [6, ['a/f.js']],
+      [9, ['a/g.js']],
+      [10, ['a/h.js']],
     ],
   );
   assert.deepEqual(

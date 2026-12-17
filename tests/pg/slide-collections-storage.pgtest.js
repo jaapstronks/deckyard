@@ -1,9 +1,10 @@
 /**
  * Slide collections against real PostgreSQL, through the storage facade.
  *
- * It drives the facade (server/storage/collections.js) on these concerns: personal
- * CRUD + ordered membership, personal shelf isolation, team create/list and the
- * creator/admin mutate guard — but on the backend PR G keeps.
+ * It drives the facade (server/storage/collections.js) on these concerns:
+ * personal CRUD + ordered membership, personal shelf isolation, team
+ * create/list and the creator/admin mutate guard — but on the backend PR G
+ * keeps.
  *
  * One real difference the file backend could not show: `slide_collection_items`
  * foreign-keys `slide_library_id`, and the facade *filters membership to slide

@@ -2,10 +2,10 @@
  * Translation status of a deck: which language version to read, what is still
  * missing in it, and the blank target a fill-job writes into.
  *
- * Shared, not server-only: the API and the editor chrome ask the same
- * question ("how far along is the `de` version?"), and the answer may not be
- * computed twice with two spellings. Its one dependency, the text-field spec
- * in `slide-types/text-fields.js`, was already shared (B182/D72).
+ * Shared, not server-only: the API and the editor chrome ask the same question
+ * ("how far along is the `de` version?"), and the answer may not be computed
+ * twice with two spellings. Its one dependency, the text-field spec in
+ * `slide-types/text-fields.js`, was already shared (B182/D72).
  *
  * The counters are **derived, never stored**. A deck used to carry
  * `i18n.progress` — two NL/EN-shaped numbers written on every save — which is

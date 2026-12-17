@@ -20,12 +20,11 @@
  * This file drives the facade against the Postgres adapter on the in-memory
  * database double (tests/helpers/fake-db.js): the facade folds every full-body
  * write through `normalizeSlides()` in server/storage/presentations/index.js,
- * so it exercises paths
- * 1/4/5 natively, plus the pure import/export pair (6). Paths 2/3 send partial
- * bodies through the public HTTP handlers, which rely on the adapter's
- * column-level merge; they live in tests/public-api-slide-type-validation.test.js,
- * which asserts both the key-is-stored half and the GET-emits-canonical half
- * there.
+ * so it exercises paths 1/4/5 natively, plus the pure import/export pair (6).
+ * Paths 2/3 send partial bodies through the public HTTP handlers, which rely on
+ * the adapter's column-level merge; they live in
+ * tests/public-api-slide-type-validation.test.js, which asserts both the
+ * key-is-stored half and the GET-emits-canonical half there.
  *
  * Run with: node --test tests/slide-type-roundtrip-per-path.test.js
  */
