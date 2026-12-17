@@ -963,7 +963,7 @@ export function createSlideTypePicker({
     // declarations, ordered by the hint in ./data.js.
     //
     // Spelled as `titleKey` / `title` descriptor pairs, not tuples: that is the
-    // one shape the i18n extractor reads (scripts/i18n-keys.js), so these five
+    // one shape the i18n extractor reads (scripts/lib/i18n-keys.js), so these five
     // shelf names count as used keys and `i18n-fill.js en` materializes them.
     // As tuples they were invisible, which is half of why en/ lacked them (B138).
     const GROUP_TITLES = {

@@ -65,7 +65,6 @@ export const DYNAMIC_KEY_PATTERNS = [
   /^editor\.slideField\.background\.option\./, // slide-type-picker/ swatches (+ options in shared/slide-types/helpers.js)
   /^editor\.layoutVariant\./, // layout-switcher.js (+ labelKey in shared/slide-types/)
   /^editor\.textStyle\.(color|align|size)\./, // editor-form/text-element-card.js
-  /^editor\.textBlocks\.row\d+$/, // editor-form/slide-forms/text-blocks.js
   /^editor\.inline\.field\./, // inline-edit/inline-editor.js
   /^fonts\.weightName\./, // settings/font-editor/upload-panel.js
   /^settings\.themes\.config\.(radius|shadow|textScale|transform)\./, // theme-editor/config-sections.js

@@ -1,8 +1,8 @@
 /**
  * Per-user slide-library usage against real PostgreSQL, through the facade.
  *
- * The PostgreSQL counterpart of tests/slide-library-usage-storage.test.js. Same
- * facade (server/storage/slide-library-usage.js), same round-trip:
+ * It drives the facade (server/storage/slide-library-usage.js) through one
+ * round-trip:
  * - recording slide + collection usage and reading back the used set
  * - de-duplication of a repeated ref within one call (single row)
  * - useCount increment + firstUsedAt stability across calls
@@ -11,7 +11,7 @@
  *
  * The increment path is the point of running it here: the adapter upserts with
  * `ON CONFLICT (…) DO UPDATE SET use_count = use_count + 1`
- * (postgres/slide-library-usage.js) — one of the conflict shapes the in-memory
+ * (server/storage/slide-library-usage.js) — one of the conflict shapes the in-memory
  * double only approximates. `item_id` is a bare varchar (no FK), so no
  * slide-library rows are needed; only the owning organization is seeded.
  */

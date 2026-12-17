@@ -687,6 +687,37 @@ opening the run. `npm run lint:deadcss` is the identical check as a standalone
 command, with a report you can read; `tests/lint-dead-css.test.js` unit-tests the
 scanner and the allowlist audit against an injected reader.
 
+## The comment-refs gate (`npm run lint:comment-refs`)
+
+Script: [`scripts/comment-refs.js`](../../scripts/comment-refs.js), logic in
+[`scripts/lib/comment-refs.js`](../../scripts/lib/comment-refs.js). A comment
+that points somewhere sends the next reader there, so two kinds of pointer are
+held to account:
+
+- **A path to a deleted file fails.** A comment names a file that does not exist
+  now but once did in this repo, by `git log --no-renames --diff-filter=D` (a
+  rename counts as a deletion). Matching is by tail, so `lib/dom/segmented.js`
+  written from inside `client/` is found. A path that never existed here points
+  at another repo or the private planning tree and is left alone. Point the
+  comment at where the code lives now, or drop the history: where code came
+  from belongs in git, not in the comment.
+- **Item numbers only go down.** Per file, the number of comment lines with an
+  item number (`#123`, a kwestie key such as `DY-12`, or a planning code)
+  may not rise above [`comment-refs-baseline.json`](../../comment-refs-baseline.json).
+  A new constraint is written as the constraint. A file with fewer lines than
+  its ceiling fails too, until `npm run -s lint:comment-refs -- --apply`
+  lowers the baseline in the same PR; a renamed file takes its entry along.
+
+Frozen files that must keep naming a deleted file (a migration that shipped)
+sit in `DEAD_PATH_EXCEPTIONS` in the lib, each with a reason; an entry that
+stops matching fails. The scope is `client/`, `server/`, `shared/`, `scripts/`,
+`capture/`, `tests/` and `.github/`, minus vendored code, test fixtures and
+what a fork owns (`custom/` and the paths in its `custom/fork.json`).
+
+It needs the full history, so it refuses a shallow clone (exit 2) rather than
+pass. CI runs it as the `comment-refs` job with `fetch-depth: 0`;
+`tests/comment-refs.test.js` (in `npm test`) drives it on throwaway repos.
+
 ## Formatting (Prettier)
 
 Formatting is deliberately _not_ ESLint's job: the gate config carries no style

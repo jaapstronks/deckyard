@@ -1,8 +1,7 @@
 /**
  * Slide collections against real PostgreSQL, through the storage facade.
  *
- * The PostgreSQL counterpart of tests/slide-collections-storage.test.js. Same
- * facade (server/storage/collections.js), same concerns — personal
+ * It drives the facade (server/storage/collections.js) on these concerns: personal
  * CRUD + ordered membership, personal shelf isolation, team create/list and the
  * creator/admin mutate guard — but on the backend PR G keeps.
  *

@@ -11,7 +11,7 @@
 //       "linkColor": "#8fd0ff" }
 //   ]
 //
-// Normalization (client `client/lib/theme.js` + server `server/utils/themes.js`)
+// Normalization (client `client/lib/theme/theme.js` + server `server/utils/themes.js`)
 // turns each entry into `--t-slide-bg-<id>[-text[-muted]][-link]` cssVars, and
 // the generated CSS rules below map the `slide-bg-<id>` class (emitted by
 // `bgClass()` in shared/slide-types/helpers.js) onto those vars. The rules
@@ -166,7 +166,7 @@ export function mergeBackgroundOptions(fieldOptions, entries) {
 
 /**
  * Generated CSS rules for normalized variants. Injected client-side per theme
- * (`injectThemeSlideBgStyles` in client/lib/theme.js) and appended to the
+ * (`injectThemeSlideBgStyles` in client/lib/theme/theme.js) and appended to the
  * export theme CSS (`themeVarsCssText` in server/utils/themes.js).
  *
  * `background` is set at two-class specificity so variants also override the

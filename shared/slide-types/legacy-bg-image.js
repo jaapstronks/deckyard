@@ -17,8 +17,7 @@
  * full-slide background is decorative (the heading carries the meaning), so
  * the generic `aria-hidden` layer is the correct treatment.
  *
- * This module used to live at `types/title-slide/background.js` and the fold
- * ran for `title-slide` only. The pair is a CONTENT legacy, not a title-slide
+ * The pair is a CONTENT legacy, not a title-slide
  * one — any type could declare it, and the doc taught forks to (the CIIIC fork
  * type shipped `bgImage` + `bgAlt` and so rendered both controls side by side).
  * So the authority sits with the other shared slide-content helpers and the

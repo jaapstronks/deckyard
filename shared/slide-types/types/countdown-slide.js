@@ -11,10 +11,10 @@ import { durationSeconds } from '../duration.js';
  *
  * Renders a large, presenter-controlled countdown timer. The markup is fully
  * static and server-safe (no inline JS); all behaviour lives in the client
- * runtime `client/lib/countdown-runtime.js`, driven by the data attributes
+ * runtime `client/lib/slide-runtime/countdown-runtime.js`, driven by the data attributes
  * emitted here.
  *
- * Modes (see client/lib/slide-render.js):
+ * Modes (see client/lib/slide-runtime/slide-render.js):
  *  - present / follow: interactive — presenter starts/pauses/resets.
  *  - thumb: static — shows the configured start time, never runs.
  */

@@ -1,7 +1,7 @@
 /**
  * Every script in `scripts/` is reachable from somewhere (B147).
  *
- * `scripts/slide-type-i18n-dump.js` sat in the repo for months with **zero**
+ * A slide-type i18n dump script sat in the repo for months with **zero**
  * references — not in `package.json`, not in a workflow, not in the docs, not
  * in a test. Nothing ran it, so nothing noticed when the registry moved under
  * it: by the time it was found it emitted 1.855 keys that were already gone

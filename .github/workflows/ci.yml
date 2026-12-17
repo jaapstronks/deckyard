@@ -232,6 +232,25 @@ jobs:
   # A separate job, like the others, so a red mark reads as "the vendored
   # copies are stale — run the vendor scripts and commit" without opening the
   # run.
+  # Comments in code: no path to a file this repo deleted, and per file no more
+  # item numbers than comment-refs-baseline.json allows (docs/developer/linting.md
+  # § The comment-refs gate). Its own job because it needs the full history to
+  # tell a deleted file from another repo's, which the `test` job's depth-1
+  # checkout does not have; `filter: blob:none` fetches every commit and tree
+  # but no old file contents. Not behind `classify`: deleting a doc can make a
+  # comment elsewhere dead, so a doc-only change must meet it too.
+  comment-refs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: node scripts/comment-refs.js
+
   vendor-freshness:
     needs: classify
     if: ${{ !cancelled() && (needs.classify.result != 'success' || needs.classify.outputs.doc_only != 'true') }}

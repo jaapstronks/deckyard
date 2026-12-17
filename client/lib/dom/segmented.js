@@ -11,7 +11,7 @@
  * callers describe segments instead of rebuilding the markup and the
  * is-active/aria-pressed bookkeeping.
  *
- * Sibling of `lib/dropdown.js`, and deliberately the same shape: build the
+ * Sibling of `client/lib/dom/dropdown.js`, and deliberately the same shape: build the
  * scaffold, hand back the element plus the handful of controls a caller needs.
  */
 

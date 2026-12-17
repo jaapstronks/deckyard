@@ -71,7 +71,7 @@ export function createBackgroundFields({ theme } = {}) {
   // dot and a deviating choice offers "Back to default" (D346).
   const fieldBackground = (field, value, onChange, { defaultValue } = {}) => {
     // Theme-defined background variants (theme.slideBackgrounds, normalized in
-    // client/lib/theme.js) extend every background picker. The merge lives in
+    // client/lib/theme/theme.js) extend every background picker. The merge lives in
     // shared/ because the theme:preview contact sheet walks the same set.
     // Swatches resolve via the existing `--t-slide-bg-<id>` convention below.
     const rawOptions = Array.isArray(field?.options) ? field.options : [];

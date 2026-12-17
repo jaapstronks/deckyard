@@ -1,5 +1,5 @@
 /**
- * Shared segmented-control factory (client/lib/segmented.js).
+ * Shared segmented-control factory (client/lib/dom/segmented.js).
  *
  * Three copies of the same control existed: the canonical `.sb-segmented` and
  * two hand-rolled look-alikes (the old pane switcher, `.comments-scope`) with

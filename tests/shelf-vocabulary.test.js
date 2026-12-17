@@ -72,10 +72,9 @@ const CHECKS = [
   // ─── server data layer: precise needles (these files legitimately say
   //     "storage scope" in prose and take a storageScope argument) ───────────
   {
-    // B79/D34 folded both the Kysely queries and the row mapper here from the
-    // deleted adapters/postgres/slides.js (+ its mapSlideLibraryRow, which left
-    // mappers.js), so this file now carries the where('shelf') /
-    // no-where('scope') and shelf:row.shelf mapper guards the adapter used to.
+    // This file holds both the Kysely queries and the row mapper
+    // (mapSlideLibraryRow), so it carries the where('shelf') /
+    // no-where('scope') and shelf:row.shelf mapper guards.
     file: 'server/storage/slide-library.js',
     forbidden: [
       { label: 'shelf option/field spelled scope (use shelf)', re: /\bscope:/ },
@@ -100,10 +99,9 @@ const CHECKS = [
     ],
   },
   {
-    // B79/D34 folded both the Kysely queries and the row mapper here from the
-    // deleted adapters/postgres/collections.js (+ its mapSlideCollectionRow,
-    // which left mappers.js), so this file now carries the where('shelf') /
-    // no-where('scope') and shelf:row.shelf mapper guards the adapter used to.
+    // This file holds both the Kysely queries and the row mapper
+    // (mapSlideCollectionRow), so it carries the where('shelf') /
+    // no-where('scope') and shelf:row.shelf mapper guards.
     file: 'server/storage/collections.js',
     forbidden: [
       { label: 'shelf option/field spelled scope (use shelf)', re: /\bscope:/ },

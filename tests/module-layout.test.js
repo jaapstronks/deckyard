@@ -40,14 +40,9 @@
  *
  * The third rule covers **`client/`** too (B526, D262), minus `client/vendor/`
  * (third-party code). The client was never in scope, so it had grown 19 pairs
- * of its own: seven route shims (`views/editor.js`, `follow.js`, `list.js`,
- * `notes.js`, `presenter.js`, `settings.js`, `share-viewer.js`), three small
- * re-export shims (`editor/fields/images.js`, `editor/modals/share-modal.js`,
- * `editor/slide-type-picker.js`) and nine real modules beside their concerns
- * (`lib/dom.js`, `editor/editor-form.js`, `slide-list.js`, `topbar.js`,
- * `imagekit-picker.js`, `share-dropdown.js`, `fields.js`,
- * `modals/settings-modal.js`, `follow/interactions.js`). The shims are gone;
- * each real module is now its folder's `index.js`. The storage rules stay
+ * of its own: seven route shims, three small re-export shims and nine real
+ * modules beside the folder of their concern. The shims are gone; each real
+ * module is now its folder's `index.js`. The storage rules stay
  * storage-only: client folders like `lib/<area>/` and `views/editor/` are
  * groups that import by path, and a barrel duty there would be ceremony.
  *

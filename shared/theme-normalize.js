@@ -1,7 +1,7 @@
 /**
  * Shared theme normalization.
  *
- * Both loaders — `client/lib/theme.js` (browser) and `server/utils/themes.js`
+ * Both loaders — `client/lib/theme/theme.js` (browser) and `server/utils/themes.js`
  * (render/export/SSR) — must derive exactly the same tokens from a theme, or a
  * slide looks different in the editor than in a PDF. They used to hold
  * near-identical private copies of this function, which drifted: the client

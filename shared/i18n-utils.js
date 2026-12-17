@@ -76,7 +76,7 @@ export const TRANSLATION_LANG_LABELS = Object.freeze({
  * The English map answers the public API and the LLM prompt ("translate into
  * Finnish"); this one answers a human choosing their own language, who expects
  * to read "Suomi". Both live here because both are keyed by the axis, and a
- * partial copy of this map in `client/lib/format/lang-selector.js` was missing
+ * partial copy of this map in `client/lib/dom/lang-selector.js` was missing
  * five of the twelve — those fell back to the raw code in the picker (D61).
  *
  * @type {Readonly<Record<string, string>>}

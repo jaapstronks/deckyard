@@ -58,7 +58,7 @@ export function themeVarsCssText(theme, { selector = '.ps-theme' } = {}) {
     blocks.push(`${sel} .slide {\n${slideLines.join('\n')}\n}`);
   // Theme-defined slide background variants need their generated
   // `.slide.slide-bg-<id>` rules in exports too (the client injects the same
-  // rules at runtime — see injectThemeSlideBgStyles in client/lib/theme.js).
+  // rules at runtime — see injectThemeSlideBgStyles in client/lib/theme/theme.js).
   const bgRules = slideBackgroundsCssText(theme?.slideBackgrounds);
   if (bgRules) blocks.push(bgRules);
   return blocks.join('\n');

@@ -1,6 +1,6 @@
 /* Shared slide-schematic vocabulary: abstract, symbolic mini-diagrams of a
    slide's structure (grey image blocks + text bars), drawn by
-   client/lib/slide-schematic.js. Used by both the layout switcher (base shape
+   client/lib/slide-authoring/slide-schematic.js. Used by both the layout switcher (base shape
    grammar lives in 109-layout-switcher.css) and the slide-type picker's
    "Schematic" view mode. This file adds the archetype `kind`s on top of the
    base grammar, plus the picker-context ink/sizing.
