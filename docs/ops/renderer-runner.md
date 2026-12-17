@@ -30,6 +30,16 @@ Before its first write, installation checks every host path it writes into or be
 
 `build.json` binds Node, crun, native control, the launcher, the pinned libraries and every image and `lib/` inode's path, mode and content digest. Service startup rechecks the installed content and mode inventory, root ownership, service-file digests and private directory policy, and refuses when any executable mapping of the service process comes from outside `/opt/deckyard-render`. `runnerId` hashes a canonical ordering of this runtime policy, code/image digests and mappings; object property order and the installation nonce do not change it. `rendererHash` remains the existing bundle content identity.
 
+### Comparing two installations
+
+`runnerId` is per installation, not per release. Besides `build`, the `files` inventory and the `serviceFiles` digests it hashes the caller uid and gid and the subordinate id range given to `install`, so the same release installed with another mapping has another `runnerId`. The runner IDs this runbook quotes come from upstream's acceptance mapping (`1001 1001 700000000`); another host never reproduces them. To see whether two installations run the same build, compare `build`, `files` and the unit files in `serviceFiles`, not `runnerId`. The one other `serviceFiles` entry, `/etc/tmpfiles.d/deckyard-render.conf`, names the caller group, so its digest follows `callerGid`. Copy each installation's `/etc/deckyard-render.json` out (`sudo cat`, it is root-only) and run:
+
+```sh
+node scripts/compare-runner-installations.js upstream.json this-host.json
+```
+
+It prints `same build` or the differing `build` keys, files and units, then the mapping fields that differ and both runner IDs; it exits 0 for the same build and 1 for a different one. An acceptance criterion for a fork or another host names the release and asks for the same build as upstream's installation of it, never a fixed `runnerId`.
+
 Register a bundle by copying into a new private candidate, verifying every declared byte, freezing it and renaming it into the root-only store. Existing hashes refuse replacement. A request makes and verifies a fresh private copy again.
 
 ```sh
@@ -135,7 +145,7 @@ sudo /opt/deckyard-render/image/bin/node /opt/deckyard-render/code/runner/index.
 docker exec <container> node scripts/doctor.js
 ```
 
-The export script takes the container's name (Coolify shows it on the application's page; `docker ps` lists it), refuses unless the container carries exactly one bundle, copies it with `docker cp` into a new directory and prints the exact register command. Registration verifies every byte again, freezes the copy and refuses a hash that is already registered, so running it twice is harmless. Keep the earlier registrations: an edition published with an older release names the older hash. Remove the export directory afterwards; the store holds the registered copy.
+The export script takes the container's name (Coolify shows it on the application's page; `docker ps` lists it), refuses unless the container carries exactly one bundle, copies it with `docker cp` into a new directory and prints the exact register command. The container does not have to run: both the listing and the copy use `docker cp`, so a container made with `docker create --name <name> <image>` and never started gives the same bundle and hash. Use that to export from a pinned image before any app starts against production, and `docker rm <name>` afterwards. Registration verifies every byte again, freezes the copy and refuses a hash that is already registered, so running it twice is harmless. Keep the earlier registrations: an edition published with an older release names the older hash. Remove the export directory afterwards; the store holds the registered copy.
 
 ## Production installation on a Coolify host
 

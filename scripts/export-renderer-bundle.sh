@@ -1,7 +1,9 @@
 #!/bin/sh
-# Copy the render bundle a running Deckyard container carries out to the
-# runner host, so the operator can register it (docs/ops/renderer-runner.md
-# § Registering a release).
+# Copy the render bundle a Deckyard container carries out to the runner host,
+# so the operator can register it (docs/ops/renderer-runner.md § Registering
+# a release). The container may be running or never started (`docker create`):
+# both the listing and the copy go through `docker cp`, which reads a stopped
+# container's filesystem too, so no image ever has to start for an export.
 #
 # Every image builds exactly one bundle into /app/renderer-store/<hash>
 # (Dockerfile, stage renderer-bundle); a release that changed the renderer has
@@ -34,7 +36,14 @@ if [ -e "$target" ]; then
   exit 1
 fi
 
-hashes=$(docker exec "$container" ls /app/renderer-store)
+# Fails here, under set -e, when the container does not exist; a missing store
+# below leaves the listing empty and refuses with the count check.
+docker container inspect --format '{{.State.Status}}' "$container" >/dev/null
+
+# `docker cp <ctr>:<dir> -` streams the directory as a tar with
+# renderer-store/ as its top entry; the second path component is a bundle.
+hashes=$(docker cp "$container:/app/renderer-store" - | tar -tf - |
+  cut -d/ -f2 | grep . | sort -u)
 count=$(printf '%s\n' "$hashes" | grep -c . || true)
 hash=$(printf '%s\n' "$hashes" | grep -E '^[0-9a-f]{64}$' || true)
 if [ "$count" -ne 1 ] || [ -z "$hash" ]; then

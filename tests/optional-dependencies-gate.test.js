@@ -357,3 +357,25 @@ test('injected import thunks must be invoked behind a catch boundary', () => {
     false,
   );
 });
+
+// The lockfile's root entry is what `npm ci` and a fork's own lock rewrite
+// read. A package listed there under `dependencies` as well (a stray left by a
+// tool that once moved it) is hard for anyone whose npm rewrites the lock, and
+// shows up as a core difference in a fork's seam check.
+test('the lockfile root declares exactly the dependency sections of package.json', () => {
+  const lock = JSON.parse(
+    fs.readFileSync(new URL('package-lock.json', root), 'utf8'),
+  );
+  const lockRoot = lock.packages[''];
+  for (const section of [
+    'dependencies',
+    'optionalDependencies',
+    'devDependencies',
+    'peerDependencies',
+  ])
+    assert.deepEqual(
+      lockRoot[section] ?? {},
+      manifest[section] ?? {},
+      `package-lock.json packages[""].${section} differs from package.json; run npm install --package-lock-only`,
+    );
+});
