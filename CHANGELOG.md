@@ -4,6 +4,13 @@ Notable changes to Deckyard. The format follows
 [Keep a Changelog](https://keepachangelog.com/); given the project's pace,
 entries are grouped per release rather than exhaustively listed.
 
+## [1.107.1](https://github.com/jaapstronks/deckyard/compare/v1.107.0...v1.107.1) (2026-12-17)
+
+
+### Fixed
+
+* export the renderer bundle from a never-started container and drop the stray bullmq lock entry ([#2062](https://github.com/jaapstronks/deckyard/issues/2062)) ([275645e](https://github.com/jaapstronks/deckyard/commit/275645e6038f3975a88f16e7b2a78bde9fc1973d))
+
 ## [1.107.0](https://github.com/jaapstronks/deckyard/compare/v1.106.0...v1.107.0) (2026-12-09)
 
 
