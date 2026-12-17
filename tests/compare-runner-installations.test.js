@@ -38,7 +38,7 @@ function installation(patch = {}) {
   };
 }
 
-// The CIIIC case from DY-894: same release, its own caller and group, so the
+// A fork host's case: the same release, its own caller and group, so the
 // tmpfiles policy (which names the group) and the runnerId differ.
 const ciiic = installation({
   installation: '0'.repeat(32),
