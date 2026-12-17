@@ -1,10 +1,9 @@
 /**
  * Tags storage against real PostgreSQL, through the storage facade.
  *
- * The PostgreSQL counterpart of tests/tags-storage.test.js (which drove the
- * same `server/storage/tags.js` facade against the file adapter). This is
- * the coverage that must survive the file adapter's removal (PR G): the tag
- * round-trip the editor and list views depend on —
+ * It drives the `server/storage/tags.js` facade. This is the coverage that must
+ * survive the file adapter's removal (PR G): the tag round-trip the editor and
+ * list views depend on —
  * - set/get tags for a presentation (case-insensitive dedup, blank refused)
  * - a shared tag id across presentations by name
  * - bulk fetch (list views)

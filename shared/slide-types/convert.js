@@ -213,8 +213,8 @@ export const AI_CONVERT_PAIRS = Object.freeze({
  * restructuring path, not the field-mapping conversion above.
  *
  * Read by both consumers: the editor menu
- * (client/views/editor/editor-form/header-actions.js) and the server route
- * that validates the request (server/utils/openai/convert-slide.js).
+ * (client/views/editor/editor-form/type-menu.js) and the server route that
+ * validates the request (server/utils/openai/convert-slide.js).
  *
  * Targets that are not registered are dropped, so a fork that removes a core
  * type does not leave a menu entry pointing at nothing.

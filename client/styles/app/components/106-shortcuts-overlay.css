@@ -1,6 +1,6 @@
 /* Shared keyboard-shortcut help overlay (opened with "?"). Rendered inside the
-   shared modal by client/lib/shortcuts-overlay.js, so only the inner content is
-   styled here. Used by both the presenter and the editor. */
+   shared modal by client/lib/dom/shortcuts-overlay.js, so only the inner
+   content is styled here. Used by both the presenter and the editor. */
 
 .shortcuts {
   display: grid;

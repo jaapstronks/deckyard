@@ -9,9 +9,8 @@
  * caller asked to convert are re-seeded against the theme the deck moves
  * *to*, and the write opts in with `allowThemeChange`.
  *
- * This lived in `storage/presentations/change-theme.js` while both contracts
- * loaded and decided the deck themselves; now the service loads it with
- * `access: 'write'` and the routes parse and answer.
+ * The service loads the deck with `access: 'write'` and decides; the routes
+ * only parse and answer, so neither contract loads or decides on its own.
  *
  * @module server/services/theme
  */

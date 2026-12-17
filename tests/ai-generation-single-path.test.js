@@ -17,10 +17,10 @@
  * with a copy of their own; they run `generateSlides()` now and assemble
  * around it (B757), so every server module is held to the rule.
  *
- * The one-shot generator (`server/utils/openai/deck.js`, one call for the
- * whole deck) is gone too (B759): it ran behind `POST /api/ai/wizard`, the
- * creation UI's silent fallback, and the public `POST /api/v1/ai/wizard`.
- * Both routes run `generateDeck()` now, like the stream route.
+ * The one-shot generator (one call for the whole deck) is gone too (B759): it
+ * ran behind `POST /api/ai/wizard`, the creation UI's silent fallback, and the
+ * public `POST /api/v1/ai/wizard`. Both routes run `generateDeck()` now, like
+ * the stream route.
  *
  * Run with: node --test tests/ai-generation-single-path.test.js
  */

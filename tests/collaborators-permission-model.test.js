@@ -832,8 +832,8 @@ test('re-adding a revoked collaborator reactivates the row at the new permission
  * Make the next insert into a table blow up, the way a real database does when
  * a connection drops or a constraint fires unexpectedly. The route's own
  * try/catch around `addCollaborator` is the thing under test: `withDbGuard`
- * only guards *availability* (`server/storage/utils/db-guard.js`), so a
- * throwing query propagates out of the storage layer untouched.
+ * only guards *availability* (`server/db/client.js`), so a throwing query
+ * propagates out of the storage layer untouched.
  *
  * @param {string} table - Table whose insert must throw.
  */

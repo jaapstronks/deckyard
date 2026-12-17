@@ -377,10 +377,10 @@ test('the app shell links the seam last', async () => {
 });
 
 test('a fork @font-face survives into self-contained exports', async () => {
-  // The fonts route: a fork moves its @font-face blocks out of core
-  // client/styles/shared/fonts.css into custom/styles/fonts.css. In an export
-  // there is no origin to resolve `/assets/...` against, so the URL is inlined
-  // — and the face itself must not be stripped the way core faces are.
+  // The fonts route: a fork puts its @font-face blocks in
+  // custom/styles/fonts.css. In an export there is no origin to resolve
+  // `/assets/...` against, so the URL is inlined — and the face itself must not
+  // be stripped the way core faces are.
   const { root: fontRoot, remove: removeFontRoot } = createCoreFixtureRoot(
     'deckyard-seam-font-',
   );

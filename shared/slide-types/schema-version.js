@@ -613,10 +613,9 @@ const IMAGE_SET_MAX_IMAGES = 3;
 
 /**
  * image-text's type-level fit default, written out rather than imported. The
- * module it lived in (`types/image-text-slide/images.js`) is gone with the
- * plural form, and a migration is a record of a shape that no longer exists:
- * importing today's value would let a future default change rewrite decks this
- * step already folded.
+ * module that held it is gone with the plural form, and a migration is a record
+ * of a shape that no longer exists: importing today's value would let a future
+ * default change rewrite decks this step already folded.
  */
 const IMAGE_TEXT_DEFAULT_FIT = 'cover';
 

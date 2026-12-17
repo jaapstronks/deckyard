@@ -1,15 +1,14 @@
 /**
  * Slide-library i18n persistence against real PostgreSQL, through the facade.
  *
- * A library slide can carry per-language content (`i18n.versions[lang]`). The
- * pure read projection (`mapSlideLibraryRow`) is covered DB-lessly in
- * tests/slide-library-i18n-storage.test.js. What that suite could *not* cover —
- * it says so in its own header — is the Postgres **write** path: migration 049's
- * `i18n` jsonb column and the create/update round-trip through
- * server/storage/slide-library.js. This is that test: create a personal library item with
- * two languages, and assert both survive create and read-back on real
+ * A library slide can carry per-language content (`i18n.versions[lang]`). What
+ * a database double cannot cover is the Postgres **write** path: migration
+ * 049's `i18n` jsonb column and the create/update round-trip through
+ * server/storage/slide-library.js. This is that test: create a personal library
+ * item with two languages, and assert both survive create and read-back on real
  * PostgreSQL, and that a PATCH cannot overwrite them: since D170 the versions
- * are derived by the server from `content` (tests/pg/slide-library-save-contract.pgtest.js).
+ * are derived by the server from `content`
+ * (tests/pg/slide-library-save-contract.pgtest.js).
  */
 
 import { after, before, it } from 'node:test';

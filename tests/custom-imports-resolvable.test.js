@@ -13,7 +13,8 @@
  * not a build error. ESM fails at *runtime*, on the import that never loads —
  * `npm test` stays green while the app no longer boots. That is what happened
  * when `client/lib/` was split into sub-folders and a fork's `client/app.js`
- * still imported `./lib/branding.js` (fork-upgrade finding B1).
+ * still imported a module from its old flat place in `./lib/` (fork-upgrade
+ * finding B1).
  *
  * Resolving the file is not enough, which the v1.10 → v1.27 fork upgrade
  * proved: `shared/slide-types/helpers.js` resolved perfectly while the `esc`

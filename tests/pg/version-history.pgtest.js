@@ -1,19 +1,18 @@
 /**
  * Version history through the storage facade against real PostgreSQL.
  *
- * The PostgreSQL counterpart of part 1 of tests/pg-version-history.test.js (the
- * `version history via the facade (file adapter)` block). The presentations
- * facade (server/storage/presentations/index.js) drives version
- * create/list/get/prune through the adapter; this exercises that on the backend
- * PR G keeps.
+ * The PostgreSQL counterpart of the file adapter's `version history via the
+ * facade` suite. The presentations facade
+ * (server/storage/presentations/index.js) drives version create/list/get/prune
+ * through the adapter; this exercises that on the backend PR G keeps.
  *
  * The file suite additionally asserted the snapshot landed at a specific
  * on-disk path — an implementation detail of the file adapter that PR G removes
  * — so that assertion has no PostgreSQL counterpart and is intentionally
  * dropped. Likewise the file summary's `slideCount` field is file-only (the
- * PostgreSQL summary is column-projected, postgres/presentations.js +
- * mappers.mapVersionRowSummary); this asserts the columns that path returns
- * instead.
+ * PostgreSQL summary is column-projected, `mapVersionRowSummary` in
+ * server/storage/presentations/index.js); this asserts the columns that path
+ * returns instead.
  *
  * Part 2 of the file suite — the migration-053 idempotency check — runs against
  * a hand-rolled fake db, not the file adapter, so it stays put.

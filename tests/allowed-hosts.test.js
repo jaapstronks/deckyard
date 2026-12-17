@@ -1,12 +1,12 @@
 /**
  * `getAllowedHosts()` and the Host-header check that reads it.
  *
- * The accessor moved out of `server/utils/config.js` (deleted) into
- * `server/config/utils.js` and now parses `ALLOWED_HOSTS` through the shared
- * `envList` helper instead of a hand-rolled split/trim/filter — one list
- * parser, not two (D31, A7.22). `envList` lowercases and de-duplicates, so the
- * Host comparison in `buildRequestUrl` lowercases the request host too. This
- * pins that behaviour so the tightening cannot silently regress.
+ * The accessor lives in `server/config/utils.js` and parses `ALLOWED_HOSTS`
+ * through the shared `envList` helper instead of a hand-rolled
+ * split/trim/filter — one list parser, not two (D31, A7.22). `envList`
+ * lowercases and de-duplicates, so the Host comparison in `buildRequestUrl`
+ * lowercases the request host too. This pins that behaviour so the tightening
+ * cannot silently regress.
  *
  * Run with: node --test tests/allowed-hosts.test.js
  */
