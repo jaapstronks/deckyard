@@ -13,6 +13,8 @@
   "--t-color-accent-soft",
   "--t-color-accent-soft-contrast",
   "--t-color-background",
+  "--t-color-band",
+  "--t-color-band-contrast",
   "--t-color-brand-1",
   "--t-color-brand-2",
   "--t-color-brand-3",

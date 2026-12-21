@@ -284,7 +284,7 @@ into the shape the builder merges.
   `docs/reference/slide-roles.md` § _The theme seam_ — is accepted but has no
   effect. The per-type `--t-<slide-type>-*` families were removed during beta
   (see the release notes); their former meanings live on the role tokens
-  (`--t-color-accent-soft`, `--t-color-surface-raised`,
+  (`--t-color-accent-soft`, `--t-color-surface-raised`, `--t-color-band`,
   `--t-color-accent-on-dark`, `--t-slide-bg-dark-text`, `--t-chart-*`).
 
 ## Merge order

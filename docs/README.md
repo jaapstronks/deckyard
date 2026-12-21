@@ -157,6 +157,7 @@ nothing is discoverable only by `ls`.
 | [`css-tokens.md`](reference/css-tokens.md)                               | CSS design tokens (app chrome)                                |
 | [`css-ownership.md`](reference/css-ownership.md)                         | App CSS ownership gate and fork path migrations               |
 | [`slide-roles.md`](reference/slide-roles.md)                             | The role-token vocabulary for slide CSS, and the theme seam   |
+| [`table-styles.md`](reference/table-styles.md)                           | Table styles, the ruled style and its theme tokens            |
 | [`css-breakpoints.md`](reference/css-breakpoints.md)                     | The shared breakpoint ladder                                  |
 | [`css-important.md`](reference/css-important.md)                         | Every `!important`, by-design vs cascade-patch                |
 | [`slide-type-css-contract.md`](reference/slide-type-css-contract.md)     | The class names a slide type emits are a public contract      |

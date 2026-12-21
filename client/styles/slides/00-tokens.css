@@ -230,6 +230,12 @@
   --slide-emphasis: var(--slide-accent);
   --slide-on-emphasis: var(--slide-on-accent);
 
+  /* Band: the filled strip that heads a ruled block (the ruled table's header
+     row). Its own theme feed, so a theme can give the band a colour the accent
+     does not have; without one it is the emphasis plane. */
+  --slide-band: var(--t-color-band, var(--slide-emphasis));
+  --slide-on-band: var(--t-color-band-contrast, var(--slide-on-emphasis));
+
   /* Raised surface: the opaque card/panel plane types paint on top of the
      slide background (table soft body, icon-card bodies). Fed by
      --t-color-surface-raised; text on it stays the fixed near-black the

@@ -29,6 +29,8 @@ export const ai = {
       - \`headerRow\`: \`headerRow="on"\` (first row is header) or \`headerRow="off"\` (no header)
       - \`rows\`: Array of objects, each with keys \`rows.c1\`, \`rows.c2\`, \`rows.c3\`... for each column
 
+      - \`tableStyle\` (optional): \`tableStyle="ruled"\` for a dense table, up to about 17 short rows: full width, header band, hairlines; columns that hold only figures align right by themselves. Leave it out otherwise.
+
       EXAMPLE: For a 4-column table with header:
       \`colCount\`: \`colCount="4"\`
       \`headerRow\`: \`headerRow="on"\`

@@ -108,6 +108,8 @@ export const BACKGROUND_FIELD = {
  *  - `plain`: transparent surface, gridlines only (the historical look).
  *  - `panel`: filled panel with an emphasized header row + first (label) column.
  *  - `soft` : near-white panel with a coloured header and a faint label column.
+ *  - `ruled`: full-width and compact, a filled header band over hairline rows;
+ *    number columns align right and missing values are muted (tabular.js).
  */
 export const TABLE_STYLE_FIELD = {
   key: 'tableStyle',
@@ -119,19 +121,21 @@ export const TABLE_STYLE_FIELD = {
     sharedOption('editor.slideField.tableStyle.option.plain', 'plain', 'Plain'),
     sharedOption('editor.slideField.tableStyle.option.panel', 'panel', 'Panel'),
     sharedOption('editor.slideField.tableStyle.option.soft', 'soft', 'Soft'),
+    sharedOption('editor.slideField.tableStyle.option.ruled', 'ruled', 'Ruled'),
   ],
 };
 
 /**
  * Map a table style value to its CSS class. Unknown/empty values fall back to
  * `plain` (the transparent historical look), so old decks render unchanged.
- * @param {string} style - Table style value (plain, panel, soft)
+ * @param {string} style - Table style value (plain, panel, soft, ruled)
  * @returns {string} CSS class name (e.g. 'md-table--panel')
  */
 export function tableStyleClass(style) {
   const v = String(style || 'plain');
   if (v === 'panel') return 'md-table--panel';
   if (v === 'soft') return 'md-table--soft';
+  if (v === 'ruled') return 'md-table--ruled';
   return 'md-table--plain';
 }
 
