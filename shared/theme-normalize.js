@@ -216,6 +216,14 @@ export function normalizeTheme(theme) {
       poles,
     );
   }
+  // The band has no derived colour (the token layer falls back to the emphasis
+  // pair), but a theme that sets one gets the text that reads on it.
+  if (vars['--t-color-band'] && !vars['--t-color-band-contrast']) {
+    vars['--t-color-band-contrast'] = pickTextColorForBg(
+      cssVar(vars, '--t-color-band'),
+      poles,
+    );
+  }
 
   return out;
 }

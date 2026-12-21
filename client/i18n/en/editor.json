@@ -907,6 +907,7 @@
   "editor.slideField.tableStyle.label": "Table style",
   "editor.slideField.tableStyle.option.panel": "Panel",
   "editor.slideField.tableStyle.option.plain": "Plain",
+  "editor.slideField.tableStyle.option.ruled": "Ruled",
   "editor.slideField.tableStyle.option.soft": "Soft",
   "editor.slideField.title.label": "Title",
   "editor.slideField.titleBlockAlign.label": "Title block alignment",

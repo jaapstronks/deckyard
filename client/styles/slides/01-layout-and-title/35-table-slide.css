@@ -95,8 +95,10 @@
    rule above (`thead th:first-child`) otherwise wins the corner by source
    order; the doubled `.md-table.md-table--corner-header` outbids it on
    specificity. Orthogonal to the named styles, so it works with every
-   tableStyle (plain/soft/panel and any future one) without duplicating them. */
-.slide-table .md-table.md-table--corner-header thead th:first-child {
+   tableStyle without duplicating them. `ruled` has no label-column plane for
+   the corner to belong to, so its header band is always whole. */
+.slide-table .md-table.md-table--corner-header thead th:first-child,
+.slide-table .md-table.md-table--ruled thead th:first-child {
   background: var(--table-header-bg, transparent);
   color: var(--table-header-text, var(--slide-on-surface));
 }
@@ -127,7 +129,8 @@
    and the header keeps the tint above, unchanged: the scrim gives the plain
    table exactly the flat dark ground that tint always assumed, and the header
    separates from the body the same way it does on a dark theme variant. */
-.has-slide-bg.has-slide-bg-light-text .md-table--plain {
+.has-slide-bg.has-slide-bg-light-text .md-table--plain,
+.has-slide-bg.has-slide-bg-light-text .md-table--ruled {
   --table-bg: var(--slide-scrim-card);
   --table-radius: var(--slide-radius-md);
 }
@@ -160,6 +163,56 @@
   --table-firstcol-text: var(--slide-accent);
   --table-border: color-mix(in srgb, var(--slide-accent) 20%, transparent);
   --table-radius: var(--slide-radius-md);
+}
+
+/* ruled — the dense table: the full width, a filled header band, hairlines
+   between the rows and nothing between the columns. The hairline is drawn from
+   the text colour, so it follows the ground on light and dark alike. */
+.slide-table .md-table--ruled {
+  --table-header-bg: var(--slide-band);
+  --table-header-text: var(--slide-on-band);
+  --table-border: color-mix(in srgb, var(--slide-on-surface) 18%, transparent);
+  display: table;
+  width: 100%;
+}
+.slide-table .md-table--ruled th,
+.slide-table .md-table--ruled td {
+  --md-cell-pad-inline: var(--slide-space-3);
+  min-width: 0;
+  padding: var(--slide-space-1) var(--md-cell-pad-inline);
+  line-height: var(--slide-leading-tight);
+}
+.slide-table .md-table--ruled tr > *:not(:last-child) {
+  border-right: 0;
+}
+.slide-table .md-table--ruled thead th {
+  padding-block: var(--slide-space-2);
+  font-family: var(--font-mono);
+  font-size: var(--slide-font-size-caption);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-wrap: balance;
+  vertical-align: bottom;
+}
+/* The band is one strip, not a row of cells: a scaled canvas rounds the cell
+   edges apart and lets the ground through, so each cell paints a pixel on. */
+.slide-table .md-table--ruled thead th:not(:last-child) {
+  box-shadow: 1px 0 0 var(--table-header-bg);
+}
+.slide-table .md-table--ruled tbody th:first-child,
+.slide-table .md-table--ruled tbody td:first-child {
+  font-weight: 600;
+}
+/* A figure is short, so its column yields the width to the text columns: that
+   is what keeps a long label on one line. A longer figure still gets its own
+   width, this is a preference and not a cap. */
+.slide-table .md-table--ruled .table-cell-number {
+  width: 8%;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.slide-table .md-table--ruled .table-cell-missing {
+  color: var(--slide-on-surface-muted);
 }
 
 .slide-table .table-caption {
