@@ -18,7 +18,9 @@ server/uploads
 .github
 
 # Non-runtime content (keep app image lean; marketing site is deployed separately)
-docs
+# Of docs only the OpenAPI spec: the server serves it at /api/v1/openapi.yaml.
+docs/*
+!docs/openapi.yaml
 marketing
 
 # Development-only trees: tests, fixtures, scratch output, agent config

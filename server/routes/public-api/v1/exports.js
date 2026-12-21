@@ -16,7 +16,9 @@ import {
   buildPptxBuffer,
   imageSlidesHeaders,
 } from '../../../export/pptx.js';
+import { renderSlidesToPdfBuffer } from '../../../render/pdf.js';
 import { presentationToDeck } from '../../../../shared/slide-types.js';
+import { clientDisconnectSignal } from '../../../utils/client-disconnect.js';
 import { safeFilename } from '../../../utils/filename.js';
 import {
   requirePermission,
@@ -38,15 +40,20 @@ import { getRateLimitHeaders } from '../../../storage/api-usage.js';
 
 /**
  * The export context for a v1 request: the key owner asks and `?lang=` names
- * the language. A refusal throws; `withV1ErrorHandler` renders it (B619), as
- * it does a failed build in the handlers below.
+ * the language; `slides` is the selection of a format that takes one. A
+ * refusal throws; `withV1ErrorHandler` renders it (B619), as it does a failed
+ * build in the handlers below.
  *
  * @param {Object} ctx - Request context
  * @param {string} presentationId
- * @param {{ format: string, allLanguages?: boolean }} options
+ * @param {{ format: string, allLanguages?: boolean, slides?: string|null }} options
  * @returns {Promise<import('../../../services/exports.js').ExportContext>}
  */
-function exportContextFor(ctx, presentationId, { format, allLanguages }) {
+function exportContextFor(
+  ctx,
+  presentationId,
+  { format, allLanguages, slides },
+) {
   return prepareExportContext(
     ctx.storageScope,
     { actor: ctx.authedUser },
@@ -55,6 +62,7 @@ function exportContextFor(ctx, presentationId, { format, allLanguages }) {
       format,
       lang: ctx.url?.searchParams?.get('lang'),
       allLanguages,
+      slides,
     },
   );
 }
@@ -179,6 +187,48 @@ async function handlePdfExport(ctx, id) {
 }
 
 /**
+ * GET /api/v1/presentations/:id/export/pdf-slides.pdf - Export as a PDF file.
+ *
+ * The file the editor's download gives, from the same builder: one page per
+ * exported slide, text selectable. `?slides=` picks slides. A client
+ * that leaves stops the render; its socket is gone, so nothing is answered.
+ */
+async function handlePdfFileExport(ctx, id) {
+  if (!requirePermission(ctx, 'export')) return true;
+
+  if (!(await checkExportLimit(ctx))) return true;
+
+  const { repoRoot, res, url } = ctx;
+  const signal = clientDisconnectSignal(res);
+  const exportCtx = await exportContextFor(ctx, id, {
+    format: 'pdf-slides',
+    slides: url.searchParams.get('slides'),
+  });
+
+  await trackExportRequest(ctx);
+
+  let data;
+  try {
+    data = await renderSlidesToPdfBuffer(repoRoot, exportCtx.filteredPres, {
+      theme: exportCtx.theme,
+      slideTypes: exportCtx.slideTypes,
+      signal,
+    });
+  } catch (err) {
+    if (signal.aborted) return true;
+    throw err;
+  }
+
+  await sendExportResponse(ctx, {
+    contentType: 'application/pdf',
+    filename: `${exportCtx.title}${exportCtx.langSuffix}`,
+    extension: '.pdf',
+    data,
+  });
+  return true;
+}
+
+/**
  * The two PowerPoint intents (D141), one handler each over the same body: the
  * pixel-perfect file (every slide an image, video plays; D307) and the
  * editable one (the theme's layouts, each slide as far as its type's
@@ -273,7 +323,7 @@ async function handleThemeTemplateExport(ctx, themeId) {
 // MAIN HANDLER
 // ============================================================
 
-/** The five deck formats plus the theme template, one row each; any other
+/** The six deck formats plus the theme template, one row each; any other
  * method answers 405. */
 export const ROUTES = [
   {
@@ -299,6 +349,13 @@ export const ROUTES = [
   },
   {
     method: 'GET',
+    id: 'exportPresentationPdfFile',
+    pattern: /^\/api\/v1\/presentations\/([^/]+)\/export\/pdf-slides\.pdf$/,
+    captures: ['uuid'],
+    handler: handlePdfFileExport,
+  },
+  {
+    method: 'GET',
     id: 'exportPresentationPptx',
     pattern: /^\/api\/v1\/presentations\/([^/]+)\/export\/pptx$/,
     captures: ['uuid'],
@@ -313,7 +370,7 @@ export const ROUTES = [
   },
   {
     pattern:
-      /^\/api\/v1\/presentations\/([^/]+)\/export\/(?:json|html|pdf|pptx|pptx-editable)$/,
+      /^\/api\/v1\/presentations\/([^/]+)\/export\/(?:json|html|pdf|pdf-slides\.pdf|pptx|pptx-editable)$/,
     captures: ['uuid'],
     handler: ({ res }) => v1MethodNotAllowed(res, ['GET']),
   },

@@ -1,6 +1,8 @@
 /**
  * Contract tests for the public API v1 exports module (B40 PR 5+):
  * GET /api/v1/presentations/:id/export/{json,html,pdf,pptx,pptx-editable}.
+ * The PDF file (pdf-slides.pdf) renders in Chrome and has its own module,
+ * tests/public-api-v1-pdf-file.test.js.
  *
  * The surface these pin, per docs/openapi.yaml: the portable JSON deck export
  * (format sentinel, canonical slide-type ids, attachment headers), the
@@ -318,7 +320,14 @@ test('GET /export/pdf answers print-ready HTML with the -print filename', async 
 
 test('every export variant is refused with 403 without the export permission', async () => {
   await installDb();
-  for (const variant of ['json', 'html', 'pdf', 'pptx', 'pptx-editable']) {
+  for (const variant of [
+    'json',
+    'html',
+    'pdf',
+    'pdf-slides.pdf',
+    'pptx',
+    'pptx-editable',
+  ]) {
     const ctx = makeCtx(
       'GET',
       `/api/v1/presentations/${DECK_ID}/export/${variant}`,
