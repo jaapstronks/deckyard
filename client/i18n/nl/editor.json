@@ -907,6 +907,7 @@
   "editor.slideField.tableStyle.label": "Tabelstijl",
   "editor.slideField.tableStyle.option.panel": "Paneel",
   "editor.slideField.tableStyle.option.plain": "Vlak",
+  "editor.slideField.tableStyle.option.ruled": "Gelijnd",
   "editor.slideField.tableStyle.option.soft": "Zacht",
   "editor.slideField.title.label": "Titel",
   "editor.slideField.titleBlockAlign.label": "Uitlijning titelblok",

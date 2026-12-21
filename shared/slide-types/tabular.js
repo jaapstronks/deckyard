@@ -133,3 +133,60 @@ export function deleteTabularColumn(
   content[columnCountKey] = String(cols - 1);
   return true;
 }
+
+/** A dash, an ellipsis or a "not applicable / not available" abbreviation. */
+const MISSING_CELL_RE =
+  /^(?:[-\u2010-\u2015\u2212]+|\u2026|\.{3}|n\/[abdv]|n\.\s?[abdv]\.?|nvt|n\.\s?v\.\s?t\.?|k\.\s?a\.?|s\.\s?o\.?)$/i;
+
+const NUMBER = String.raw`\d+(?:[.,'\u2019\u00a0\u202f ]\d+)*`;
+const SIGN = String.raw`[-+\u2212\u00b1~\u2248<>\u2264\u2265]`;
+const CURRENCY = String.raw`(?:\p{Sc}|[A-Z]{3}(?=[\s\d]))`;
+const UNIT = String.raw`(?:%|\u2030|\p{Sc}|[x\u00d7]|k|m|b|bn|mln|mld)`;
+
+/** One figure: `72`, `3.000`, `±3.000`, `>200`, `30%`, `€ 1,2 mln`, `10–15`. */
+const NUMERIC_CELL_RE = new RegExp(
+  `^(?:${SIGN}\\s?)*(?:${CURRENCY}\\s?)?(?:${SIGN}\\s?)*${NUMBER}` +
+    `(?:\\s?[-\\u2013]\\s?${NUMBER})?(?:\\s?${UNIT}){0,2}\\+?\\*{0,2}$`,
+  'iu',
+);
+
+/** The cell as read: trimmed, without the emphasis markers around it. */
+function cellText(value) {
+  const text = typeof value === 'string' ? value.trim() : '';
+  const wrapped = /^(\*{1,3}|_{1,3})(.+)\1$/.exec(text);
+  return wrapped ? wrapped[2].trim() : text;
+}
+
+/**
+ * Whether a cell says that there is no value: a dash, an ellipsis, `n.v.t.`,
+ * `n/a` and their like. An empty cell says nothing, so it is not one.
+ *
+ * @param {unknown} value
+ * @returns {boolean}
+ */
+export function isMissingCell(value) {
+  return MISSING_CELL_RE.test(cellText(value));
+}
+
+/**
+ * The number columns of a table, read from its body: a column in which at
+ * least one cell is a figure and every other cell is a figure, empty or
+ * missing ({@link isMissingCell}). One cell of prose makes it a text column.
+ * The first column labels the rows and never counts, whatever it holds.
+ *
+ * @param {Object[]} bodyRows - the rows below the header
+ * @param {number} colCount
+ * @returns {Set<number>} 1-based column numbers
+ */
+export function numericColumns(bodyRows, colCount) {
+  const numeric = new Set();
+  for (let c = 2; c <= colCount; c += 1) {
+    const cells = bodyRows
+      .map((row) => cellText(row?.[`c${c}`]))
+      .filter((text) => text && !isMissingCell(text));
+    if (cells.length && cells.every((text) => NUMERIC_CELL_RE.test(text))) {
+      numeric.add(c);
+    }
+  }
+  return numeric;
+}

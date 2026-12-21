@@ -6,7 +6,11 @@ import {
   tableStyleClass,
 } from '../helpers.js';
 import { inlineMarkdownToSafeHtml } from '../../markdown.js';
-import { tabularColumnCount } from '../tabular.js';
+import {
+  isMissingCell,
+  numericColumns,
+  tabularColumnCount,
+} from '../tabular.js';
 
 export const MAX_COLS = 10;
 export const MAX_ROWS = 40;
@@ -65,18 +69,26 @@ function normalizeRows(content, colCount) {
  * body); a header cell is `<th scope="col">`, the corner cell included, and a
  * body row whose field declares `rowHeader: 'first'` makes its first cell
  * `<th scope="row">`, so the canvas says what the reader says (D148, D225).
+ * `numeric` is the set of number columns, `null` for a style that does not
+ * tell them apart: its cells then carry no classes for it.
  */
 function rowToCellsHtml(
   rowObj,
   colCount,
   cellTag,
-  { stepByCell = false, rowIdx = -1, rowHeader = false } = {},
+  { stepByCell = false, rowIdx = -1, rowHeader = false, numeric = null } = {},
 ) {
   let out = '';
   for (let c = 1; c <= colCount; c += 1) {
     const k = `c${c}`;
     const v = rowObj?.[k] || '';
-    const cellClass = stepByCell ? ' class="table-step-cell"' : '';
+    const classes = [];
+    if (stepByCell) classes.push('table-step-cell');
+    if (numeric?.has(c)) classes.push('table-cell-number');
+    if (numeric && cellTag === 'td' && isMissingCell(v)) {
+      classes.push('table-cell-missing');
+    }
+    const cellClass = classes.length ? ` class="${classes.join(' ')}"` : '';
     // rowIdx < 0 marks the layout-stability placeholder row (not real data).
     const inlineAttr =
       rowIdx >= 0 ? ` data-inline-field="rows.${rowIdx}.${k}"` : '';
@@ -165,6 +177,8 @@ export default {
       label: 'Top-left cell',
       type: 'enum',
       required: false,
+      // The ruled header band is always whole, so there is nothing to choose.
+      visibleWhen: { field: 'tableStyle', in: ['plain', 'panel', 'soft'] },
       options: [
         { value: 'label', label: 'Label column' },
         { value: 'header', label: 'Header row' },
@@ -252,10 +266,14 @@ export default {
     const hasHeader = headerEnabled && rows.length > 0;
     const header = hasHeader ? rows[0] : null;
     const bodyRows = hasHeader ? rows.slice(1) : rows;
+    const numeric =
+      tableStyle === 'md-table--ruled'
+        ? numericColumns(bodyRows, colCount)
+        : null;
 
     // Header row: if stepping by cell, mark individual cells; otherwise no step class on header
     const thead = header
-      ? `<thead><tr data-inline-item="rows" data-inline-item-index="0">${rowToCellsHtml(header, colCount, 'th', { stepByCell: animateByCell, rowIdx: 0 })}</tr></thead>`
+      ? `<thead><tr data-inline-item="rows" data-inline-item-index="0">${rowToCellsHtml(header, colCount, 'th', { stepByCell: animateByCell, rowIdx: 0, numeric })}</tr></thead>`
       : '';
 
     const safeBody =
@@ -285,6 +303,7 @@ export default {
           stepByCell: animateByCell,
           rowIdx,
           rowHeader,
+          numeric,
         })}</tr>`;
       })
       .join('')}</tbody>`;
