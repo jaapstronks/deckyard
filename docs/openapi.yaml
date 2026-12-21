@@ -1691,10 +1691,11 @@ paths:
       operationId: exportPresentationPdf
       tags:
         - Exports
-      summary: Export as PDF
+      summary: Export as print-ready HTML
       description: |
         Returns an HTML page optimized for printing to PDF.
         Use browser print-to-PDF functionality for best results.
+        For a PDF file, use `/presentations/{id}/export/pdf-slides.pdf`.
       parameters:
         - name: id
           in: path
@@ -1714,6 +1715,59 @@ paths:
             text/html:
               schema:
                 type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+
+  /presentations/{id}/export/pdf-slides.pdf:
+    get:
+      operationId: exportPresentationPdfFile
+      tags:
+        - Exports
+      summary: Export as a PDF file
+      description: |
+        Returns the deck as a PDF rendered on the server: one 16:9 page per
+        slide, with selectable text. Slides that are hidden in exports,
+        live-only or incomplete are left out. A key owner who may read the
+        deck but not edit it gets the reader's version of it.
+
+        Rendering takes seconds, more for a long deck; keep your client
+        timeout generous. Closing the connection cancels the render.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: lang
+          in: query
+          schema:
+            type: string
+            enum: [nl, en-GB, de, fr, es, pt, it, pl, fi, da, sv, 'no']
+        - name: slides
+          in: query
+          description: >-
+            The slides to export, as 1-based numbers and ranges separated by
+            commas. Leave it out for the whole deck.
+          schema:
+            type: string
+          example: 1,3-5
+      responses:
+        '200':
+          description: The PDF file, as an attachment
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
