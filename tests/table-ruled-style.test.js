@@ -90,13 +90,27 @@ describe('which cells and columns the ruled table tells apart', () => {
       '€ 1,2 mln',
       '10–15',
       '**12**',
+      'EUR 12',
+      'USD 1.200',
+      '-EUR 5',
     ]) {
       assert.equal(isNumeric(text), true, text);
     }
   });
 
   it('leaves dates, prose and prose with a figure in it alone', () => {
-    for (const text of ['2026-10-12', '5 and 6', '24/7 Priority', 'North']) {
+    for (const text of [
+      '2026-10-12',
+      '2026-10',
+      'Dec 2026',
+      'mei 2026',
+      'JAN 2026',
+      'Top 10',
+      'Eur 12',
+      '5 and 6',
+      '24/7 Priority',
+      'North',
+    ]) {
       assert.equal(isNumeric(text), false, text);
     }
   });
@@ -115,6 +129,17 @@ describe('which cells and columns the ruled table tells apart', () => {
     const prose = [...ROWS.slice(1), { c1: '18', c3: 'unknown yet', c4: '' }];
     assert.deepEqual([...numericColumns(prose, 5)], [4]);
     assert.equal(numericColumns([{ c2: 'n/a' }, { c2: '' }], 2).size, 0);
+  });
+
+  it('keeps a column of months or a ranking as text', () => {
+    const months = [{ c2: 'Dec 2026' }, { c2: 'mei 2026' }, { c2: '2026-10' }];
+    assert.equal(numericColumns(months, 2).size, 0);
+    assert.equal(
+      numericColumns([{ c2: 'Top 10' }, { c2: 'Top 5' }], 2).size,
+      0,
+    );
+    const ranges = [{ c2: '2019-20' }, { c2: '10–15' }];
+    assert.deepEqual([...numericColumns(ranges, 2)], [2]);
   });
 });
 

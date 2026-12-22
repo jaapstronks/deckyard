@@ -140,15 +140,43 @@ const MISSING_CELL_RE =
 
 const NUMBER = String.raw`\d+(?:[.,'\u2019\u00a0\u202f ]\d+)*`;
 const SIGN = String.raw`[-+\u2212\u00b1~\u2248<>\u2264\u2265]`;
-const CURRENCY = String.raw`(?:\p{Sc}|[A-Z]{3}(?=[\s\d]))`;
-const UNIT = String.raw`(?:%|\u2030|\p{Sc}|[x\u00d7]|k|m|b|bn|mln|mld)`;
+// A currency code is three capitals; whether they name a real currency is
+// checked after the match, so "Dec 2026" or "JAN 2026" stays a word.
+const CURRENCY = String.raw`(?:\p{Sc}|(?<code>[A-Z]{3})(?=[\s\d]))`;
+// Units are matched in either case (`2.4M`, `$120k`); the pattern itself is
+// case-sensitive so that the currency code above is.
+const UNIT = String.raw`(?:%|\u2030|\p{Sc}|[xX\u00d7]|[kK]|[mM]|[bB]|[bB][nN]|[mM][lL][nN]|[mM][lL][dD])`;
 
-/** One figure: `72`, `3.000`, `±3.000`, `>200`, `30%`, `€ 1,2 mln`, `10–15`. */
+/** One figure: `72`, `3.000`, `±3.000`, `>200`, `30%`, `€ 1,2 mln`, `EUR 12`, `10–15`. */
 const NUMERIC_CELL_RE = new RegExp(
   `^(?:${SIGN}\\s?)*(?:${CURRENCY}\\s?)?(?:${SIGN}\\s?)*${NUMBER}` +
     `(?:\\s?[-\\u2013]\\s?${NUMBER})?(?:\\s?${UNIT}){0,2}\\+?\\*{0,2}$`,
-  'iu',
+  'u',
 );
+
+/** A year and a month, `2026-10`: a date, not the range 2026 to 10. */
+const YEAR_MONTH_RE = /^\d{4}-(?:0[1-9]|1[0-2])$/;
+
+/** The ISO 4217 codes the runtime knows; `null` where it cannot list them. */
+const CURRENCY_CODES =
+  typeof Intl.supportedValuesOf === 'function'
+    ? new Set(Intl.supportedValuesOf('currency'))
+    : null;
+
+/**
+ * Whether a cell holds one figure ({@link NUMERIC_CELL_RE}), with a currency
+ * code only if it is a real one and never a year-month date.
+ *
+ * @param {string} text - the cell as read ({@link cellText})
+ * @returns {boolean}
+ */
+function isNumericCell(text) {
+  if (YEAR_MONTH_RE.test(text)) return false;
+  const match = NUMERIC_CELL_RE.exec(text);
+  if (!match) return false;
+  const code = match.groups?.code;
+  return !code || !CURRENCY_CODES || CURRENCY_CODES.has(code);
+}
 
 /** The cell as read: trimmed, without the emphasis markers around it. */
 function cellText(value) {
@@ -184,7 +212,7 @@ export function numericColumns(bodyRows, colCount) {
     const cells = bodyRows
       .map((row) => cellText(row?.[`c${c}`]))
       .filter((text) => text && !isMissingCell(text));
-    if (cells.length && cells.every((text) => NUMERIC_CELL_RE.test(text))) {
+    if (cells.length && cells.every(isNumericCell)) {
       numeric.add(c);
     }
   }

@@ -28,7 +28,9 @@ to belong to; the editor hides the `cornerCell` choice there.
   `shared/slide-types/tabular.js`), nothing is stored: a column counts when at
   least one body cell is a figure and every other body cell is a figure, empty
   or missing. A figure may carry signs (`±3.000`, `>200`, `~600`), separators,
-  a currency, a unit (`30%`, `2.4M`, `1,2 mln`) or be a range (`10–15`). One
+  a currency symbol or ISO code in capitals (`€ 12`, `EUR 12`), a unit (`30%`,
+  `2.4M`, `1,2 mln`) or be a range (`10–15`). Three letters that name no
+  currency (`Dec 2026`, `Top 10`) and a year-month (`2026-10`) are text. One
   cell of prose makes it a text column. The first column labels the rows and
   never counts.
 - **Missing values are muted**: a cell that holds only a dash, an ellipsis or
