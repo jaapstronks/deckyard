@@ -4,6 +4,19 @@ Notable changes to Deckyard. The format follows
 [Keep a Changelog](https://keepachangelog.com/); given the project's pace,
 entries are grouped per release rather than exhaustively listed.
 
+## [1.108.0](https://github.com/jaapstronks/deckyard/compare/v1.107.1...v1.108.0) (2026-12-22)
+
+
+### Added
+
+* add a compact ruled style to the table slide ([#2064](https://github.com/jaapstronks/deckyard/issues/2064)) ([e8ccbc8](https://github.com/jaapstronks/deckyard/commit/e8ccbc8f502d2681c0732318b0515ffb68aa95b3))
+* serve the slide PDF as a file on the public API ([#2065](https://github.com/jaapstronks/deckyard/issues/2065)) ([fa8a564](https://github.com/jaapstronks/deckyard/commit/fa8a564536c980b70a51b9c444426ac6300d015c))
+
+
+### Fixed
+
+* read only real currency codes and no year-month as a figure in table cells ([#2067](https://github.com/jaapstronks/deckyard/issues/2067)) ([08cc749](https://github.com/jaapstronks/deckyard/commit/08cc749f6e068e991c8e01d5b1577c68768cbe11))
+
 ## [1.107.1](https://github.com/jaapstronks/deckyard/compare/v1.107.0...v1.107.1) (2026-12-17)
 
 
