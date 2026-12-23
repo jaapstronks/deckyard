@@ -4,6 +4,22 @@ Notable changes to Deckyard. The format follows
 [Keep a Changelog](https://keepachangelog.com/); given the project's pace,
 entries are grouped per release rather than exhaustively listed.
 
+## [1.110.0](https://github.com/jaapstronks/deckyard/compare/v1.109.0...v1.110.0) (2026-12-23)
+
+
+### ⚠ BREAKING CHANGES
+
+* an API key whose owner address has no account on the instance can no longer create or duplicate a deck over MCP or the public API; the call answers 403 `forbidden`. That is a key made with `scripts/create-api-key.js` for an address that never signed in, and every key on an installation with authentication off. Create a user with that address (the user administration works with authentication off as well) or issue the key for an existing user. On a multi-organization instance the owner must also be a current member of the key's organization. A fork that derives the acting user per request is refused the same way for a user without an account.
+
+### Security
+
+* a new deck needs an owner who can open it (DY-898) ([#2073](https://github.com/jaapstronks/deckyard/issues/2073)) ([66f5996](https://github.com/jaapstronks/deckyard/commit/66f5996ae4d3b90b576df1b44f72bb9edc6d0b7c))
+
+
+### Changed
+
+* release the deck owner rule as a beta minor ([f8a2f0d](https://github.com/jaapstronks/deckyard/commit/f8a2f0d70663c9095bc33d87d51f32659d99aaf1))
+
 ## [1.109.0](https://github.com/jaapstronks/deckyard/compare/v1.108.0...v1.109.0) (2026-12-23)
 
 
