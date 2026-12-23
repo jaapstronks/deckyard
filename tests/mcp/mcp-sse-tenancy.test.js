@@ -22,7 +22,7 @@ import { describe, it, before, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { Readable } from 'node:stream';
 
-import { userRows } from '../helpers/identity-fixtures.js';
+import { membershipRow, userRows } from '../helpers/identity-fixtures.js';
 import { fencedData } from '../helpers/fenced-data.js';
 
 process.env.AUTH_SECRET = ['amethyst', 'test', 'sse', 'tenancy']
@@ -171,6 +171,7 @@ before(async () => {
         { id: KEY_ORG, name: 'Key org', slug: 'key-org' },
       ],
       users: userRows(OWNER),
+      user_organizations: [membershipRow(OWNER, KEY_ORG)],
       api_keys: [
         {
           id: 'key-sse-tenancy',

@@ -57,6 +57,25 @@ export function userRows(...emails) {
 }
 
 /**
+ * A `user_organizations` row: the membership a multi-organization instance
+ * asks for, on a session and on every request with an API key.
+ *
+ * @param {string} email
+ * @param {string} organizationId
+ * @returns {Object}
+ */
+export function membershipRow(email, organizationId) {
+  return {
+    id: `membership-${userIdFor(email)}`,
+    user_id: userIdFor(email),
+    organization_id: organizationId,
+    role: 'member',
+    is_designer: false,
+    joined_at: '2026-01-01T00:00:00.000Z',
+  };
+}
+
+/**
  * A session for a seeded address: the id every ownership check compares, with
  * the address beside it for display and logging.
  *

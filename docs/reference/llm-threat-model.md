@@ -339,7 +339,7 @@ rights, so a slide is both an injection into the agent and the agent's means
 of acting on it.
 
 **Who the session is.** Over HTTP, a `dk_live_*` key validated on every
-request; the actor is the key owner's email in the key's organization, with
+request, together with its owner's account and membership; the actor is the key owner's email in the key's organization, with
 the key's scopes (`read`, `write`, `export`, `ai`, `comments:*`,
 `collaborators:*`) and tier (`server/mcp/authorization.js`). Over stdio there
 is no key and no gate: with `DECKYARD_MCP_OWNER_EMAIL` the process acts as that

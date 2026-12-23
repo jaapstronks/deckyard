@@ -424,8 +424,9 @@ the first four already used. So the other 21 — `invalid_email`, `invalid_slug`
 `invalid_permission` and their kin — collapsed too. **`invalid` is now the only
 code for "your input is bad", and it always carries a `field`.**
 
-The four **401** codes are deliberately not part of this: `invalid_password`,
-`invalid_token`, `invalid_or_expired` and `invalid_or_revoked` say the
+The **401** codes are deliberately not part of this: `invalid_password`,
+`invalid_token`, `invalid_or_expired`, `invalid_or_revoked` and
+`owner_not_allowed` (an API key whose owner may not act here) say the
 credential does not hold, which is a different answer at a different status,
 not a second spelling of malformed input.
 

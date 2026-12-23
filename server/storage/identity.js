@@ -24,7 +24,10 @@ import { normalizeEmail } from '../../shared/email.js';
 import { withDbGuard } from '../db/client.js';
 import { isMultiOrgEnabled } from '../config/features.js';
 import { getDefaultOrganizationId } from '../config/database.js';
-import { listUserOrganizations } from './user-organizations/index.js';
+import {
+  getMembership,
+  listUserOrganizations,
+} from './user-organizations/index.js';
 
 /**
  * Look up a person by email, across all organizations.
@@ -129,6 +132,29 @@ export async function resolveActiveMembership(
     role: active.membership?.role || null,
     isDesigner: active.membership?.isDesigner ?? null,
   };
+}
+
+/**
+ * Whether an account may act in the organization of the scope *now*.
+ *
+ * An account alone is not a place in an organization: with several on one
+ * instance the person must hold a membership, and hold it at this moment,
+ * because a key, a session or a queued call outlives a removed one. A
+ * single-organization instance consults no memberships, so there the account
+ * is the whole answer.
+ *
+ * The one rule behind the API-key boundary (`validateApiKey()`) and the create
+ * check (`assertActorMayCreateDeck()`), so the two cannot drift.
+ *
+ * @param {import('./scope.js').StorageScope} scope - Names the organization.
+ * @param {string|null|undefined} userId - `users.id`, null without an account.
+ * @returns {Promise<boolean>}
+ */
+export async function mayActInOrganization(scope, userId) {
+  const { organizationId } = toStorageContext(scope, 'mayActInOrganization');
+  if (!userId) return false;
+  if (!isMultiOrgEnabled()) return true;
+  return Boolean(await getMembership(scope, userId, organizationId));
 }
 
 /**

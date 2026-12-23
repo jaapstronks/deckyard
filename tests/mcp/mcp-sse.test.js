@@ -278,7 +278,7 @@ describe('MCP SSE Transport — Protocol', () => {
     it('sse.js uses existing validateApiKey', async () => {
       const fs = await import('node:fs/promises');
       const content = await fs.readFile(path.join(MCP_DIR, 'sse.js'), 'utf8');
-      assert.ok(content.includes('import { validateApiKey }'));
+      assert.match(content, /import \{[^}]*\bvalidateApiKey\b[^}]*\}/);
       assert.ok(content.includes('Bearer'));
     });
 
