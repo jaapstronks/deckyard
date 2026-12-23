@@ -86,7 +86,7 @@
     "@aws-sdk/client-s3": "^3.1161.0",
     "@aws-sdk/s3-request-presigner": "^3.1161.0",
     "@hocuspocus/server": "^4.8.0",
-    "bullmq": "^6.5.3",
+    "bullmq": "^6.9.1",
     "crossws": "^0.4.15",
     "ioredis": "^6.0.0",
     "pptxgenjs": "^4.0.1",
