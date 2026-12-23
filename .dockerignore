@@ -35,3 +35,6 @@ coverage
 # The image builds its own render bundle (Dockerfile, stage renderer-bundle);
 # a checkout's store must not become a second one.
 renderer-store
+
+# The image downloads the curated fonts in a stage of its own.
+assets/fonts/google
