@@ -68,7 +68,8 @@ bump PRs of its own.
   every PR. Its `test-fork` job is the exception and shows as skipped: it proves
   with fixture types that core tolerates a fork, which upstream does for you.
   Your own `custom/slide-types/` and `custom/styles/`, once tracked, run in the
-  `test` job.
+  `test` job. The action versions and time limits in these files come from
+  upstream too; [ci.md](ci.md) explains them.
 
 ### Step 2: Enable Custom Content Tracking
 

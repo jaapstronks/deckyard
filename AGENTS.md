@@ -60,5 +60,6 @@ How a type flows from `shared/slide-types/` into the editor, presenter, follow-a
 ## Verifying work
 
 - `npm test` runs the node test suite.
+- Before changing a workflow, a CI job or an action version, read `docs/reference/ci.md` (the CI contract).
 - `npm run start` serves on http://localhost:4177 (config in `.env`; `AUTH_DEV_BYPASS=true` gives auto-login in dev).
 - For UI changes, actually drive the flow in a browser before calling it done.

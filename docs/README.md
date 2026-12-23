@@ -247,6 +247,7 @@ nothing is discoverable only by `ls`.
 | [`identity-in-responses.md`](reference/identity-in-responses.md) | How an API response names a person: the `{ id, displayName }` pair, and when an address may cross the boundary             |
 | [`storage-scope.md`](reference/storage-scope.md)                 | The storage call convention: scope-first signatures, the six disk exceptions, the burndown gate                            |
 | [`versioning.md`](reference/versioning.md)                       | Versioning & releases                                                                                                      |
+| [`ci.md`](reference/ci.md)                                       | The CI contract: triggers, jobs, the required check, action pins and time limits                                           |
 | [`vocabulary.md`](reference/vocabulary.md)                       | One word per meaning: the vocabulary register (organization, visibility, permissions, storage scope) and the UI-label rule |
 | [`i18n-locale-tiers.md`](reference/i18n-locale-tiers.md)         | The two UI-locale tiers — which languages are gated-complete and which are best-effort                                     |
 | [`html-escaping.md`](reference/html-escaping.md)                 | Escaping and `innerHTML` in the client                                                                                     |
