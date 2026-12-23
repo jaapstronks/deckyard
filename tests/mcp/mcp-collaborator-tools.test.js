@@ -692,3 +692,16 @@ test('one link lifecycle is visible in both management surfaces', async () => {
   assert.equal(revokedLink.id, shareLink.id);
   assert.ok(revokedLink.revokedAt);
 });
+
+test('an absent link setting is left out; null is refused and writes nothing', async () => {
+  const before = structuredClone(db.__tables.presentation_share_links);
+  for (const setting of ['label', 'password', 'expiresAt', 'maxUses']) {
+    const refused = await callTool(
+      'create_share_link',
+      { ...DECK_ARGS, permission: 'view', [setting]: null },
+      session(P.owner),
+    );
+    assert.equal(refused.isError, true, setting);
+  }
+  assert.deepEqual(db.__tables.presentation_share_links, before);
+});

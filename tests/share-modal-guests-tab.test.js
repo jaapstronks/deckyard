@@ -176,8 +176,11 @@ test('a view link is created with the defaults: Share → Create Link', async ()
   guests().querySelector('.share-form-actions button').click();
   await tick();
   assert.equal(calls.length, 1);
-  assert.equal(calls[0].permission, 'view');
-  assert.equal(calls[0].expiresAt, null);
+  // As it goes over the wire: a setting that is not chosen is left out.
+  assert.deepEqual(JSON.parse(JSON.stringify(calls[0])), {
+    permission: 'view',
+    registrationMode: 'open',
+  });
   handle.close();
 });
 

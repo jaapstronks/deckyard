@@ -466,6 +466,7 @@ describe('collaborators', () => {
       ['PATCH', `${DECK}/collaborators/%zz`, { permission: 'view' }],
       ['DELETE', `${DECK}/collaborators/not-an-address`, null],
       ['DELETE', item, { message: 5 }],
+      ['DELETE', item, { message: null }],
       // A body that is sent is an object, also where it may be left out.
       ['DELETE', item, 'no longer needed'],
       ['DELETE', item, [1]],
@@ -549,6 +550,12 @@ describe('share links', () => {
       { permission: 'admin' },
       { permission: 'view', password: '' },
       { permission: 'view', label: 5 },
+      // Absent is left out: null is not a second way to say it.
+      { permission: 'view', label: null },
+      { permission: 'view', password: null },
+      { permission: 'view', expiresAt: null },
+      { permission: 'view', maxUses: null },
+      { permission: 'view', registrationMode: null },
       { permission: 'view', label: 'x'.repeat(256) },
       { permission: 'view', expiresAt: 'tomorrow' },
       { permission: 'view', expiresAt: '2027-01-01T00:00:00' },
@@ -566,7 +573,12 @@ describe('share links', () => {
       (await call('GET', `${DECK}/share-links?includeRevoked=1`)).status,
       400,
     );
-    for (const body of [{ message: 5 }, 'no longer needed', [1]]) {
+    for (const body of [
+      { message: 5 },
+      { message: null },
+      'no longer needed',
+      [1],
+    ]) {
       const res = await call('DELETE', `${DECK}/share-links/${LINK}`, { body });
       assert.equal(res.status, 400, JSON.stringify(body));
     }
