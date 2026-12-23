@@ -160,9 +160,15 @@ jobs:
   # as "the fork branch broke", not "a test broke", without opening the run.
   # Fixtures live tracked under tests/fixtures/fork-slide-types/ and are copied
   # in, so a local `npm test` (no copy) still runs the pure core suite.
+  #
+  # Upstream only: the fixtures prove that core tolerates a fork,
+  # and that proof is upstream's to give. A fork's own `test` job already loads
+  # what the fork tracks in custom/, so there this job would run the whole suite
+  # a second time, on paid minutes in a private repo. The gate is here and not
+  # in a fork's copy so that this file stays identical in every fork.
   test-fork:
     needs: classify
-    if: ${{ !cancelled() && (needs.classify.result != 'success' || needs.classify.outputs.doc_only != 'true') }}
+    if: ${{ !cancelled() && github.repository == 'jaapstronks/deckyard' && (needs.classify.result != 'success' || needs.classify.outputs.doc_only != 'true') }}
     # PostgreSQL 16 ships on the 24.04 image; ubuntu-latest became 26.04
     # (PostgreSQL 18) on 2026-11-06. See .github/actions/postgres.
     runs-on: ubuntu-24.04

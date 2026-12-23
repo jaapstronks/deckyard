@@ -49,7 +49,16 @@ test('test runs unless cancelled; its steps pick the light or full path', () => 
 
 test('the other follow-up jobs run the full path unless cancelled', () => {
   for (const [name, job] of dependents) {
-    if (name === 'test') continue;
+    if (name === 'test' || name === 'test-fork') continue;
     assert.equal(job.if, `\${{ !cancelled() && (${FULL_PATH}) }}`, name);
   }
+});
+
+test('test-fork runs the full path in upstream only', () => {
+  // Its fixtures prove that core tolerates a fork. In a fork, `test` already
+  // runs over the fork's own custom/, so the second full suite is skipped.
+  assert.equal(
+    workflow.jobs['test-fork'].if,
+    `\${{ !cancelled() && github.repository == 'jaapstronks/deckyard' && (${FULL_PATH}) }}`,
+  );
 });
