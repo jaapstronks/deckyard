@@ -130,4 +130,6 @@ that person is a collaborator anyway.
 `/api/v1/*` exposes **ids only** — `ownerId`, `createdById`, `updatedById` —
 and returns `ownerEmail` solely to an API key that belongs to the owner. It
 carries no `displayName`: a machine consumer resolves names itself if it wants
-them. See `docs/openapi.yaml`.
+them. The collaborator routes are the exception: they return `email`, because a
+manager grants access to an address and the item routes are addressed by it.
+See `docs/openapi.yaml`.

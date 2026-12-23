@@ -26,10 +26,10 @@ info:
     | `ai` | AI generation features |
     | `comments:read` | Read comments on accessible presentations |
     | `comments:write` | Create comments/replies and change comment status |
-    | `collaborators:read` | See who has access to presentations the key's owner manages (MCP only) |
-    | `collaborators:write` | Grant, change, or revoke colleagues' private access (MCP only) |
-    | `share-links:read` | List share links for presentations the key's owner manages (MCP only) |
-    | `share-links:write` | Create or revoke links for presentations the key's owner manages (MCP only) |
+    | `collaborators:read` | See who has access to presentations the key's owner manages |
+    | `collaborators:write` | Grant, change, or revoke colleagues' private access |
+    | `share-links:read` | List share links for presentations the key's owner manages |
+    | `share-links:write` | Create or revoke links for presentations the key's owner manages |
 
     ## Rate Limits
 
@@ -134,6 +134,8 @@ tags:
     description: Slide-level operations within presentations
   - name: Comments
     description: Read and respond to reviewer comments (permissions comments:read / comments:write)
+  - name: Sharing
+    description: Private access for colleagues (permissions collaborators:read / collaborators:write) and share links (share-links:read / share-links:write)
   - name: Publishing
     description: Publish and unpublish presentations
   - name: Translation
@@ -2463,6 +2465,494 @@ paths:
         '429':
           $ref: '#/components/responses/RateLimited'
 
+  /presentations/{id}/collaborators:
+    get:
+      operationId: listCollaborators
+      tags:
+        - Sharing
+      summary: List collaborators
+      description: |
+        Lists the colleagues with active private access to a presentation.
+        The owner is not in this list. Requires the `collaborators:read`
+        permission, and the key's owner must manage the presentation (its
+        owner, its creator or an `admin` collaborator).
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Active collaborators
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [presentationId, collaborators]
+                properties:
+                  presentationId:
+                    type: string
+                    format: uuid
+                  collaborators:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Collaborator'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+    post:
+      operationId: addCollaborator
+      tags:
+        - Sharing
+      summary: Give a colleague access
+      description: |
+        Gives one member of the presentation's organization private access.
+        This does not publish the presentation or create a link. The call is
+        safe to repeat: the same grant again answers 200 with
+        `status: unchanged` and announces nothing. Someone who already has a
+        different permission keeps it, and the call answers 409
+        `already_exists`; use PATCH to change it. An address that belongs to
+        no member of the organization answers 400 `user_not_found`.
+        The colleague always gets an in-app notification; an invitation email
+        goes out only with `sendInvitation: true`.
+        Requires the `collaborators:write` permission, and the key's owner
+        must manage the presentation.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [userEmail, permission]
+              properties:
+                userEmail:
+                  type: string
+                  format: email
+                permission:
+                  type: string
+                  enum: [view, comment, edit, admin]
+                sendInvitation:
+                  type: boolean
+                  default: false
+      responses:
+        '200':
+          description: The colleague already had this access; nothing changed
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  [presentationId, status, collaborator, invitationEmail]
+                properties:
+                  presentationId:
+                    type: string
+                    format: uuid
+                  status:
+                    type: string
+                    enum: [unchanged]
+                  collaborator:
+                    $ref: '#/components/schemas/Collaborator'
+                  invitationEmail:
+                    type: string
+                    enum: [not_sent]
+        '201':
+          description: Access granted
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  [presentationId, status, collaborator, invitationEmail]
+                properties:
+                  presentationId:
+                    type: string
+                    format: uuid
+                  status:
+                    type: string
+                    enum: [added, reactivated]
+                  collaborator:
+                    $ref: '#/components/schemas/Collaborator'
+                  invitationEmail:
+                    type: string
+                    enum: [queued, not_requested]
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: The colleague already has a different permission (`already_exists`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /presentations/{id}/collaborators/{email}:
+    patch:
+      operationId: updateCollaborator
+      tags:
+        - Sharing
+      summary: Change a collaborator's permission
+      description: |
+        Changes the permission of an active collaborator, effective
+        immediately. Requires the `collaborators:write` permission, and the
+        key's owner must manage the presentation.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: email
+          in: path
+          required: true
+          description: The collaborator's email address, percent-encoded
+          schema:
+            type: string
+            format: email
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [permission]
+              properties:
+                permission:
+                  type: string
+                  enum: [view, comment, edit, admin]
+      responses:
+        '200':
+          description: The collaborator as stored
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [presentationId, collaborator]
+                properties:
+                  presentationId:
+                    type: string
+                    format: uuid
+                  collaborator:
+                    $ref: '#/components/schemas/Collaborator'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+    delete:
+      operationId: removeCollaborator
+      tags:
+        - Sharing
+      summary: Revoke a collaborator's access
+      description: |
+        Revokes the private access of an active collaborator, effective
+        immediately. An optional JSON body may carry a `message`. Requires the
+        `collaborators:write` permission, and the key's owner must manage the
+        presentation.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: email
+          in: path
+          required: true
+          description: The collaborator's email address, percent-encoded
+          schema:
+            type: string
+            format: email
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                message:
+                  type: string
+                  description: Optional explanation stored with the revocation
+      responses:
+        '200':
+          description: Access revoked
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [presentationId, email, removed]
+                properties:
+                  presentationId:
+                    type: string
+                    format: uuid
+                  email:
+                    type: string
+                    format: email
+                  removed:
+                    type: boolean
+                    enum: [true]
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /presentations/{id}/share-links:
+    get:
+      operationId: listShareLinks
+      tags:
+        - Sharing
+      summary: List share links
+      description: |
+        Lists the share links of a presentation with their URLs. Anyone holding
+        such a URL can use it, so treat this response as a secret. Requires the
+        `share-links:read` permission, and the key's owner must manage the
+        presentation.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: includeRevoked
+          in: query
+          description: Also list revoked links
+          schema:
+            type: boolean
+            default: false
+      responses:
+        '200':
+          description: Share links, newest first
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [presentationId, shareLinks]
+                properties:
+                  presentationId:
+                    type: string
+                    format: uuid
+                  shareLinks:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ShareLink'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+    post:
+      operationId: createShareLink
+      tags:
+        - Sharing
+      summary: Create a share link
+      description: |
+        Creates a new link. Anyone holding it can open the presentation,
+        subject to its password, expiry and usage limit. Every call creates
+        another link. Requires the `share-links:write` permission, and the
+        key's owner must manage the presentation.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [permission]
+              properties:
+                permission:
+                  type: string
+                  enum: [view, comment, edit]
+                label:
+                  type: string
+                  nullable: true
+                  maxLength: 255
+                password:
+                  type: string
+                  nullable: true
+                  minLength: 1
+                  description: Never returned; `hasPassword` says one is set
+                expiresAt:
+                  type: string
+                  format: date-time
+                  nullable: true
+                  description: ISO 8601 timestamp with a time zone, in the future
+                maxUses:
+                  type: integer
+                  nullable: true
+                  minimum: 1
+                  maximum: 2147483647
+                registrationMode:
+                  type: string
+                  enum: [open, invite_only]
+                  default: open
+                  description: >-
+                    `invite_only` limits guest comments to guests invited
+                    beforehand; only for a `comment` link.
+      responses:
+        '201':
+          description: The created link
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [presentationId, shareLink]
+                properties:
+                  presentationId:
+                    type: string
+                    format: uuid
+                  shareLink:
+                    $ref: '#/components/schemas/ShareLink'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /presentations/{id}/share-links/{linkId}:
+    delete:
+      operationId: revokeShareLink
+      tags:
+        - Sharing
+      summary: Revoke a share link
+      description: |
+        Revokes one link; its URL stops opening the presentation immediately.
+        A link that is already revoked, or that belongs to another
+        presentation, answers 404. An optional JSON body may carry a `message`,
+        shown to people who open the revoked link. Requires the
+        `share-links:write` permission, and the key's owner must manage the
+        presentation.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: linkId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                message:
+                  type: string
+                  description: Optional explanation stored with the revocation
+      responses:
+        '200':
+          description: Link revoked
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [presentationId, linkId, revoked]
+                properties:
+                  presentationId:
+                    type: string
+                    format: uuid
+                  linkId:
+                    type: string
+                    format: uuid
+                  revoked:
+                    type: boolean
+                    enum: [true]
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
 components:
   securitySchemes:
     bearerAuth:
@@ -2784,6 +3274,69 @@ components:
           items:
             type: object
           description: Nested replies (same shape as Comment, without further nesting)
+
+    Collaborator:
+      type: object
+      required: [email, permission, invitedAt]
+      properties:
+        email:
+          type: string
+          format: email
+        permission:
+          type: string
+          enum: [view, comment, edit, admin]
+        invitedAt:
+          type: string
+          format: date-time
+
+    ShareLink:
+      type: object
+      required:
+        [
+          id,
+          url,
+          label,
+          permission,
+          hasPassword,
+          expiresAt,
+          maxUses,
+          useCount,
+          registrationMode,
+          revokedAt,
+        ]
+      properties:
+        id:
+          type: string
+          format: uuid
+        url:
+          type: string
+          description: >-
+            The link itself, on the instance's configured public address; a
+            relative `/s/...` path when none is configured.
+        label:
+          type: string
+          nullable: true
+        permission:
+          type: string
+          enum: [view, comment, edit]
+        hasPassword:
+          type: boolean
+        expiresAt:
+          type: string
+          format: date-time
+          nullable: true
+        maxUses:
+          type: integer
+          nullable: true
+        useCount:
+          type: integer
+        registrationMode:
+          type: string
+          enum: [open, invite_only]
+        revokedAt:
+          type: string
+          format: date-time
+          nullable: true
 
     Theme:
       type: object

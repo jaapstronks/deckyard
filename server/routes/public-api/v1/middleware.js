@@ -198,9 +198,15 @@ export async function getPresentationWithAccess(
  *   `requireJsonBody`'s object guarantee for the endpoints that need it, while
  *   the default stays null-tolerant — `/api/v1` is a published contract and
  *   endpoints that accept a missing payload today must keep doing so.
+ * @param {boolean} [opts.objectIfPresent] For a body the caller may leave
+ *   out: an absent body is `null`, a body that is sent must be a JSON object.
  * @returns {Promise<{ok: boolean, body?: Object}>} - Result with parsed body if successful
  */
-export async function readApiV1Body(ctx, req, { requireObject = false } = {}) {
+export async function readApiV1Body(
+  ctx,
+  req,
+  { requireObject = false, objectIfPresent = false } = {},
+) {
   let raw;
   try {
     raw = (await readRequestBody(req)).toString('utf8');
@@ -230,7 +236,7 @@ export async function readApiV1Body(ctx, req, { requireObject = false } = {}) {
     await apiError(ctx, 400, 'Invalid JSON body');
     return { ok: false };
   }
-  if (requireObject && !isJsonObject(body)) {
+  if ((requireObject || objectIfPresent) && !isJsonObject(body)) {
     await apiError(ctx, 400, 'Request body must be a JSON object');
     return { ok: false };
   }

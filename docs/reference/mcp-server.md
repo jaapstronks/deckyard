@@ -165,6 +165,10 @@ Grant `share-links:read` to list links and `share-links:write` to create or
 revoke them. These are separate opt-in scopes, including for keys already
 allowed to manage collaborators.
 
+The public REST API offers the same operations under the same scopes, at
+`/api/v1/presentations/{id}/collaborators` and `…/share-links`
+([OpenAPI](../openapi.yaml)).
+
 ### A model's answer brings no media of its own
 
 `create_presentation`, `append_slides`, `iterate_presentation`, `convert_slide` and

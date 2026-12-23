@@ -33,6 +33,8 @@ import { handleSlideLibrary } from './slide-library.js';
 import { handleSlides } from './slides.js';
 import { handleTranslation } from './translate.js';
 import { handleComments } from './comments.js';
+import { handleCollaborators } from './collaborators.js';
+import { handleShareLinks } from './share-links.js';
 import { dispatchMounts } from '../../../utils/router.js';
 import { isFeatureEnabled } from '../../../config/flags-snapshot.js';
 import { fireAndForget } from '../../../utils/fire-and-forget.js';
@@ -287,6 +289,8 @@ export const V1_MOUNTS = [
   { handle: handleSlideLibrary },
   { handle: handleSlides },
   { handle: handleComments },
+  { handle: handleCollaborators },
+  { handle: handleShareLinks },
   { handle: handlePresentations },
   { handle: handleExports },
   { handle: handleAi, feature: 'ai' },
