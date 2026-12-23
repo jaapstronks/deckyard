@@ -4,6 +4,22 @@ Notable changes to Deckyard. The format follows
 [Keep a Changelog](https://keepachangelog.com/); given the project's pace,
 entries are grouped per release rather than exhaustively listed.
 
+## [1.111.0](https://github.com/jaapstronks/deckyard/compare/v1.110.0...v1.111.0) (2026-12-23)
+
+
+### ⚠ BREAKING CHANGES
+
+* an API key whose owner address has no account on the instance no longer works at all: every request to the public API and MCP answers 401 `unauthorized` and names the reason. That is a key made with `scripts/create-api-key.js` for an address without a user, and every key on an installation with authentication off where no user was added. Create a user with that address under Settings, Users, or issue the key for an existing user. On a multi-organization instance the owner must also be a current member of the key's organization. Deleting a user revokes that user's keys.
+
+### Security
+
+* an API key stops when its owner may no longer act (DY-912) ([#2075](https://github.com/jaapstronks/deckyard/issues/2075)) ([767a8f5](https://github.com/jaapstronks/deckyard/commit/767a8f59742e4b68ea46886756141473de53d9bc))
+
+
+### Changed
+
+* release the key owner boundary as a beta minor ([3cc2fd5](https://github.com/jaapstronks/deckyard/commit/3cc2fd52ec3cedb7eea3d407a5f0b92386315eaf))
+
 ## [1.110.0](https://github.com/jaapstronks/deckyard/compare/v1.109.0...v1.110.0) (2026-12-23)
 
 
