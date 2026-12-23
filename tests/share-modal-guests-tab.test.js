@@ -40,6 +40,8 @@ const { openShareModal } =
   await import('../client/views/editor/modals/share-modal/index.js');
 const { formatExpiration } =
   await import('../client/views/editor/modals/share-modal/utils.js');
+const { REVOKE_CONTEXT, openRevokeMessageModal } =
+  await import('../client/views/editor/modals/revoke-message-modal.js');
 const { countActiveLinks, describeShareStatus } =
   await import('../client/views/editor/modals/share-modal/share-status.js');
 
@@ -182,6 +184,69 @@ test('a view link is created with the defaults: Share → Create Link', async ()
     registrationMode: 'open',
   });
   handle.close();
+});
+
+/** Open the dialog on one invite-only link and record every write. */
+async function openRecording() {
+  const writes = [];
+  const link = {
+    id: 'g',
+    url: 'http://x/s/g',
+    permission: 'comment',
+    registrationMode: 'invite_only',
+    expiresAt: null,
+  };
+  const handle = open({
+    api: async (path, opts) => {
+      if (opts?.method) {
+        // As it goes over the wire: JSON drops what is undefined.
+        const body = JSON.parse(JSON.stringify(opts.body ?? null));
+        writes.push({ method: opts.method, path, body });
+        return {};
+      }
+      if (path.endsWith('/share-links')) return { shareLinks: [link] };
+      if (path.endsWith('/guests')) return { guests: [] };
+      return { collaborators: [] };
+    },
+  });
+  await tick();
+  return { handle, writes };
+}
+
+test('a guest invited without a name is sent without one', async () => {
+  const { handle, writes } = await openRecording();
+  const form = guests().querySelector('.share-guest-add-form');
+  form.querySelector('.share-guest-email').value = 'gwen@example.com';
+  form.querySelector('button').click();
+  await tick();
+  form.querySelector('.share-guest-email').value = 'gwen@example.com';
+  form.querySelector('.share-guest-name').value = ' Gwen ';
+  form.querySelector('button').click();
+  await tick();
+  assert.deepEqual(
+    writes.map((w) => w.body),
+    [
+      { email: 'gwen@example.com' },
+      { email: 'gwen@example.com', name: 'Gwen' },
+    ],
+  );
+  handle.close();
+});
+
+test('the revoke dialog answers without `message` when none was typed', async () => {
+  for (const context of Object.values(REVOKE_CONTEXT)) {
+    for (const [typed, answer] of [
+      ['', { ok: true }],
+      ['   ', { ok: true }],
+      [' Closed ', { ok: true, message: 'Closed' }],
+    ]) {
+      document.body.innerHTML = '';
+      const result = openRevokeMessageModal({ root: document.body, context });
+      document.querySelector('.revoke-modal-textarea').value = typed;
+      document.querySelector('.revoke-modal-buttons .btn-danger').click();
+      assert.deepEqual(await result, answer);
+    }
+  }
 });
 
 test('every link row states its lifetime', async () => {

@@ -49,6 +49,7 @@ const { invalidatePermission } =
   await import('../server/storage/cache/permission-cache.js');
 const { handleGuestManagement } =
   await import('../server/routes/api/share-links/guests.js');
+const { withErrorHandler } = await import('../server/utils/http.js');
 
 // --- The people -------------------------------------------------------------
 // Ownership keys on `users.id` (D22), so a seeded row and the session acting on
@@ -177,7 +178,10 @@ async function call(method, pathname, { as = null, body } = {}) {
   };
   const res = createMockRes();
   const authedUser = as || undefined;
-  const handled = await handleGuestManagement({
+  const handled = await withErrorHandler(
+    'api',
+    handleGuestManagement,
+  )({
     repoRoot: process.cwd(),
     storageScope: createStorageScope(authedUser, { repoRoot: process.cwd() }),
     req,
@@ -283,6 +287,22 @@ test('pre-register with an unusable address is refused by the store', async () =
   assert.equal(res.statusCode, 400);
   assert.equal(jsonBody(res).error, 'invalid');
   assert.equal(jsonBody(res).details?.field, 'email');
+});
+
+test('a guest without a name leaves the name out; null and "" are refused', async () => {
+  const d = await seed();
+  const add = (guest) =>
+    call('POST', guestsPath(d), {
+      as: OWNER,
+      body: { email: 'unnamed@example.com', sendInvitation: false, ...guest },
+    });
+  for (const name of [null, '', 5]) {
+    const { res } = await add({ name });
+    assert.equal(res.statusCode, 400, JSON.stringify(name));
+    assert.equal(jsonBody(res).error, 'bad_request');
+  }
+  assert.deepEqual(await listGuestsForShareLink(testScope(), d.linkId), []);
+  assert.equal((await add({})).res.statusCode, 201);
 });
 
 // ===========================================================================

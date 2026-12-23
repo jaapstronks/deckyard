@@ -52,6 +52,7 @@ const { handleCollaborators } =
   await import('../../server/routes/api/collaborators.js');
 const { handleShareLinks } =
   await import('../../server/routes/api/share-links/index.js');
+const { withErrorHandler } = await import('../../server/utils/http.js');
 const BREVO_API_URL = 'https://api.brevo.com/v3/smtp/email';
 
 const DECK = {
@@ -693,15 +694,103 @@ test('one link lifecycle is visible in both management surfaces', async () => {
   assert.ok(revokedLink.revokedAt);
 });
 
-test('an absent link setting is left out; null is refused and writes nothing', async () => {
-  const before = structuredClone(db.__tables.presentation_share_links);
-  for (const setting of ['label', 'password', 'expiresAt', 'maxUses']) {
-    const refused = await callTool(
-      'create_share_link',
-      { ...DECK_ARGS, permission: 'view', [setting]: null },
-      session(P.owner),
-    );
-    assert.equal(refused.isError, true, setting);
+/** The sharing state a refused call may not touch. */
+const sharingState = () =>
+  structuredClone({
+    collaborators: db.__tables.presentation_collaborators,
+    links: db.__tables.presentation_share_links,
+    notifications: db.__tables.user_notifications,
+    activity: db.__tables.activity_events,
+  });
+
+/** A stored link on the owned deck; returns its id. */
+async function seedLink() {
+  const created = await callTool(
+    'create_share_link',
+    { ...DECK_ARGS, permission: 'view' },
+    session(P.owner),
+  );
+  assert.equal(created.isError, false, created.text);
+  return created.data.shareLink.id;
+}
+
+test('an absent sharing setting is left out; null and an empty text are refused and write nothing', async () => {
+  const linkId = await seedLink();
+  const before = sharingState();
+  const create = { ...DECK_ARGS, permission: 'view' };
+  for (const [tool, args] of [
+    ['create_share_link', { ...create, label: null }],
+    ['create_share_link', { ...create, password: null }],
+    ['create_share_link', { ...create, expiresAt: null }],
+    ['create_share_link', { ...create, maxUses: null }],
+    ['create_share_link', { ...create, label: '' }],
+    ['create_share_link', { ...create, password: '' }],
+    ['revoke_share_link', { ...DECK_ARGS, linkId, message: null }],
+    ['revoke_share_link', { ...DECK_ARGS, linkId, message: '' }],
+    ['remove_collaborator', { ...COLLEAGUE_ARGS, message: null }],
+    ['remove_collaborator', { ...COLLEAGUE_ARGS, message: '' }],
+  ]) {
+    const refused = await callTool(tool, args, session(P.owner));
+    assert.equal(refused.isError, true, `${tool} ${JSON.stringify(args)}`);
   }
-  assert.deepEqual(db.__tables.presentation_share_links, before);
+  assert.deepEqual(sharingState(), before);
+});
+
+test("the editor's routes refuse an empty text with a 400 and write nothing", async () => {
+  const linkId = await seedLink();
+  const before = sharingState();
+  const deck = `/api/presentations/${DECK.owned}`;
+  const editor = encodeURIComponent(P.editor.email);
+  for (const [handler, method, path, body, field] of [
+    [
+      handleShareLinks,
+      'POST',
+      `${deck}/share-links`,
+      { permission: 'view', label: '' },
+      'label',
+    ],
+    [
+      handleShareLinks,
+      'POST',
+      `${deck}/share-links`,
+      { permission: 'view', password: '' },
+      'password',
+    ],
+    [
+      handleShareLinks,
+      'DELETE',
+      `${deck}/share-links/${linkId}`,
+      { message: '' },
+      'message',
+    ],
+    [
+      handleCollaborators,
+      'DELETE',
+      `${deck}/collaborators/${editor}`,
+      { message: '' },
+      'message',
+    ],
+  ]) {
+    const res = createMockRes();
+    await withErrorHandler(
+      'api',
+      handler,
+    )({
+      url: new URL(`http://deckyard.test${path}`),
+      req: createMockReq({ method, headers: { host: 'deckyard.test' }, body }),
+      res,
+      storageScope: { organizationId: ORG, actorEmail: P.owner.email },
+      authedUser: {
+        email: P.owner.email,
+        id: P.owner.id,
+        organizationId: ORG,
+      },
+    });
+    assert.equal(res.statusCode, 400, `${method} ${path}`);
+    assert.equal(
+      res.json().message,
+      `${field} must not be empty. Omit it instead.`,
+    );
+  }
+  assert.deepEqual(sharingState(), before);
 });

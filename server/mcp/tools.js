@@ -2344,7 +2344,11 @@ export function registerTools(
       properties: {
         presentationId: { type: 'string', description: 'Presentation ID' },
         userEmail: { type: 'string', description: 'Active collaborator email' },
-        message: { type: 'string', description: 'Optional revocation message' },
+        message: {
+          type: 'string',
+          minLength: 1,
+          description: 'Optional revocation message',
+        },
       },
       required: ['presentationId', 'userEmail'],
     },
@@ -2397,7 +2401,11 @@ export function registerTools(
       properties: {
         presentationId: { type: 'string', description: 'Presentation ID' },
         permission: { type: 'string', enum: [...SHARE_LINK_PERMISSIONS] },
-        label: { type: 'string', maxLength: MAX_SHARE_LINK_LABEL_LENGTH },
+        label: {
+          type: 'string',
+          minLength: 1,
+          maxLength: MAX_SHARE_LINK_LABEL_LENGTH,
+        },
         password: { type: 'string', minLength: 1 },
         expiresAt: { type: 'string', format: 'date-time' },
         maxUses: { type: 'integer', minimum: 1, maximum: MAX_SHARE_LINK_USES },
@@ -2442,7 +2450,11 @@ export function registerTools(
       properties: {
         presentationId: { type: 'string', description: 'Presentation ID' },
         linkId: { type: 'string', description: 'Share link ID' },
-        message: { type: 'string', description: 'Optional revocation message' },
+        message: {
+          type: 'string',
+          minLength: 1,
+          description: 'Optional revocation message',
+        },
       },
       required: ['presentationId', 'linkId'],
     },

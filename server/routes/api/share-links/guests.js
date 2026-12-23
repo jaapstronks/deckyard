@@ -17,6 +17,7 @@ import {
   removeGuest,
   markInvitationSent,
 } from '../../../storage/share-links/index.js';
+import { assertOptionalText } from '../../../services/sharing-input.js';
 import { sendGuestInvitationEmail } from '../../../integrations/email/index.js';
 import { dispatchRoutes } from '../../../utils/router.js';
 import {
@@ -51,6 +52,7 @@ async function handleGuestPreRegister(
   const jsonResult = await requireJsonBody(req, res);
   if (!jsonResult.ok) return true;
   const body = jsonResult.body;
+  assertOptionalText(body?.name, 'name');
 
   const result = await preRegisterGuest(
     storageScope,

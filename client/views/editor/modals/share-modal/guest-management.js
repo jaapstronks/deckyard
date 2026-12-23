@@ -199,7 +199,8 @@ export function createGuestManagementSection({
         `/api/presentations/${presentationId}/share-links/${link.id}/guests`,
         {
           method: 'POST',
-          body: { email, name: name || null },
+          // No name is no `name`: the server refuses null and ''.
+          body: { email, name: name || undefined },
         },
       );
       emailInput.value = '';

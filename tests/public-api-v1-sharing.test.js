@@ -467,6 +467,7 @@ describe('collaborators', () => {
       ['DELETE', `${DECK}/collaborators/not-an-address`, null],
       ['DELETE', item, { message: 5 }],
       ['DELETE', item, { message: null }],
+      ['DELETE', item, { message: '' }],
       // A body that is sent is an object, also where it may be left out.
       ['DELETE', item, 'no longer needed'],
       ['DELETE', item, [1]],
@@ -550,7 +551,8 @@ describe('share links', () => {
       { permission: 'admin' },
       { permission: 'view', password: '' },
       { permission: 'view', label: 5 },
-      // Absent is left out: null is not a second way to say it.
+      // Absent is left out: neither '' nor null is a second way to say it.
+      { permission: 'view', label: '' },
       { permission: 'view', label: null },
       { permission: 'view', password: null },
       { permission: 'view', expiresAt: null },
@@ -576,6 +578,7 @@ describe('share links', () => {
     for (const body of [
       { message: 5 },
       { message: null },
+      { message: '' },
       'no longer needed',
       [1],
     ]) {

@@ -59,10 +59,6 @@ function assertShareLinkOptions({
     );
   }
   assertOptionalText(password, 'password');
-  if (password === '') {
-    // Storing it as "no password" would open a link meant to be closed.
-    throw new ValidationError('Omit password or provide a non-empty password.');
-  }
   if (
     expiresAt !== undefined &&
     (typeof expiresAt !== 'string' ||
