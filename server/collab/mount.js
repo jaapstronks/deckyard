@@ -68,11 +68,13 @@ export async function maybeAttachCollab(
   const [
     { Hocuspocus },
     { default: crossws },
+    { WebSocketServer },
     authz,
     { attachAuthorizationLease },
   ] = await Promise.all([
     import('@hocuspocus/server'),
     import('crossws/adapters/node'),
+    import('ws'),
     import('./auth.js'),
     import('./lease.js'),
   ]);
@@ -170,6 +172,11 @@ export async function maybeAttachCollab(
   });
 
   const ws = crossws({
+    // crossws bundles a copy of `ws` that no lockfile or advisory names, and
+    // that copy buffers pongs without limit for a client that never reads
+    // (DY-922). Ours is a declared dependency, so a fix in it reaches this
+    // endpoint. The two options are the ones crossws gives its own copy.
+    wss: new WebSocketServer({ noServer: true, handleProtocols: () => false }),
     hooks: {
       // Runs during the HTTP upgrade, before the socket is established:
       // authenticate the session cookie or reject with a real 401 response.
