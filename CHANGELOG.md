@@ -4,6 +4,18 @@ Notable changes to Deckyard. The format follows
 [Keep a Changelog](https://keepachangelog.com/); given the project's pace,
 entries are grouped per release rather than exhaustively listed.
 
+## [1.109.0](https://github.com/jaapstronks/deckyard/compare/v1.108.0...v1.109.0) (2026-12-23)
+
+
+### ⚠ BREAKING CHANGES
+
+* The Docker image no longer runs `postinstall`. A fork that added its own step there has to add it to the new `vendor:all` script in package.json, which both `postinstall` and the image run. The Dockerfile needs BuildKit, the default builder since Docker 23; the classic builder cannot build it. A checkout installed with `npm install` or `npm ci` behaves as before, and no stored data, API or environment variable changes.
+
+### Changed
+
+* **docker:** keep packages and fonts out of the layer a code change rewrites ([#2069](https://github.com/jaapstronks/deckyard/issues/2069)) ([c12e1f1](https://github.com/jaapstronks/deckyard/commit/c12e1f151452eca424e759aea7cc2c5633f6b36e))
+* release the Docker layer split as a beta minor ([c5945df](https://github.com/jaapstronks/deckyard/commit/c5945df8bf7d96afbd274fd54d64449bca6ee57b))
+
 ## [1.108.0](https://github.com/jaapstronks/deckyard/compare/v1.107.1...v1.108.0) (2026-12-22)
 
 
