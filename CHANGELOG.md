@@ -7,6 +7,10 @@ entries are grouped per release rather than exhaustively listed.
 ## [1.112.0](https://github.com/jaapstronks/deckyard/compare/v1.111.0...v1.112.0) (2026-12-23)
 
 
+### ⚠ BREAKING CHANGES
+
+* MCP refuses three values it accepted before: an empty `label` and an `expiresAt` in the past on `create_share_link`, and an empty `message` on `revoke_share_link` and `remove_collaborator`. A client that sent `""` for "not set" has to leave the field out. No stored data, environment variable or existing public API endpoint changes.
+
 ### Added
 
 * share presentations through the public API (DY-901) ([#2077](https://github.com/jaapstronks/deckyard/issues/2077)) ([c02b361](https://github.com/jaapstronks/deckyard/commit/c02b361894b89dca3bdca94d509c441b3f94ca5a))
