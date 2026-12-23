@@ -283,6 +283,8 @@ Release 1.104.0 applies it again to a `security!:` title: a model's answer keeps
 
 Release 1.107.0 applies it to a `fix!:` title: the renderer runner carries its own pinned libc instead of the host's. A runner host has to reinstall from this release (new `runnerId`, `build.json` schema 2, and the `build` command takes the runtime directory instead of the crun path); the wire contract, `host.js` and the webapp are unchanged.
 
+Release 1.109.0 applies it to a `perf:` title: the image no longer runs `postinstall`, and its Dockerfile needs BuildKit. A fork with its own step in `postinstall` has to add that step to `vendor:all`, and a host on the classic Docker builder has to switch.
+
 When editing the Release PR body, preserve the generated robot introduction, separators and Release Please footer. The bot parses that wrapper to recognize the merged PR and publish its tag; correct version files and green CI alone do not establish that publication will run. If the wrapper was removed, restore it on the merged PR, close any duplicate release PR and rerun the release-please job before deploying.
 
 During a lane handoff, a release claim may be transferred explicitly by the maintainer. Record the new owner in the shared queue before continuing the release review and its deployment steps.

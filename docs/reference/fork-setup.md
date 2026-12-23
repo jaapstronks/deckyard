@@ -267,6 +267,8 @@ script dropped in `scripts/` had no way past the gate except an edit to it.
 Put fork scripts in `custom/scripts/` instead. The gate does not scan that tree,
 so nothing is required of you there and no core file changes.
 
+A script of yours that has to run at install time, for example to vendor a browser library, goes in `vendor:all` in `package.json`. `postinstall` calls it on a checkout and the Docker image runs it directly; the image does not run `postinstall`.
+
 ### Write your own CSS (`custom/styles/`)
 
 A theme sets `--t-*` variables and nothing else — it is a database row a user

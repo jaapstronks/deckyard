@@ -4,17 +4,17 @@ A PaaS builds the repo's `Dockerfile`, runs the container behind its own TLS pro
 
 ## The contract
 
-| Fact        | Value                                                                                                                                                                                  |
-| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Build       | The `Dockerfile` in the repo root (multi-stage; one stage freezes the image's renderer into `/app/renderer-store`; no build arguments). Choose "Dockerfile", not a buildpack.          |
-| Port        | `4177` (`PORT`, set in the image). The server listens on `0.0.0.0` (`HOST`, set in the image).                                                                                         |
-| Health      | `GET /health` answers `200` with no auth and no database. The image carries its own `HEALTHCHECK` on it, so the platform needs no health-check configuration.                          |
-| Migrations  | The entrypoint (`scripts/docker-entrypoint.sh`) applies pending migrations before the server starts, retrying while the database comes up. No release command, no manual `db:migrate`. |
-| Storage     | PostgreSQL 14+ (`DATABASE_URL`). Media on two persistent volumes, `/app/server/uploads` and `/app/server/data`, or in S3 (`S3_*`), then neither needs one (see below).                 |
-| TLS         | Terminated by the platform. The repo's `Caddyfile` and the compose `caddy` service are not used. Set `APP_URL` to the `https://` origin and `TRUST_PROXY=true`.                        |
-| User        | The container runs as `node` (uid 1000). A mounted volume must be writable by that uid.                                                                                                |
-| Environment | The minimal block in [production-checklist.md](production-checklist.md); `npm run setup -- --profile production` writes it.                                                            |
-| Last step   | `node scripts/doctor.js` in the running container: every check green (or a warning you chose) before the first user. See [doctor.md](doctor.md).                                       |
+| Fact        | Value                                                                                                                                                                                                                              |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Build       | The `Dockerfile` in the repo root (multi-stage; one stage freezes the image's renderer into `/app/renderer-store`; no build arguments). Needs BuildKit, the default builder since Docker 23. Choose "Dockerfile", not a buildpack. |
+| Port        | `4177` (`PORT`, set in the image). The server listens on `0.0.0.0` (`HOST`, set in the image).                                                                                                                                     |
+| Health      | `GET /health` answers `200` with no auth and no database. The image carries its own `HEALTHCHECK` on it, so the platform needs no health-check configuration.                                                                      |
+| Migrations  | The entrypoint (`scripts/docker-entrypoint.sh`) applies pending migrations before the server starts, retrying while the database comes up. No release command, no manual `db:migrate`.                                             |
+| Storage     | PostgreSQL 14+ (`DATABASE_URL`). Media on two persistent volumes, `/app/server/uploads` and `/app/server/data`, or in S3 (`S3_*`), then neither needs one (see below).                                                             |
+| TLS         | Terminated by the platform. The repo's `Caddyfile` and the compose `caddy` service are not used. Set `APP_URL` to the `https://` origin and `TRUST_PROXY=true`.                                                                    |
+| User        | The container runs as `node` (uid 1000). A mounted volume must be writable by that uid.                                                                                                                                            |
+| Environment | The minimal block in [production-checklist.md](production-checklist.md); `npm run setup -- --profile production` writes it.                                                                                                        |
+| Last step   | `node scripts/doctor.js` in the running container: every check green (or a warning you chose) before the first user. See [doctor.md](doctor.md).                                                                                   |
 
 Two things that are not the platform's job and still go wrong: `DATABASE_HOST=localhost` inside a container points at the app itself (the entrypoint refuses it and says so), and a database on the platform's private network usually speaks plaintext, so set `DATABASE_SSL=false` for it. SSL is on by default for any non-localhost host.
 
