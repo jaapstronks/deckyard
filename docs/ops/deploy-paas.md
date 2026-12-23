@@ -54,7 +54,7 @@ The two production instances we run are on Coolify. In the project:
 6. **Deploy**, wait for the container to turn healthy (the image's own `HEALTHCHECK`, or Coolify's own check when health checks are enabled on the application; either is fine), then open the application's **Terminal** and run `node scripts/doctor.js`.
 7. **Auto deploy.** With the GitHub App, enable automatic deployment on push to the branch you deploy. A fork usually deploys a release tag rather than `main`: see [fork-setup.md](../reference/fork-setup.md).
 
-Frozen-edition rendering is optional and lives outside the container: a Linux renderer runner as a systemd service on the same host, reached through a bind-mounted socket and `RENDERER_RUNNER_SOCKET`. Without it the app runs as before and frozen-edition renders refuse. Installing it changes the container's user and group: [renderer-runner.md](renderer-runner.md) § Production installation on a Coolify host.
+**Publishing needs a renderer runner.** It is optional and lives outside the container: a Linux service, as a systemd service on the same host, reached through a bind-mounted socket and `RENDERER_RUNNER_SOCKET`. Without it the rest of the app works, but nobody can publish a deck (the Share dialog says so) and links to earlier published versions do not open. Installing it changes the container's user and group: [renderer-runner.md](renderer-runner.md) § Production installation on a Coolify host.
 
 Back-ups of that database: [backup-restore.md](backup-restore.md) § Coolify.
 

@@ -46,6 +46,17 @@ export function sharingEnabled() {
 }
 
 /**
+ * Whether decks can be published on this install: the client's one reading of
+ * the server's `enablePublishing`. Off without a renderer runner; the Public
+ * tab then stays, with its Publish button disabled and one sentence of why.
+ *
+ * @returns {boolean}
+ */
+export function publishingEnabled() {
+  return !!getFeatures()?.enablePublishing;
+}
+
+/**
  * Whether AI alt text can be generated: AI is on and the server's alt-text
  * vendor is configured (`aiAltText`, which the server derives from `enableAi`).
  * Both image pickers ask this, so they cannot disagree about the button.

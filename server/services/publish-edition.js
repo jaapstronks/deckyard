@@ -38,6 +38,10 @@ import { repoRootOf } from '../storage/scope.js';
 import { loadThemeAssets } from '../utils/themes.js';
 import { buildMergedSlideTypes } from '../utils/custom-slide-type-runtime.js';
 import { AppError, ForbiddenError, revisionConflict } from '../utils/errors.js';
+import {
+  RUNNER_SOCKET_ENV,
+  runnerSocketPath,
+} from '../config/renderer-runner.js';
 import { sandboxEnabled } from '../config/sandbox.js';
 import { getAppBaseUrl } from '../config/utils.js';
 import { maybeFireWebhook } from '../utils/webhooks.js';
@@ -47,21 +51,39 @@ import { loadPresentationForActor } from './presentations.js';
 import { forgetEdition } from './public-edition.js';
 
 /**
- * The publishing policy gate, shared by every publish entry point: no public
- * editions in sandbox mode. A guest owns their own private deck and could
- * otherwise publish arbitrary content onto the public domain, including by
- * minting an API key and calling the v1 route. Mirrors assertSharingEnabled()
- * refusing to open a deck to the organization in sandbox.
+ * The installation's publishing gate, shared by every publish entry point.
+ *
+ * No public editions in sandbox mode: a guest owns their own private deck and
+ * could otherwise publish arbitrary content onto the public domain, including
+ * by minting an API key and calling the v1 route. Mirrors
+ * assertSharingEnabled() refusing to open a deck to the organization in
+ * sandbox.
+ *
+ * And no editions without a configured renderer runner: nothing else renders
+ * one, so the publish would answer with a link that never opens. Only the
+ * configuration is asked. A runner that is down for a moment stops nobody from
+ * publishing; the link works once it is back.
  *
  * Called at the top of each route (before the deck is even loaded) and again
- * inside {@link createEdition}, so no publish path can skip it. Throwing lets
- * each surface render the 403 in its own envelope.
+ * inside {@link createEdition} and {@link prepareEdition}, so no publish path
+ * can skip it. Throwing lets each surface render the refusal in its own
+ * envelope. The statement of the same facts for the client is
+ * `publishingAvailable()` (`server/config/renderer-runner.js`).
  *
- * @throws {ForbiddenError} When publishing is disabled (sandbox mode).
+ * @throws {ForbiddenError} In sandbox mode.
+ * @throws {AppError} 501 `renderer_runner_not_configured` without a runner.
  */
 export function assertPublishingEnabled() {
   if (sandboxEnabled()) {
     throw new ForbiddenError('Publishing is disabled in sandbox mode');
+  }
+  if (!runnerSocketPath()) {
+    throw new AppError(
+      `Publishing is not available on this installation: no renderer runner is configured (${RUNNER_SOCKET_ENV})`,
+      501,
+      null,
+      'renderer_runner_not_configured',
+    );
   }
 }
 
@@ -100,8 +122,8 @@ function withPath(edition) {
 }
 
 /**
- * Everything an edition needs before it is stored: the publish gates, the
- * installation's render bundle and one sealed snapshot of the deck. Writes
+ * Everything an edition needs before it is stored: the installation's gate,
+ * the publish gates, the installation's render bundle and one sealed snapshot of the deck. Writes
  * nothing, so the conversion's dry run asks exactly the questions a publish
  * asks.
  *
@@ -109,12 +131,14 @@ function withPath(edition) {
  * @param {object} pres - The stored deck, as loaded in `scope`
  * @param {{rendererStore?: string}} [options]
  * @returns {Promise<{rendererHash: string, inputBytes: Buffer, manifestBytes: Buffer}>}
+ * @throws {AppError} What {@link assertPublishingEnabled} refuses.
  * @throws {import('../utils/errors.js').UnprocessableError} The publish gates
  *   (`incomplete_slides`, `missing_alt`).
  * @throws {import('../render/renderer-bundle/errors.js').RendererBundleError}
  *   No render bundle, or dependencies an edition cannot freeze.
  */
 export async function prepareEdition(scope, pres, { rendererStore } = {}) {
+  assertPublishingEnabled();
   const slideTypes = await buildMergedSlideTypes(scope);
   assertSlidesComplete(pres, slideTypes);
   assertImagesNamed(pres, slideTypes);
@@ -141,7 +165,7 @@ export async function prepareEdition(scope, pres, { rendererStore } = {}) {
 
 /**
  * Seal a loaded deck as the next edition of its series. The steps every
- * edition goes through, whoever asks: the sandbox gate, the idempotency key,
+ * edition goes through, whoever asks: the installation's gate, the idempotency key,
  * the revision check, the publish gates, the render bundle, one sealed
  * snapshot and the commit. Who may publish is the caller's question; this
  * function trusts that `pres` was loaded for someone who may.
@@ -232,6 +256,8 @@ export async function createEdition(
  * @returns {Promise<{replayed: boolean, edition: PublishedEdition}>}
  * @throws {import('../utils/errors.js').ForbiddenError} Sandbox, or the actor
  *   may not write the deck.
+ * @throws {AppError} `renderer_runner_not_configured`: nothing here could
+ *   render the edition.
  * @throws {import('../utils/errors.js').NotFoundError} No such deck in scope.
  * @throws {import('../utils/errors.js').ConflictError} `conflict` for a stale
  *   revision; `idempotency_key_reused` for a key that named another request.

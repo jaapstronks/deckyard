@@ -35,6 +35,8 @@ const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'edition-reads-'));
 process.env.DATA_DIR = path.join(tmp, 'data');
 process.env.UPLOADS_DIR = path.join(tmp, 'uploads');
 process.env.MEDIA_STORAGE_MODE = 'local';
+// Publishing asks for a configured runner; nothing here connects to it.
+process.env.RENDERER_RUNNER_SOCKET = path.join(tmp, 'broker.sock');
 process.env.EXPORT_IMAGE_COMPRESSION = 'false';
 delete process.env.SANDBOX_MODE;
 delete process.env.DEFAULT_THEME;

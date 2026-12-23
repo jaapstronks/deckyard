@@ -9,16 +9,19 @@
  * so the probe never costs the runner an instance.
  */
 
+import {
+  RUNNER_SOCKET_ENV,
+  runnerSocketPath,
+} from '../config/renderer-runner.js';
+import { sandboxEnabled } from '../config/sandbox.js';
 import { envStr } from '../config/utils.js';
 import {
   EDITION_INPUT_SCHEMA,
   RENDERER_BUNDLE_ERRORS,
-  RUNNER_SOCKET_ENV,
   openCurrentRendererBundle,
   renderEditionInBundle,
-  runnerSocketPath,
 } from '../render/renderer-bundle/index.js';
-import { ok, fail, skip } from './finding.js';
+import { ok, fail, skip, warn } from './finding.js';
 
 const RUNBOOK = 'docs/ops/renderer-runner.md';
 
@@ -42,9 +45,12 @@ export const rendererRunnerCheck = {
     render = renderEditionInBundle,
   }) {
     if (!envStr(RUNNER_SOCKET_ENV))
-      return skip(
-        `${RUNNER_SOCKET_ENV} is not set; frozen-edition rendering refuses.`,
-      );
+      return sandboxEnabled()
+        ? skip('Publishing is off in sandbox mode, so no runner is needed.')
+        : warn(
+            `${RUNNER_SOCKET_ENV} is not set: publishing is off, and links to earlier editions do not open.`,
+            `To publish decks, install the renderer runner on a Linux host and set ${RUNNER_SOCKET_ENV} (${RUNBOOK}).`,
+          );
     const socket = runnerSocketPath();
     if (!socket)
       return fail(

@@ -39,6 +39,10 @@ const { openShareModal } =
 const { openExportModal } =
   await import('../client/views/editor/export-modal.js');
 
+// An installation that can publish; the tests that need another one say so.
+const { setFeatures } = await import('../client/lib/state/features.js');
+setFeatures({ enablePublishing: true });
+
 const PUB = '0b6f0c2e-6a59-4a7e-9d2a-1f0c5e7d9a10';
 const ADDR = `${PUB}/2`;
 
@@ -226,7 +230,62 @@ test('without a Public tab to open, the Export dialog shows no hint', () => {
   modal.close();
 });
 
-const { setFeatures } = await import('../client/lib/state/features.js');
+test('an installation that cannot publish says so and disables Publish', async () => {
+  setFeatures({ enableSharing: true, enablePublishing: false });
+  let published = 0;
+  const doPublish = async () => {
+    published++;
+  };
+  const button = (label) =>
+    [...panel().querySelectorAll('button')].find(
+      (b) => b.textContent === label,
+    );
+  try {
+    let handle = open(
+      { ...BILINGUAL, published: null },
+      { initialTab: 'public', doPublish },
+    );
+    const note = () => panel().querySelector('.sharing-off-note').textContent;
+    assert.match(note(), /not available on this installation/);
+    assert.doesNotMatch(note(), /links below/);
+    assert.equal(button('Publish').disabled, true);
+    button('Publish').click();
+    handle.close();
+
+    // Published before: the links are dead too, taking them down still works.
+    handle = open(BILINGUAL, { initialTab: 'public', doPublish });
+    assert.match(note(), /links below do not open either/);
+    assert.equal(button('Publish new version').disabled, true);
+    assert.equal(button('Unpublish').disabled, false);
+    button('Publish new version').click();
+    handle.close();
+    assert.equal(published, 0);
+  } finally {
+    setFeatures({ enablePublishing: true });
+  }
+});
+
+test('a refusal for a missing runner reads as that sentence beside the button', async () => {
+  const handle = open(
+    { ...BILINGUAL, published: null },
+    {
+      initialTab: 'public',
+      doPublish: async () => {
+        throw Object.assign(new Error('server words'), {
+          code: 'renderer_runner_not_configured',
+        });
+      },
+    },
+  );
+  assert.equal(panel().querySelector('.sharing-off-note'), null);
+  [...panel().querySelectorAll('button')]
+    .find((b) => b.textContent === 'Publish')
+    .click();
+  await new Promise((r) => setTimeout(r, 0));
+  assert.match(panel().textContent, /not available on this installation/);
+  assert.doesNotMatch(panel().textContent, /server words/);
+  handle.close();
+});
 
 test('sandbox Guests controls are disabled with the same explanation as Team', async () => {
   setFeatures({ sandboxMode: true, enableSharing: false });
