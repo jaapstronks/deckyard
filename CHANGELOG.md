@@ -4,6 +4,19 @@ Notable changes to Deckyard. The format follows
 [Keep a Changelog](https://keepachangelog.com/); given the project's pace,
 entries are grouped per release rather than exhaustively listed.
 
+## [1.112.0](https://github.com/jaapstronks/deckyard/compare/v1.111.0...v1.112.0) (2026-12-23)
+
+
+### Added
+
+* share presentations through the public API (DY-901) ([#2077](https://github.com/jaapstronks/deckyard/issues/2077)) ([c02b361](https://github.com/jaapstronks/deckyard/commit/c02b361894b89dca3bdca94d509c441b3f94ca5a))
+
+
+### Fixed
+
+* an absent sharing setting is left out, null is refused (DY-917) ([#2079](https://github.com/jaapstronks/deckyard/issues/2079)) ([3d8dad8](https://github.com/jaapstronks/deckyard/commit/3d8dad8399f2a9c2ad012e40424b2b626cf0a708))
+* an empty text is not a sharing setting left out (DY-919) ([#2080](https://github.com/jaapstronks/deckyard/issues/2080)) ([1dd70fd](https://github.com/jaapstronks/deckyard/commit/1dd70fd43d8b7e09a59f95335e1244d9ba088fdd))
+
 ## [1.111.0](https://github.com/jaapstronks/deckyard/compare/v1.110.0...v1.111.0) (2026-12-23)
 
 
