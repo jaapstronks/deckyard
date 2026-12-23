@@ -29,8 +29,9 @@ jobs:
     # (docs/reference/fork-setup.md, Step 1).
     if: github.repository == 'jaapstronks/deckyard'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: googleapis/release-please-action@v5
+      - uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
         with:
           # A PAT (fine-grained: contents RW + pull-requests RW) lets the release
           # PR trigger CI so the required `test` check can pass; without it the

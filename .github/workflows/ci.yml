@@ -11,6 +11,7 @@ on:
 permissions:
   contents: read
 
+# Pins, time limits, triggers and the evidence each change owes: docs/reference/ci.md.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -22,10 +23,11 @@ jobs:
   # tests/ci-workflow-gates.test.js pins this.
   classify:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       doc_only: ${{ steps.diff.outputs.doc_only }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - id: diff
@@ -41,12 +43,13 @@ jobs:
     # PostgreSQL 16 ships on the 24.04 image; ubuntu-latest became 26.04
     # (PostgreSQL 18) on 2026-11-06. See .github/actions/postgres.
     runs-on: ubuntu-24.04
+    timeout-minutes: 45
     # PostgreSQL and Redis come from the runner image and apt, not from service
     # containers: anonymous registry pulls hit a quota shared per runner IP
     # (B736, see .github/actions/postgres/action.yml).
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
@@ -172,12 +175,13 @@ jobs:
     # PostgreSQL 16 ships on the 24.04 image; ubuntu-latest became 26.04
     # (PostgreSQL 18) on 2026-11-06. See .github/actions/postgres.
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/postgres
         with:
           database: deckyard_mcp_test
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
@@ -218,12 +222,13 @@ jobs:
   # comment elsewhere dead, so a doc-only change must meet it too.
   comment-refs:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           filter: blob:none
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
       - run: node scripts/comment-refs.js
@@ -261,9 +266,10 @@ jobs:
     needs: classify
     if: ${{ !cancelled() && (needs.classify.result != 'success' || needs.classify.outputs.doc_only != 'true') }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
@@ -301,12 +307,13 @@ jobs:
     # PostgreSQL 16 ships on the 24.04 image; ubuntu-latest became 26.04
     # (PostgreSQL 18) on 2026-11-06. See .github/actions/postgres.
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/postgres
         with:
           database: deckyard_migration_smoke
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
@@ -368,6 +375,7 @@ jobs:
     # PostgreSQL 16 ships on the 24.04 image; ubuntu-latest became 26.04
     # (PostgreSQL 18) on 2026-11-06. See .github/actions/postgres.
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     env:
       # Read by server/config/database.js for every connection this job opens
       # (the migrate step and the suite alike). Shared at job level here because
@@ -387,11 +395,11 @@ jobs:
       # Here it names the same throwaway database the migrate step builds.
       DATABASE_URL: postgres://deckyard:deckyard@localhost:5432/deckyard_pg_tests
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/postgres
         with:
           database: deckyard_pg_tests
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
