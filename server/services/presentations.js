@@ -32,6 +32,11 @@
  * `ownerEmail` it never read, v1 answered a vanished source with a 500, and no
  * contract left an activity row for the deck it had just made.
  *
+ * And both ask first whether the actor can own a deck here
+ * ({@link assertActorMayCreateDeck}): a machine key whose owner had no
+ * account made decks nobody could open, and one whose owner had left the
+ * organization kept making decks in it.
+ *
  * So is moving a deck to the trash ({@link deletePresentation}, B571). The
  * internal route read a `message` from the body that storage never stored and
  * was the only contract to leave an activity row; MCP answered `deleted: true`
@@ -56,6 +61,8 @@ import {
   deletePresentation as storeTrash,
   restorePresentation as storeRestore,
 } from '../storage/presentations/index.js';
+import { getMembership } from '../storage/user-organizations/index.js';
+import { isMultiOrgEnabled } from '../config/features.js';
 import { recordSlideLibraryUsage } from '../storage/slide-library-usage.js';
 import { DEFAULT_DECK_LANG, normalizeLang } from '../../shared/i18n-utils.js';
 import {
@@ -640,6 +647,43 @@ export function assertCreatableDeckInput(input) {
 }
 
 /**
+ * Refuse an actor who could not own the deck they are about to make.
+ *
+ * Ownership is decided on `users.id`, so a deck made for an address without
+ * an account belongs to nobody: its own maker is refused on the next
+ * read. And an account alone is not a right to write into an organization:
+ * with several on one instance the actor must be a member of the one the deck
+ * lands in, *now*, because a key or a session outlives a removed membership.
+ * A single-organization instance consults no memberships.
+ *
+ * {@link createPresentation} and {@link duplicatePresentation} run it for every
+ * contract; an adapter that spends a model call before the create runs it
+ * before that too. Nothing is provisioned here: no account, no membership. The
+ * trusted local operator (`unrestricted`) opens every deck and is not asked.
+ *
+ * One answer covers both cases, so a key cannot probe which addresses have an
+ * account in another organization.
+ *
+ * @param {StorageScope} scope - The scope the deck would be stored in.
+ * @param {Actor} [actor] - The creating actor.
+ * @returns {Promise<void>}
+ * @throws {ForbiddenError} No account, or no membership of the organization.
+ */
+export async function assertActorMayCreateDeck(scope, actor) {
+  if (actor?.unrestricted === true) return;
+  const userId = await resolveActorUserId(actor);
+  const mayOwn =
+    userId &&
+    (!isMultiOrgEnabled() ||
+      actor.organizationPinned === true ||
+      (await getMembership(scope, userId, scope.organizationId)));
+  if (mayOwn) return;
+  throw new ForbiddenError(
+    'No presentation was created: the acting user has no account here or is not a member of this organization',
+  );
+}
+
+/**
  * The slide-library usage a compose-from-library create carries: each source
  * slide id plus (when the deck started from a saved collection) the collection
  * id. Both become "used by you", clearing the Home shelf's "new to you" badge.
@@ -731,12 +775,14 @@ async function assertValidProvidedSlides(scope, input) {
  *   `sourceLibraryItemIds` / `sourceCollectionId` for a compose from the
  *   slide library.
  * @returns {Promise<Object>} The created presentation.
+ * @throws {ForbiddenError} The actor cannot own a deck in this scope.
  * @throws {AppError} 400 `invalid`: a refused field, or a provided slide's
  *   declared field (`details.lang`, `index`, `slideId`, `field`, `errors`).
  * @throws {AppError} A storage refusal (theme, quota, size).
  */
 export async function createPresentation(scope, { actor }, input = {}) {
   assertCreatableDeckInput(input);
+  await assertActorMayCreateDeck(scope, actor);
   await assertValidProvidedSlides(scope, input);
 
   const { sourceLibraryItemIds, sourceCollectionId, ...deck } = input;
@@ -800,7 +846,8 @@ async function copyableReaderDeck(scope, pres) {
  * @param {string} presentationId - The deck to copy.
  * @returns {Promise<Object>} The copy.
  * @throws {NotFoundError} No deck with this id in this scope.
- * @throws {ForbiddenError} The actor may not read the deck.
+ * @throws {ForbiddenError} The actor may not read the deck, or cannot own the
+ *   copy.
  * @throws {AppError} A storage refusal (sandbox quota).
  */
 export async function duplicatePresentation(scope, identity, presentationId) {
@@ -810,6 +857,7 @@ export async function duplicatePresentation(scope, identity, presentationId) {
     presentationId,
   );
   const { actor } = identity;
+  await assertActorMayCreateDeck(scope, actor);
   // The copy carries what its maker may read of the source: an actor who may
   // not write it reads the reader projection, so that is what the copy holds,
   // on every contract (DY-810, D373).

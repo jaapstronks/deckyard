@@ -27,6 +27,7 @@ import { readFileSync } from 'node:fs';
 import { Readable } from 'node:stream';
 import http from 'node:http';
 import { parse as parseYaml } from 'yaml';
+import { userRows } from './helpers/identity-fixtures.js';
 import { brandSeedRow } from './helpers/theme-seed.js';
 
 process.env.AUTH_SECRET = ['deckyard', 'test', 'auth']
@@ -91,6 +92,7 @@ function documented429Variant(res) {
 async function installDb({ aiUsedToday = 0 } = {}) {
   const db = createFakeDb({
     organizations: [{ id: ORG, name: 'Default', slug: 'default' }],
+    users: userRows(KEY_OWNER),
     themes: [await brandSeedRow()],
     api_usage_daily: aiUsedToday
       ? [

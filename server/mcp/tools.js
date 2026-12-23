@@ -28,6 +28,7 @@ import {
   setCommentStatus,
 } from '../services/comments.js';
 import {
+  assertActorMayCreateDeck,
   assertCreatableDeckInput,
   createPresentation,
   deletePresentation,
@@ -590,8 +591,9 @@ export function registerTools(
         vendor,
       } = args;
       // Refused before the generation, so a refused call costs no LLM call;
-      // the deck is the session owner's (B521).
+      // the deck is the session owner's (B521), who must be able to own it.
       assertCreatableDeckInput(args);
+      await assertActorMayCreateDeck(storageScopeOf(context), actorOf(context));
       // Checked before the generation, so an unknown theme costs no LLM call.
       const {
         themeId: theme,

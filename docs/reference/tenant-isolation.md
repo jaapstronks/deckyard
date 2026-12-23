@@ -345,6 +345,12 @@ missing is listed under _What is not done yet_ below.
   non-default one; all three assertions fail when the context drops the
   organization again).
 
+  A key names an organization, not a right to write into it: its owner may have
+  left. Making or copying a deck therefore checks the acting user's membership
+  of that organization on every call (`assertActorMayCreateDeck()` in
+  `server/services/presentations.js`, DY-898), pinned by
+  `tests/mcp/mcp-create-owner-membership.test.js`.
+
   **The authorization check follows the same organization as the storage scope.**
   It did not, for a while: `checkActorAccess` built its actor with the
   organization read off _the presentation being checked_, which made the
