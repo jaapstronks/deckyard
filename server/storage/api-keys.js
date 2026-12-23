@@ -13,6 +13,7 @@ import {
   isValidEmail,
 } from '../utils/secure-tokens.js';
 import { withDbGuard } from '../db/client.js';
+import { getUserByEmailGlobal, mayActInOrganization } from './identity.js';
 
 /**
  * Normalized owner email for the acting user, used to scope key
@@ -29,6 +30,17 @@ export function getOwnerEmail(scope) {
 // ============================================================
 // CONSTANTS
 // ============================================================
+
+/**
+ * What both machine contracts tell the holder of a refused key, per reason.
+ * Only the reasons with something to add to the contract's own 401 sentence: a
+ * key whose owner may not act here is not revoked, so "invalid or revoked"
+ * would send its holder looking in the wrong place.
+ */
+export const KEY_REFUSAL_MESSAGES = {
+  owner_not_allowed:
+    'This API key does not work: its owner has no account here or is not a member of its organization',
+};
 
 const KEY_PREFIX = 'dk_live_';
 const KEY_PREFIX_LENGTH = 8; // Store first 8 chars after prefix for identification
@@ -253,8 +265,21 @@ export async function countActiveApiKeys(scope) {
 /**
  * Validate an API key and return the associated data.
  * Also updates last_used_at timestamp.
+ *
+ * A key may do what its owner may do at that moment, and no more (DY-912): the
+ * owner needs an account and, on a multi-organization instance, a current
+ * membership of the key's organization. The public API and MCP call this on
+ * every request, so removing a member or an account stops their keys on the
+ * next one, open MCP sessions included. The key row is left alone: a restored
+ * membership restores the key, as it restores a session.
+ *
+ * `owner_not_allowed` covers both cases, so a key cannot tell a deleted
+ * account from one that left the organization.
+ *
  * @param {string} rawKey - The raw API key from the request
- * @returns {Promise<Object>} - Validation result with key data
+ * @returns {Promise<Object>} - Validation result with key data, `ownerUserId`
+ *   among it; or `{ ok: false, reason }` with `invalid`, `invalid_or_revoked`,
+ *   `owner_not_allowed` or `unavailable`.
  */
 export async function validateApiKey(rawKey) {
   const key = String(rawKey || '').trim();
@@ -265,12 +290,32 @@ export async function validateApiKey(rawKey) {
 
   return withDbGuard({ ok: false, reason: 'unavailable' }, async (db) => {
     const keyHash = hashToken(key);
-    const now = nowIso();
 
-    // Find the key and update last_used_at
+    const found = await db
+      .selectFrom('api_keys')
+      .select(['organization_id', 'owner_email'])
+      .where('key_hash', '=', keyHash)
+      .where('revoked_at', 'is', null)
+      .executeTakeFirst();
+
+    if (!found) {
+      return { ok: false, reason: 'invalid_or_revoked' };
+    }
+
+    const ownerScope = {
+      repoRoot: null,
+      organizationId: found.organization_id,
+      actorEmail: found.owner_email,
+    };
+    const owner = await getUserByEmailGlobal(ownerScope, found.owner_email);
+    if (!(await mayActInOrganization(ownerScope, owner?.id))) {
+      return { ok: false, reason: 'owner_not_allowed' };
+    }
+
+    // The revocation filter again: a revoke landing since the read wins.
     const row = await db
       .updateTable('api_keys')
-      .set({ last_used_at: now })
+      .set({ last_used_at: nowIso() })
       .where('key_hash', '=', keyHash)
       .where('revoked_at', 'is', null)
       .returningAll()
@@ -287,6 +332,7 @@ export async function validateApiKey(rawKey) {
       id: row.id,
       organizationId: row.organization_id,
       ownerEmail: row.owner_email,
+      ownerUserId: owner.id,
       name: row.name,
       prefix: row.key_prefix,
       tier: row.tier || 'free',

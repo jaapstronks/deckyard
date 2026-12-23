@@ -61,8 +61,7 @@ import {
   deletePresentation as storeTrash,
   restorePresentation as storeRestore,
 } from '../storage/presentations/index.js';
-import { getMembership } from '../storage/user-organizations/index.js';
-import { isMultiOrgEnabled } from '../config/features.js';
+import { mayActInOrganization } from '../storage/identity.js';
 import { recordSlideLibraryUsage } from '../storage/slide-library-usage.js';
 import { DEFAULT_DECK_LANG, normalizeLang } from '../../shared/i18n-utils.js';
 import {
@@ -672,12 +671,8 @@ export function assertCreatableDeckInput(input) {
 export async function assertActorMayCreateDeck(scope, actor) {
   if (actor?.unrestricted === true) return;
   const userId = await resolveActorUserId(actor);
-  const mayOwn =
-    userId &&
-    (!isMultiOrgEnabled() ||
-      actor.organizationPinned === true ||
-      (await getMembership(scope, userId, scope.organizationId)));
-  if (mayOwn) return;
+  if (userId && actor.organizationPinned === true) return;
+  if (await mayActInOrganization(scope, userId)) return;
   throw new ForbiddenError(
     'No presentation was created: the acting user has no account here or is not a member of this organization',
   );

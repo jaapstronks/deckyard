@@ -346,8 +346,14 @@ missing is listed under _What is not done yet_ below.
   organization again).
 
   A key names an organization; whether its owner still belongs to it is a
-  separate fact, because the owner may have left. Making or copying a deck
-  therefore checks the acting user's membership of that organization on every call (`assertActorMayCreateDeck()` in
+  separate fact, because the owner may have left. `validateApiKey()` therefore
+  asks on every request whether the owner has an account and, under
+  multi-organization, a membership of the key's organization
+  (`mayActInOrganization()` in `server/storage/identity.js`, DY-912). A refusal
+  is a 401 on v1 and MCP alike, before a scope or session is used, pinned by
+  `tests/api-key-owner-boundary.test.js`. Making or copying a deck asks the same
+  question of the acting user, who is not always a key owner (a stdio session, a
+  fork that acts on behalf of someone), and checks the acting user's membership of that organization on every call (`assertActorMayCreateDeck()` in
   `server/services/presentations.js`, DY-898), pinned by
   `tests/mcp/mcp-create-owner-membership.test.js`.
 

@@ -16,6 +16,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { createFakeDb } from './helpers/fake-db.js';
+import { userRows } from './helpers/identity-fixtures.js';
 import { createMockReq, createMockRes } from './helpers/http-mocks.js';
 import { __setTestDb } from '../server/db/client.js';
 import {
@@ -41,7 +42,7 @@ const scopeFor = (email, organizationId = ORG_A) => ({
 let db;
 
 test.beforeEach(() => {
-  db = createFakeDb({});
+  db = createFakeDb({ users: userRows(OWNER) });
   __setTestDb(db);
 });
 

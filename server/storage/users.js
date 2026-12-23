@@ -439,6 +439,25 @@ async function deleteLoginTokens(db, email) {
 }
 
 /**
+ * Revoke every API key issued to an email address, in any organization.
+ *
+ * A key names its owner by address, so it stops working with the account
+ * (`validateApiKey()`), but it would come back to life for whoever gets that
+ * address next. Deleting the account ends it (DY-912).
+ * @param {import('kysely').Kysely<any>} db - The database handle
+ * @param {string} email - The normalized email address
+ * @returns {Promise<void>}
+ */
+async function revokeApiKeysOf(db, email) {
+  await db
+    .updateTable('api_keys')
+    .set({ revoked_at: nowIso() })
+    .where('owner_email', '=', email)
+    .where('revoked_at', 'is', null)
+    .execute();
+}
+
+/**
  * Delete a user.
  * @param {import('./scope.js').StorageScope} scope - The caller's storage scope
  * @param {string} userId - The user ID
@@ -462,6 +481,7 @@ export async function deleteUser(scope, userId) {
     }
 
     await deleteLoginTokens(db, user.email);
+    await revokeApiKeysOf(db, user.email);
 
     // Delete the user
     await db

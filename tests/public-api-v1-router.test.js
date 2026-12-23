@@ -25,6 +25,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Readable } from 'node:stream';
 
+import { userRows } from './helpers/identity-fixtures.js';
+
 process.env.AUTH_SECRET = ['deckyard', 'test', 'auth']
   .join('-')
   .padEnd(40, '0');
@@ -90,6 +92,7 @@ async function installDb(customSlideTypes = []) {
       { id: ORG, name: 'Default', slug: 'default' },
       { id: OTHER_ORG, name: 'Other', slug: 'other' },
     ],
+    users: userRows(KEY_OWNER),
     api_keys: [
       apiKeyRow({ id: 'key-valid', rawKey: VALID_KEY }),
       apiKeyRow({

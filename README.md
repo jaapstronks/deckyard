@@ -121,7 +121,7 @@ POST https://your-deckyard.com/mcp
 Authorization: Bearer dk_live_...
 ```
 
-The address must belong to an existing Deckyard user: a key whose owner has no account cannot create or copy a deck (the call answers `forbidden`). With auth off nobody has signed in, so add a user with that address first under Settings → Users.
+The address must belong to an existing Deckyard user: a key works only while its owner has an account, and with several organizations a membership; otherwise every call answers 401. With auth off nobody has signed in, so add a user with that address first under Settings → Users.
 
 An installable [OpenClaw skill](skills/openclaw-skill/) is included — drop it in and your agent can build presentations.
 

@@ -8,10 +8,15 @@
  * wrote their deck into an organization they do not belong to.
  *
  * Both are refused in the shared service now, before a row exists and before
- * an AI create spends a model call. These tests go through the real transport
- * (`createSseHandler` → `McpServer` → tools → service → storage) on the
- * database double; tests/pg/create-owner-membership.pgtest.js holds the same
- * boundary against PostgreSQL.
+ * an AI create spends a model call. A key whose own owner lost the account or
+ * the membership no longer gets this far (DY-912,
+ * tests/api-key-owner-boundary.test.js). The rule stays the service's for the
+ * actors no key boundary judged: a stdio session's configured owner, and a
+ * fork that lets one key act on behalf of another person. So these tests hand
+ * `McpServer` the acting owner the way a transport does and run the rest for
+ * real (tools → service → storage) on the database double;
+ * tests/pg/create-owner-membership.pgtest.js holds the same rule against
+ * PostgreSQL.
  *
  * Run with: node --test tests/mcp/mcp-create-owner-membership.test.js
  */
@@ -39,10 +44,8 @@ delete process.env.AI_ENABLED;
 const { createFakeDb } = await import('../helpers/fake-db.js');
 const { __setTestDb } = await import('../../server/db/client.js');
 const { initializeStorage } = await import('../../server/db/lifecycle.js');
-const { hashToken } = await import('../../server/utils/secure-tokens.js');
 const { McpServer } = await import('../../server/mcp/protocol.js');
 const { registerTools } = await import('../../server/mcp/tools.js');
-const { createSseHandler } = await import('../../server/mcp/sse.js');
 const { createPresentation: storeDeck } =
   await import('../../server/storage/presentations/index.js');
 const { createPresentation, duplicatePresentation } =
@@ -54,7 +57,7 @@ const { handleAi } = await import('../../server/routes/public-api/v1/ai.js');
 const { resetRateLimitBuckets } =
   await import('../../server/utils/rate-limit.js');
 
-/** The organization every key below belongs to. */
+/** The organization every call below acts in. */
 const ORG_A = '00000000-0000-0000-0000-0000000000bb';
 /** Another organization on the same instance. */
 const ORG_B = '00000000-0000-0000-0000-0000000000cc';
@@ -66,10 +69,10 @@ const FOREIGN = 'foreign@example.com';
 const MISSING = 'missing@example.com';
 
 const REFUSAL = /has no account here or is not a member of this organization/;
-const keyFor = (email) => `dk_live_dy898-${email.split('@')[0]}-0000000000`;
+const KEY_PERMISSIONS = ['read', 'write', 'ai'];
 
 let db;
-let handler;
+let server;
 let theme;
 let deckInA;
 let deckInB;
@@ -103,19 +106,6 @@ async function install({ multiOrg = true } = {}) {
     custom_slide_types: [],
     presentations: [],
     activity_events: [],
-    api_keys: [MEMBER, FOREIGN, MISSING].map((email) => ({
-      id: `key-${email}`,
-      organization_id: ORG_A,
-      owner_email: email,
-      name: email,
-      key_prefix: keyFor(email).slice(0, 12),
-      key_hash: hashToken(keyFor(email)),
-      tier: 'free',
-      permissions: ['read', 'write', 'ai'],
-      revoked_at: null,
-      last_used_at: null,
-      created_at: '2026-08-01T00:00:00.000Z',
-    })),
   });
   __setTestDb(db);
   await initializeStorage();
@@ -132,47 +122,28 @@ async function install({ multiOrg = true } = {}) {
   deckInA = await seedDeck(ORG_A, 'Shared in A');
   deckInB = await seedDeck(ORG_B, 'Shared in B');
 
-  const server = new McpServer();
+  server = new McpServer();
   registerTools(server, { defaultOwnerEmail: null });
-  handler = createSseHandler(server);
 }
 
-/** POST one JSON-RPC message to `/mcp` with the key of `email`. */
-async function post(email, body, sessionId = null) {
-  const req = Readable.from([Buffer.from(JSON.stringify(body))]);
-  req.method = 'POST';
-  req.headers = {
-    authorization: `Bearer ${keyFor(email)}`,
-    ...(sessionId ? { 'mcp-session-id': sessionId } : {}),
-  };
-  const res = {
-    headers: {},
-    body: '',
-    setHeader(name, value) {
-      this.headers[name] = value;
-    },
-    writeHead(status, headers) {
-      Object.assign(this.headers, headers);
-    },
-    end(chunk) {
-      if (chunk) this.body += chunk;
-    },
-  };
-  await handler({ req, res, url: new URL('http://localhost/mcp') });
-  return { headers: res.headers, json: JSON.parse(res.body) };
+/** Hand the server one JSON-RPC message with `email` as the acting owner. */
+async function send(email, body) {
+  const answer = await server.handleMessage(body, {
+    ownerEmail: email,
+    organizationId: ORG_A,
+    apiKey: { id: 'key-acting', tier: 'free', permissions: KEY_PERMISSIONS },
+    transport: 'sse',
+  });
+  return JSON.parse(answer);
 }
 
-async function callTool(email, name, args, sessionId) {
-  const { json } = await post(
-    email,
-    {
-      jsonrpc: '2.0',
-      id: 1,
-      method: 'tools/call',
-      params: { name, arguments: args },
-    },
-    sessionId,
-  );
+async function callTool(email, name, args) {
+  const json = await send(email, {
+    jsonrpc: '2.0',
+    id: 1,
+    method: 'tools/call',
+    params: { name, arguments: args },
+  });
   assert.ok(json.result, JSON.stringify(json));
   return {
     isError: Boolean(json.result.isError),
@@ -180,18 +151,13 @@ async function callTool(email, name, args, sessionId) {
   };
 }
 
-const createFromSlides = (email, sessionId) =>
-  callTool(
-    email,
-    'create_presentation_from_slides',
-    {
-      title: 'Synthetic',
-      theme: theme.id,
-      lang: 'en-GB',
-      slides: [{ type: 'title-slide', content: { title: 'Probe' } }],
-    },
-    sessionId,
-  );
+const createFromSlides = (email) =>
+  callTool(email, 'create_presentation_from_slides', {
+    title: 'Synthetic',
+    theme: theme.id,
+    lang: 'en-GB',
+    slides: [{ type: 'title-slide', content: { title: 'Probe' } }],
+  });
 
 /** The create tools, each as the call a client makes. */
 const CREATES = {
@@ -240,7 +206,7 @@ afterEach(() => {
   __setTestDb(null);
 });
 
-describe('MCP deck creation over HTTP: who may own the deck', () => {
+describe('MCP deck creation: who may own the deck', () => {
   for (const multiOrg of [true, false]) {
     const mode = multiOrg ? 'multi-organization' : 'single-organization';
 
@@ -292,33 +258,26 @@ describe('MCP deck creation over HTTP: who may own the deck', () => {
     assert.equal(isError, false, text);
   });
 
-  it('a membership removed during a session refuses the next create', async () => {
+  it('a membership removed between two calls refuses the next create', async () => {
     await install();
-    const { headers } = await post(MEMBER, {
-      jsonrpc: '2.0',
-      id: 1,
-      method: 'initialize',
-      params: {},
-    });
-    const session = headers['Mcp-Session-Id'];
-    assert.equal((await createFromSlides(MEMBER, session)).isError, false);
+    assert.equal((await createFromSlides(MEMBER)).isError, false);
 
     const rows = db.__tables.user_organizations;
     rows.splice(
       rows.findIndex((m) => m.user_id === userIdFor(MEMBER)),
       1,
     );
-    await assertRefused(() => createFromSlides(MEMBER, session), 'removed');
+    await assertRefused(() => createFromSlides(MEMBER), 'removed');
   });
 
-  it('an account removed after the key was issued refuses the create', async () => {
+  it('an account removed between two calls refuses the create', async () => {
     await install();
     const rows = db.__tables.users;
     rows.splice(
       rows.findIndex((u) => u.email === MEMBER),
       1,
     );
-    await assertRefused(() => createFromSlides(MEMBER), 'stale key owner');
+    await assertRefused(() => createFromSlides(MEMBER), 'removed account');
   });
 
   it('does not tell an unknown address from a member of another organization', async () => {

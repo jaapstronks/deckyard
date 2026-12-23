@@ -7,8 +7,9 @@
  * - DELETE /mcp → Close session
  *
  * Authentication via Bearer token (Deckyard API keys: dk_live_*). The key is
- * revalidated on every request; its permissions and quota are enforced per
- * tool call in ./authorization.js, against the same counters `/api/v1` uses.
+ * revalidated on every request, its owner's account and membership included;
+ * its permissions and quota are enforced per tool call in ./authorization.js,
+ * against the same counters `/api/v1` uses.
  *
  * This module exports a handler function to be mounted on the main
  * Deckyard HTTP server — no separate process needed.
@@ -16,7 +17,7 @@
 
 import { jsonError } from '../utils/http.js';
 import { randomUUID } from 'node:crypto';
-import { validateApiKey } from '../storage/api-keys.js';
+import { KEY_REFUSAL_MESSAGES, validateApiKey } from '../storage/api-keys.js';
 import { openSseStream, sseWrite } from '../utils/sse.js';
 import { clientDisconnectSignal } from '../utils/client-disconnect.js';
 
@@ -227,7 +228,8 @@ async function handlePost(server, req, res, basePath) {
           message:
             auth.reason === 'unavailable'
               ? 'Authentication service unavailable'
-              : 'Unauthorized — provide a valid API key via Bearer token',
+              : KEY_REFUSAL_MESSAGES[auth.reason] ||
+                'Unauthorized — provide a valid API key via Bearer token',
         },
       }),
     );

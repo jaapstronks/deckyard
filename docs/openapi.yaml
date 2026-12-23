@@ -63,10 +63,10 @@ info:
     - `200` - Success
     - `201` - Created
     - `400` - Bad Request
-    - `401` - Unauthorized (no valid API key: missing, malformed or revoked)
+    - `401` - Unauthorized (no valid API key: missing, malformed or revoked, or
+      its owner no longer has an account or a membership of the organization)
     - `403` - Forbidden (the key is valid but lacks the permission, or has no
-      access to this presentation; creating or duplicating one also needs a
-      key owner with an account who is still a member of the organization)
+      access to this presentation)
     - `404` - Not Found (also every AI endpoint on an instance with AI switched
       off: `AI_ENABLED=false`, demo or sandbox — it is not mounted there, and
       the spec this instance serves leaves those paths out)
@@ -3118,7 +3118,8 @@ components:
     Unauthorized:
       description: >-
         Unauthorized - no valid credential. The API key is missing, malformed
-        or revoked. Authenticating with a valid key is what changes the answer;
+        or revoked, or its owner no longer has an account here or a membership
+        of the key's organization. Authenticating with a valid key is what changes the answer;
         a valid key that simply lacks the permission gets 403, never 401.
       content:
         application/json:

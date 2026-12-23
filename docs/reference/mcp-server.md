@@ -686,12 +686,18 @@ This is a first layer of defence, not a boundary: an agent can still be talked o
   `canRead`/`canWritePresentation` checks as the app. The key owner can read
   decks they own, organization decks, and decks shared with them; mutating tools
   additionally require edit rights, and `delete_presentation` is owner-only
+- A key works only while its owner has an account and, with several
+  organizations, a membership of the key's organization. Every request is
+  checked, open sessions included; a refusal is HTTP 401 and names the reason
+  (DY-912)
 - A new deck needs an owner who can open it: `create_presentation`,
   `create_presentation_from_slides` and `duplicate_presentation` answer
   `forbidden` when the acting user has no account on the instance or, with
   several organizations, is not a member of the key's organization. It is
   checked on every call, before anything is stored and before an AI create
-  calls a model, and it creates no account or membership (DY-898)
+  calls a model, and it creates no account or membership (DY-898). For a key owner the check above
+  already decided this; it still judges a stdio session's configured owner and
+  an acting user a fork derives per request
 - CORS is open (`*`) — restrict via reverse proxy if needed
 
 ## Requirements

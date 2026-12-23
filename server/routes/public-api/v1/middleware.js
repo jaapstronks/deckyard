@@ -5,10 +5,10 @@
 
 import {
   validateApiKey,
+  KEY_REFUSAL_MESSAGES,
   TIER_LIMITS,
   hasPermission,
 } from '../../../storage/api-keys.js';
-import { resolveIdentityByEmail } from '../../../storage/identity-resolver.js';
 import {
   incrementUsage,
   getRateLimitHeaders,
@@ -79,30 +79,22 @@ export async function authenticateApiKey(ctx) {
         code: 'service_unavailable',
       });
     } else {
-      sendV1Error(res, 401, 'Invalid or revoked API key', {
-        code: 'unauthorized',
-      });
+      sendV1Error(
+        res,
+        401,
+        KEY_REFUSAL_MESSAGES[result.reason] || 'Invalid or revoked API key',
+        { code: 'unauthorized' },
+      );
     }
     return { ok: false, reason: result.reason };
   }
 
-  // Attach API key data to context. An `api_keys` row identifies its owner by
-  // email, so this is where that email becomes the stable `users.id` the
-  // authorization layer keys on — resolved once per request rather than per
-  // deck. A key whose owner has no user row (external/legacy) resolves to null,
-  // and an actor with no id matches no ownership stamp; see
-  // shared/identity-match.js.
+  // Attach API key data to context. An `api_keys` row names its owner by email;
+  // validating the key resolved that to the stable `users.id` the authorization
+  // layer keys on, once per request rather than per deck.
   ctx.apiKey = result;
-  const ownerResolution = await resolveIdentityByEmail(
-    {
-      repoRoot: ctx.repoRoot,
-      organizationId: result.organizationId,
-      actorEmail: result.ownerEmail,
-    },
-    result.ownerEmail,
-  );
   ctx.authedUser = {
-    id: ownerResolution?.userId || null,
+    id: result.ownerUserId,
     email: result.ownerEmail,
     role: 'user',
     // The organization this key acts in. Carried on the acting user (not read

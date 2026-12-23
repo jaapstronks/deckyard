@@ -38,8 +38,9 @@ server/routes/public-api/
 2. `authenticateApiKey()` extracts and validates the token
 3. Token is SHA-256 hashed and looked up in `api_keys` table
 4. Only active keys (where `revoked_at IS NULL`) are accepted
-5. `last_used_at` is updated on successful authentication
-6. API key data is attached to request context as `ctx.apiKey`
+5. The key's owner must have an account and, with several organizations, a current membership of the key's organization (`mayActInOrganization()`); otherwise the answer is 401
+6. `last_used_at` is updated on successful authentication
+7. API key data is attached to request context as `ctx.apiKey`
 
 ### API Key Format
 
@@ -243,6 +244,7 @@ await apiError(ctx, 400, 'Validation failed', { details: errors });
 
 - API keys are never stored in plaintext (only SHA-256 hash)
 - Keys can be revoked instantly via soft delete (`revoked_at` timestamp)
+- A key may do what its owner may do at that moment: removing a member stops their keys on the next request (a restored membership restores them), and deleting an account revokes its keys
 - Rate limiting prevents abuse
 - Per-key permissions limit access
 - Presentations are listed through the key owner's collection (`listPresentationPage`: decks they own or made, matched on `users.id`, plus organization-visible decks), one page at a time with `limit` and `cursor`; the predicate is part of the query, so a page never holds a deck the owner cannot open

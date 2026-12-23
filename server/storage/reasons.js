@@ -148,6 +148,9 @@ export const REASONS = Object.freeze(
     invalid_token: { status: 401, kind: 'caller' },
     invalid_or_expired: { status: 401, kind: 'caller' },
     invalid_or_revoked: { status: 401, kind: 'caller' },
+    // An API key that is not revoked, but whose owner lost the account or the
+    // membership it stands for: like a session in that state, no identity.
+    owner_not_allowed: { status: 401, kind: 'caller' },
 
     // ─── 400 Bad Request: the input is malformed or incomplete ──────────────
     // **The** code for "your input is bad", and the only one. Every
@@ -160,11 +163,11 @@ export const REASONS = Object.freeze(
     // `invalid_fields`, `invalid_params`). D52 finished the job: the argument
     // that the rest "name a domain concept a UI acts on" did not survive
     // measurement — not one route or client branched on any of them, so the
-    // suffix was a second vocabulary nobody read. The four **401** codes below
+    // suffix was a second vocabulary nobody read. The **401** codes above
     // (`invalid_password`, `invalid_token`, `invalid_or_expired`,
-    // `invalid_or_revoked`) are deliberately not part of this: they say the
-    // credential does not hold, not that the input is malformed, and they carry
-    // a different status.
+    // `invalid_or_revoked`, `owner_not_allowed`) are deliberately not part of
+    // this: they say the credential does not hold, not that the input is
+    // malformed, and they carry a different status.
     invalid: { status: 400, kind: 'caller' },
     api_key_id_required: { status: 400, kind: 'caller' },
     name_required: { status: 400, kind: 'caller' },
