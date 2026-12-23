@@ -160,6 +160,8 @@ node scripts/create-api-key.js --email you@example.com --name "Agent" --permissi
 # then POST https://your-deckyard.com/mcp  with  Authorization: Bearer dk_live_...
 ```
 
+Give the script the address of an existing user. A key whose owner has no account cannot create or copy a deck: `create_presentation`, `create_presentation_from_slides` and `duplicate_presentation` answer `forbidden`. With **auth off** no user exists yet, so add one with that address first under Settings → Users; the key then creates decks and reads them back.
+
 Confirm the connection by listing the Deckyard tools (you should see
 `create_presentation`, `iterate_presentation`, and ~25 more). Full tool
 reference: [`docs/reference/mcp-server.md`](../reference/mcp-server.md).

@@ -345,9 +345,9 @@ missing is listed under _What is not done yet_ below.
   non-default one; all three assertions fail when the context drops the
   organization again).
 
-  A key names an organization, not a right to write into it: its owner may have
-  left. Making or copying a deck therefore checks the acting user's membership
-  of that organization on every call (`assertActorMayCreateDeck()` in
+  A key names an organization; whether its owner still belongs to it is a
+  separate fact, because the owner may have left. Making or copying a deck
+  therefore checks the acting user's membership of that organization on every call (`assertActorMayCreateDeck()` in
   `server/services/presentations.js`, DY-898), pinned by
   `tests/mcp/mcp-create-owner-membership.test.js`.
 
