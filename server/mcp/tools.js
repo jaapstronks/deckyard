@@ -11,8 +11,6 @@ import {
   ALL_PERMISSIONS,
   SHARE_LINK_PERMISSIONS,
 } from '../../shared/constants/permissions.js';
-import { normalizeEmail } from '../../shared/email.js';
-import { shareLinkPath } from '../utils/request-url.js';
 import { isUuid } from '../utils/uuid.js';
 import { loadPresentationChecked, mcpActor } from './presentation-access.js';
 import { projectReaderPresentation } from '../utils/reader-presentation.js';
@@ -61,18 +59,21 @@ import {
   AppError,
   UnauthorizedError,
   ValidationError,
-  throwStorageFailure,
 } from '../utils/errors.js';
 import {
-  inviteCollaborators,
+  grantCollaborator,
   listCollaboratorsForActor,
   removeCollaboratorForActor,
   updateCollaboratorForActor,
 } from '../services/collaborators.js';
 import {
+  MAX_SHARE_LINK_LABEL_LENGTH,
+  MAX_SHARE_LINK_USES,
+  REGISTRATION_MODES,
   createShareLinkForActor,
   listShareLinksForActor,
   revokeShareLinkForActor,
+  shareLinkView,
 } from '../services/share-links.js';
 import {
   generateDeck,
@@ -202,40 +203,8 @@ function collaboratorView(c) {
   };
 }
 
-const SHARE_LINK_EXPIRY =
-  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
-const MAX_SHARE_LINK_USES = 2 ** 31 - 1;
-
-/** Management metadata and the URL, without echoing any password. */
-function shareLinkView(link) {
-  return {
-    id: link.id,
-    url: `${getAppBaseUrl()}${shareLinkPath(link.token)}`,
-    label: link.label,
-    permission: link.permission,
-    hasPassword: link.hasPassword,
-    expiresAt: link.expiresAt,
-    maxUses: link.maxUses,
-    useCount: link.useCount,
-    registrationMode: link.registrationMode,
-    revokedAt: link.revokedAt,
-  };
-}
-
 function requireSharingId(value, field) {
   if (!isUuid(value)) throw new ValidationError(`${field} must be a UUID.`);
-}
-
-function requireCollaboratorEmail(value) {
-  if (typeof value !== 'string' || !normalizeEmail(value)?.includes('@')) {
-    throw new ValidationError('userEmail must be an email address.');
-  }
-}
-
-function validateOptionalSharingText(value, field) {
-  if (value !== undefined && typeof value !== 'string') {
-    throw new ValidationError(`${field} must be a string.`);
-  }
 }
 
 /** Render the service's conversion refusal in MCP's tool vocabulary. */
@@ -2314,63 +2283,25 @@ export function registerTools(
       context,
     ) => {
       requireActingUser(context, 'the share');
-      if (typeof userEmail !== 'string') {
-        throw new ValidationError('userEmail must be an email address.');
-      }
-      if (typeof sendInvitation !== 'boolean') {
-        throw new ValidationError('sendInvitation must be a boolean.');
-      }
-      const scope = storageScopeOf(context);
-      const identity = { actor: actorOf(context) };
-      const editUrl =
-        presentationUrl(presentationId, 'edit') || `/app/${presentationId}`;
-      const {
-        results: [result],
-      } = await inviteCollaborators(scope, identity, presentationId, {
-        userEmails: [userEmail],
-        permission,
-        sendInvitation,
-        inviteUrlFor: (email) =>
-          `${editUrl}?email=${encodeURIComponent(email)}`,
-        repoRoot,
-      });
-
-      if (result.ok) {
-        return {
-          ok: true,
-          status: result.reactivated ? 'reactivated' : 'added',
-          collaborator: collaboratorView(result.collaborator),
-          invitationEmail: sendInvitation ? 'queued' : 'not_requested',
-        };
-      }
-      if (result.reason === 'already_exists') {
-        const { collaborators } = await listCollaboratorsForActor(
-          scope,
-          identity,
-          presentationId,
-        );
-        const current = collaborators.find((c) => c.userEmail === result.email);
-        if (current?.permission === permission) {
-          return {
-            ok: true,
-            status: 'unchanged',
-            collaborator: collaboratorView(current),
-            invitationEmail: 'not_sent',
-          };
-        }
-        throw new AppError(
-          `${result.email} already has ${current?.permission || 'other'} access; add_collaborator does not change an existing permission.`,
-          409,
-          null,
-          'already_exists',
-        );
-      }
-      throwStorageFailure(
-        result,
-        result.reason === 'user_not_found'
-          ? `No member of this organization has the address ${result.email}.`
-          : undefined,
+      const { status, collaborator, invitationEmail } = await grantCollaborator(
+        storageScopeOf(context),
+        { actor: actorOf(context) },
+        presentationId,
+        {
+          userEmail,
+          permission,
+          sendInvitation,
+          editUrl:
+            presentationUrl(presentationId, 'edit') || `/app/${presentationId}`,
+          repoRoot,
+        },
       );
+      return {
+        ok: true,
+        status,
+        collaborator: collaboratorView(collaborator),
+        invitationEmail,
+      };
     },
     { permission: 'collaborators:write' },
   );
@@ -2390,7 +2321,6 @@ export function registerTools(
     async ({ presentationId, userEmail, permission }, context) => {
       requireActingUser(context, 'the permission change');
       requireSharingId(presentationId, 'presentationId');
-      requireCollaboratorEmail(userEmail);
       const collaborator = await updateCollaboratorForActor(
         storageScopeOf(context),
         { actor: actorOf(context) },
@@ -2421,8 +2351,6 @@ export function registerTools(
     async ({ presentationId, userEmail, message }, context) => {
       requireActingUser(context, 'the removal');
       requireSharingId(presentationId, 'presentationId');
-      requireCollaboratorEmail(userEmail);
-      validateOptionalSharingText(message, 'message');
       const collaborator = await removeCollaboratorForActor(
         storageScopeOf(context),
         { actor: actorOf(context) },
@@ -2469,13 +2397,13 @@ export function registerTools(
       properties: {
         presentationId: { type: 'string', description: 'Presentation ID' },
         permission: { type: 'string', enum: [...SHARE_LINK_PERMISSIONS] },
-        label: { type: 'string' },
+        label: { type: 'string', maxLength: MAX_SHARE_LINK_LABEL_LENGTH },
         password: { type: 'string', minLength: 1 },
         expiresAt: { type: 'string', format: 'date-time' },
         maxUses: { type: 'integer', minimum: 1, maximum: MAX_SHARE_LINK_USES },
         registrationMode: {
           type: 'string',
-          enum: ['open', 'invite_only'],
+          enum: [...REGISTRATION_MODES],
           default: 'open',
         },
       },
@@ -2495,44 +2423,6 @@ export function registerTools(
     ) => {
       requireActingUser(context, 'the share link');
       requireSharingId(presentationId, 'presentationId');
-      validateOptionalSharingText(label, 'label');
-      validateOptionalSharingText(password, 'password');
-      if (password === '') {
-        throw new ValidationError(
-          'Omit password or provide a non-empty password.',
-        );
-      }
-      if (
-        expiresAt !== undefined &&
-        (typeof expiresAt !== 'string' ||
-          !SHARE_LINK_EXPIRY.test(expiresAt) ||
-          !Number.isFinite(Date.parse(expiresAt)))
-      ) {
-        throw new ValidationError(
-          'expiresAt must be an ISO timestamp with a time zone.',
-        );
-      }
-      if (
-        maxUses !== undefined &&
-        (!Number.isInteger(maxUses) ||
-          maxUses < 1 ||
-          maxUses > MAX_SHARE_LINK_USES)
-      ) {
-        throw new ValidationError('maxUses must be a positive 32-bit integer.');
-      }
-      if (
-        registrationMode !== undefined &&
-        !['open', 'invite_only'].includes(registrationMode)
-      ) {
-        throw new ValidationError(
-          'registrationMode must be open or invite_only.',
-        );
-      }
-      if (registrationMode === 'invite_only' && permission !== 'comment') {
-        throw new ValidationError(
-          'invite_only is available for comment links.',
-        );
-      }
       const link = await createShareLinkForActor(
         storageScopeOf(context),
         { actor: actorOf(context) },
@@ -2560,7 +2450,6 @@ export function registerTools(
       requireActingUser(context, 'the link revocation');
       requireSharingId(presentationId, 'presentationId');
       requireSharingId(linkId, 'linkId');
-      validateOptionalSharingText(message, 'message');
       await revokeShareLinkForActor(
         storageScopeOf(context),
         { actor: actorOf(context) },

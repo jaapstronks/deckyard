@@ -28,6 +28,8 @@ import { handleSlideLibrary } from '../server/routes/api/slide-library.js';
 import { handleThemes } from '../server/routes/api/themes.js';
 import { handleExports as handleV1Exports } from '../server/routes/public-api/v1/exports.js';
 import { handleComments as handleV1Comments } from '../server/routes/public-api/v1/comments.js';
+import { handleCollaborators as handleV1Collaborators } from '../server/routes/public-api/v1/collaborators.js';
+import { handleShareLinks as handleV1ShareLinks } from '../server/routes/public-api/v1/share-links.js';
 import { handleSlides as handleV1Slides } from '../server/routes/public-api/v1/slides.js';
 import { handleSlideLibrary as handleV1SlideLibrary } from '../server/routes/public-api/v1/slide-library.js';
 
@@ -171,6 +173,13 @@ test('v1 gates every uuid capture, and only those', async () => {
   const cases = [
     [handleV1Comments, 'GET', '/api/v1/presentations/foo/comments'],
     [handleV1Comments, 'POST', '/api/v1/comments/nope/status'],
+    [handleV1Collaborators, 'GET', '/api/v1/presentations/foo/collaborators'],
+    [handleV1ShareLinks, 'GET', '/api/v1/presentations/foo/share-links'],
+    [
+      handleV1ShareLinks,
+      'DELETE',
+      `/api/v1/presentations/${A_UUID}/share-links/nope`,
+    ],
     [handleV1SlideLibrary, 'GET', '/api/v1/slide-library/nope'],
     [handleV1Exports, 'GET', '/api/v1/themes/nope/template.pptx'],
     // The deck id is gated; the slide id (author-chosen text) is not.

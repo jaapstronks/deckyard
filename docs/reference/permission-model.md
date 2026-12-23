@@ -86,6 +86,9 @@ Enforcement seam and the routes that hand grants out:
 - `server/routes/api/collaborators.js` — invite, list, revoke and re-level
   collaborators.
 - `server/routes/api/share-links/management.js` — the link-based grants.
+- `server/routes/public-api/v1/collaborators.js` and
+  `server/routes/public-api/v1/share-links.js` — the same grants for an API
+  key, with the key's owner as the actor.
 - `server/routes/api/share-links/public.js` and
   `server/routes/api/share-links/guest-comments.js` — the anonymous
   share-token surface, including the guest's own comment routes (see

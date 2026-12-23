@@ -7,8 +7,8 @@
  * invite mail itself. The native MCP needs the same handling for an agent that
  * shares a deck privately with a colleague, and an adapter may not import a
  * route (`tests/service-layer-imports.test.js`), so the handling lives here and
- * both adapters call it with their own actor: the session user for the
- * editor, the MCP session owner for an agent.
+ * every adapter calls it with its own actor: the session user for the editor,
+ * the MCP session owner for an agent, the key owner for the public v1 API.
  *
  * Granting access is not publishing: nothing here touches visibility or share
  * links. Managing collaborators is `access: 'manage'` in
@@ -39,11 +39,19 @@ import {
 import { assertSharingEnabled } from '../sandbox/sharing.js';
 import { isValidPermission } from '../../shared/constants/permissions.js';
 import { normalizeEmail } from '../../shared/email.js';
-import { throwStorageFailure, ValidationError } from '../utils/errors.js';
+import {
+  AppError,
+  throwStorageFailure,
+  ValidationError,
+} from '../utils/errors.js';
 import { isCollabEnabled } from '../config/features.js';
 import { createLogger } from '../utils/logger.js';
 import { fireAndForget } from '../utils/fire-and-forget.js';
 import { loadPresentationForActor } from './presentations.js';
+import {
+  assertCollaboratorEmail,
+  assertOptionalText,
+} from './sharing-input.js';
 
 const log = createLogger('collaborators');
 
@@ -304,6 +312,86 @@ export async function inviteCollaborators(
 }
 
 /**
+ * Grant one colleague access, as a machine client does it (MCP and the public
+ * v1 API): safe to repeat, and explicit about what happened.
+ *
+ * {@link inviteCollaborators} decides and writes. This adds the answer for
+ * someone who already has access: the same permission is `unchanged`, a
+ * different one is a 409 `already_exists` and stays as it was.
+ *
+ * @param {StorageScope} scope - The caller's storage scope.
+ * @param {{ actor: Actor }} identity - The acting user, recorded as inviter.
+ * @param {string} presentationId
+ * @param {Object} input
+ * @param {string} input.userEmail - The colleague's address, any casing.
+ * @param {string} input.permission - 'view' | 'comment' | 'edit' | 'admin'.
+ * @param {boolean} [input.sendInvitation] - Also send the invite mail.
+ * @param {string} input.editUrl - The deck's address in the editor, which the
+ *   notification and mail point the invitee at.
+ * @param {string} [input.repoRoot] - For the mail template.
+ * @returns {Promise<{ status: 'added'|'reactivated'|'unchanged',
+ *   collaborator: Object,
+ *   invitationEmail: 'queued'|'not_requested'|'not_sent' }>}
+ * @throws {AppError} 409 `already_exists`, 404 `user_not_found`, and every
+ *   refusal of {@link inviteCollaborators}.
+ */
+export async function grantCollaborator(
+  scope,
+  identity,
+  presentationId,
+  { userEmail, permission, sendInvitation = false, editUrl, repoRoot },
+) {
+  assertCollaboratorEmail(userEmail);
+  if (typeof sendInvitation !== 'boolean') {
+    throw new ValidationError('sendInvitation must be a boolean.');
+  }
+  const {
+    results: [result],
+  } = await inviteCollaborators(scope, identity, presentationId, {
+    userEmails: [userEmail],
+    permission,
+    sendInvitation,
+    inviteUrlFor: (email) => `${editUrl}?email=${encodeURIComponent(email)}`,
+    repoRoot,
+  });
+
+  if (result.ok) {
+    return {
+      status: result.reactivated ? 'reactivated' : 'added',
+      collaborator: result.collaborator,
+      invitationEmail: sendInvitation ? 'queued' : 'not_requested',
+    };
+  }
+  if (result.reason === 'already_exists') {
+    const { collaborators } = await listCollaboratorsForActor(
+      scope,
+      identity,
+      presentationId,
+    );
+    const current = collaborators.find((c) => c.userEmail === result.email);
+    if (current?.permission === permission) {
+      return {
+        status: 'unchanged',
+        collaborator: current,
+        invitationEmail: 'not_sent',
+      };
+    }
+    throw new AppError(
+      `${result.email} already has ${current?.permission || 'other'} access; adding a collaborator does not change an existing permission.`,
+      409,
+      null,
+      'already_exists',
+    );
+  }
+  throwStorageFailure(
+    result,
+    result.reason === 'user_not_found'
+      ? `No member of this organization has the address ${result.email}.`
+      : undefined,
+  );
+}
+
+/**
  * Close sockets that lost write access, then record the change. The storage
  * mutation has already invalidated the permission cache. If closing fails,
  * connected clients are rechecked when their authorization lease expires.
@@ -357,6 +445,7 @@ export async function updateCollaboratorForActor(
   const pres = await loadPresentationForActor(scope, identity, presentationId, {
     access: 'manage',
   });
+  assertCollaboratorEmail(userEmail);
   if (!isValidPermission(permission)) {
     throw new ValidationError(
       'Invalid permission. Must be view, comment, edit, or admin.',
@@ -391,6 +480,8 @@ export async function removeCollaboratorForActor(
   const pres = await loadPresentationForActor(scope, identity, presentationId, {
     access: 'manage',
   });
+  assertCollaboratorEmail(userEmail);
+  assertOptionalText(message, 'message');
   const result = await removeCollaborator(
     deckScope(scope, pres),
     pres.id,
