@@ -4,8 +4,8 @@
  * With DECKYARD_MCP_OWNER_EMAIL set to an address no `users` row carries, a
  * create succeeded and stamped the deck with no owner id; ownership is
  * decided on that id, so every later read was `forbidden` without a hint.
- * The first test pins that mechanism, the rest the refusal that now stops
- * the stdio entrypoint before it serves.
+ * The create itself refuses such an owner as well (the first test); the
+ * rest pins the refusal that stops the stdio entrypoint before it serves.
  *
  * Run with: node --test tests/mcp-stdio-owner-without-user.test.js
  */
@@ -101,9 +101,13 @@ async function createThenRead() {
     .handler({ presentationId: created.id }, {});
 }
 
-test('the mechanism: without a user row the created deck is unreadable', async () => {
-  await installDb({ withOwner: false });
-  await assert.rejects(createThenRead, (err) => err.statusCode === 403);
+test('without a user row the create itself is refused, and no deck is left', async () => {
+  const db = await installDb({ withOwner: false });
+  await assert.rejects(
+    createThenRead,
+    (err) => err.statusCode === 403 && /No presentation was created/.test(err),
+  );
+  assert.equal(db.__tables.presentations.length, 0);
 });
 
 test('with a user row the same session reads its own deck', async () => {

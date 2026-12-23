@@ -88,7 +88,7 @@ test.before(async () => {
         { id: SENDER, name: 'Sender', slug: 'sender' },
         { id: RECEIVER, name: 'Receiver', slug: 'receiver' },
       ],
-      users: userRows(OWNER),
+      users: userRows(OWNER, member.email),
       themes: [await brandSeedRow()],
     }),
   );

@@ -86,6 +86,15 @@ pgDescribe('sandbox insights seed (real PostgreSQL)', () => {
     await truncate(db, 'organizations');
     await seedDefaultOrganization(db);
     await initializeThemeSeeds();
+    // A guest with a cookie is a real account (`ensureSandboxUserAsync`).
+    await db
+      .insertInto('users')
+      .values({
+        organization_id: getDefaultOrganizationId(),
+        email: GUEST,
+        name: 'Guest',
+      })
+      .execute();
   });
 
   it('a guest who opens an example sees a filled dashboard', async () => {

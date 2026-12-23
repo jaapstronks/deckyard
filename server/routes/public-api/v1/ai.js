@@ -4,6 +4,7 @@
  */
 
 import {
+  assertActorMayCreateDeck,
   assertCreatableDeckInput,
   createPresentation,
   publicDeckTimestamps,
@@ -80,8 +81,10 @@ async function handleWizard(ctx) {
 
   const { ok: bodyOk, body } = await readApiV1Body(ctx, ctx.req);
   if (!bodyOk) return true;
-  // Refused before the generation, so a refused body costs no LLM call.
+  // Refused before the generation, so a refused body, or a key whose owner
+  // cannot own the deck, costs no LLM call.
   assertCreatableDeckInput(body);
+  await assertActorMayCreateDeck(storageScope, ctx.authedUser);
 
   const { raw, vendor, lang, theme, settings } = getAiParams(body);
 

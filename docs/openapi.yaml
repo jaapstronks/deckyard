@@ -65,7 +65,8 @@ info:
     - `400` - Bad Request
     - `401` - Unauthorized (no valid API key: missing, malformed or revoked)
     - `403` - Forbidden (the key is valid but lacks the permission, or has no
-      access to this presentation)
+      access to this presentation; creating or duplicating one also needs a
+      key owner with an account who is still a member of the organization)
     - `404` - Not Found (also every AI endpoint on an instance with AI switched
       off: `AI_ENABLED=false`, demo or sandbox — it is not mounted there, and
       the spec this instance serves leaves those paths out)

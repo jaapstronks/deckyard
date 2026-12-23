@@ -43,6 +43,9 @@
  * @property {true} [unrestricted] - The single trusted local operator: the
  *   auth-off user (`server/auth/auth.js`, internal contract) or an MCP stdio
  *   session without a configured owner (`server/mcp/presentation-access.js`).
+ * @property {true} [organizationPinned] - The development bypass alone
+ *   (`server/auth/auth.js`): it is pinned to the default organization by
+ *   configuration and holds no membership row there to check.
  */
 
 /**

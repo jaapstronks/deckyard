@@ -375,6 +375,9 @@ export async function getUserFromRequestAsync(req, ctx) {
       // organization-dependent flow therefore needs a real login to verify.
       organizationId: getDefaultOrganizationId(),
       organizationRole: null,
+      // A create asks for a membership (`assertActorMayCreateDeck`); this
+      // session has none to show, by design.
+      organizationPinned: true,
     };
   }
 

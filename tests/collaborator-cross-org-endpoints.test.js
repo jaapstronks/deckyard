@@ -187,6 +187,15 @@ async function seed({
       created_at: '2026-01-01T00:00:00.000Z',
       updated_at: '2026-01-01T00:00:00.000Z',
     })),
+    // Both are signed into HOME_ORG, which a session only is as a member: a
+    // copy is refused to anyone else.
+    user_organizations: [COLLABORATOR, COLLEAGUE].map((actor) => ({
+      id: `membership-${actor.email.split('@')[0]}`,
+      user_id: `user-${actor.email.split('@')[0]}`,
+      organization_id: HOME_ORG,
+      role: 'member',
+      is_designer: false,
+    })),
     presentations: [deckRow(deckOrg)],
     presentation_collaborators: [
       {
