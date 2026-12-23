@@ -1,6 +1,6 @@
 /**
  * The image keeps packages, fonts and app code in separate layers, so a code
- * change stores only the last one (DY-907). Two things in that split would
+ * change stores only the last one. Two things in that split would
  * break without an error at build time, and are pinned here:
  *
  * - the `fonts` stage copies the downloader's inputs by name;
