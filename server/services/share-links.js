@@ -34,7 +34,7 @@ export const REGISTRATION_MODES = ['open', 'invite_only'];
 
 /**
  * Refuse link settings that do not mean anything, before they are stored. An
- * absent setting is `undefined` or `null`, as the editor sends it.
+ * absent setting is left out; `null` is refused like any other wrong type.
  *
  * @param {Object} options - The settings as the caller sent them.
  * @throws {ValidationError}
@@ -64,7 +64,7 @@ function assertShareLinkOptions({
     throw new ValidationError('Omit password or provide a non-empty password.');
   }
   if (
-    expiresAt != null &&
+    expiresAt !== undefined &&
     (typeof expiresAt !== 'string' ||
       !EXPIRY_TIMESTAMP.test(expiresAt) ||
       !Number.isFinite(Date.parse(expiresAt)))
@@ -73,18 +73,18 @@ function assertShareLinkOptions({
       'expiresAt must be an ISO timestamp with a time zone.',
     );
   }
-  if (expiresAt != null && Date.parse(expiresAt) <= Date.now()) {
+  if (expiresAt !== undefined && Date.parse(expiresAt) <= Date.now()) {
     // A link that is already over opens for nobody.
     throw new ValidationError('expiresAt must be in the future.');
   }
   if (
-    maxUses != null &&
+    maxUses !== undefined &&
     (!Number.isInteger(maxUses) || maxUses < 1 || maxUses > MAX_SHARE_LINK_USES)
   ) {
     throw new ValidationError('maxUses must be a positive 32-bit integer.');
   }
   if (
-    registrationMode != null &&
+    registrationMode !== undefined &&
     !REGISTRATION_MODES.includes(registrationMode)
   ) {
     throw new ValidationError('registrationMode must be open or invite_only.');

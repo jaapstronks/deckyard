@@ -8,14 +8,15 @@ import { ValidationError } from '../utils/errors.js';
 import { normalizeEmail } from '../../shared/email.js';
 
 /**
- * Free text a caller may leave out: absent (`undefined` or `null`) or a string.
+ * Free text a caller may leave out. Absent is left out: `null` is a value, and
+ * not a string.
  *
  * @param {unknown} value
  * @param {string} field - The name the caller knows the value by.
  * @throws {ValidationError}
  */
 export function assertOptionalText(value, field) {
-  if (value != null && typeof value !== 'string') {
+  if (value !== undefined && typeof value !== 'string') {
     throw new ValidationError(`${field} must be a string.`);
   }
 }

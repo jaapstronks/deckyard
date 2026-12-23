@@ -254,9 +254,10 @@ export function createShareLinksSection({
           method: 'POST',
           body: {
             permission,
-            label: labelInput.value.trim() || null,
-            password: passwordInput.value || null,
-            expiresAt,
+            // A setting that is not chosen is left out, never sent as null.
+            label: labelInput.value.trim() || undefined,
+            password: passwordInput.value || undefined,
+            expiresAt: expiresAt || undefined,
             registrationMode,
           },
         },
