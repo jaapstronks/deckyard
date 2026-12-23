@@ -1,5 +1,5 @@
 /**
- * Contract tests for sharing on the public API v1 (DY-901):
+ * Contract tests for sharing on the public API v1:
  * `/api/v1/presentations/:id/collaborators` and `…/share-links`.
  *
  * Every request enters through the real router with a real key row, so the key,
