@@ -69,7 +69,8 @@ test('the vendored bundle is served and non-empty', async () => {
 
 test('postinstall vendors DOMPurify so a fresh clone boots offline', async () => {
   const pkg = await readJson('package.json');
-  assert.match(pkg.scripts.postinstall, /vendor-dompurify\.js/);
+  assert.match(pkg.scripts.postinstall, /npm run vendor:all/);
+  assert.match(pkg.scripts['vendor:all'], /vendor-dompurify\.js/);
   assert.equal(
     pkg.scripts['vendor:dompurify'],
     'node scripts/vendor-dompurify.js',

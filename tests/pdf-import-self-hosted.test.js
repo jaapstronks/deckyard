@@ -99,7 +99,8 @@ test('both files are vendored and look like the real builds', async () => {
 
 test('postinstall vendors pdf.js so a fresh clone imports offline', async () => {
   const pkg = await readJson('package.json');
-  assert.match(pkg.scripts.postinstall, /vendor-pdfjs\.js/);
+  assert.match(pkg.scripts.postinstall, /npm run vendor:all/);
+  assert.match(pkg.scripts['vendor:all'], /vendor-pdfjs\.js/);
   assert.equal(pkg.scripts['vendor:pdfjs'], 'node scripts/vendor-pdfjs.js');
 });
 

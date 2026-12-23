@@ -56,8 +56,9 @@ equivalent of inlining, and the shape to copy for the next such page.
 2. Copy the dist files into `client/vendor/<name>/` and write a `manifest.json`
    recording the resolved version plus a sha256 per file. Never hand-edit a
    vendored file — `tests/vendor-manifests.test.js` verifies the hashes.
-3. Add the script to `postinstall` in `package.json`, so a fresh clone boots
-   offline and CI's `vendor-freshness` job can catch a stale copy. **A
+3. Add the script to `vendor:all` in `package.json`, which `postinstall` and the
+   Docker image both run, so a fresh clone boots offline and CI's
+   `vendor-freshness` job can catch a stale copy. **A
    dependency bump of a vendored package needs a re-vendor commit in the same
    PR** — the browser loads the committed copy, not the one in `node_modules`.
 

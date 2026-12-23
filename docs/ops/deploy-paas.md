@@ -6,7 +6,7 @@ A PaaS builds the repo's `Dockerfile`, runs the container behind its own TLS pro
 
 | Fact        | Value                                                                                                                                                                                  |
 | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Build       | The `Dockerfile` in the repo root (three stages, one of which freezes the image's renderer into `/app/renderer-store`; no build arguments). Choose "Dockerfile", not a buildpack.      |
+| Build       | The `Dockerfile` in the repo root (multi-stage; one stage freezes the image's renderer into `/app/renderer-store`; no build arguments). Choose "Dockerfile", not a buildpack.          |
 | Port        | `4177` (`PORT`, set in the image). The server listens on `0.0.0.0` (`HOST`, set in the image).                                                                                         |
 | Health      | `GET /health` answers `200` with no auth and no database. The image carries its own `HEALTHCHECK` on it, so the platform needs no health-check configuration.                          |
 | Migrations  | The entrypoint (`scripts/docker-entrypoint.sh`) applies pending migrations before the server starts, retrying while the database comes up. No release command, no manual `db:migrate`. |
@@ -26,6 +26,21 @@ The image has two directories the server writes, both owned by `node`, and uses 
 | `/app/server/data`    | `private-media/`: uploaded font variants, which the database refers to by key and the app serves itself. `deck-thumbs/`: a thumbnail cache, rebuilt on demand. | Yes, unless S3: without it, uploaded fonts vanish at every redeploy. |
 
 With S3 both uploads and font variants live in the bucket (`uploads/*` and `private/*`), so only the thumbnail cache stays on disk and it needs no volume.
+
+## What a deploy costs in disk
+
+The image keeps what changes rarely apart from what changes often, so a redeploy of a code change stores one small layer. Measured on arm64 at v1.108.0, in uncompressed bytes:
+
+| Layer                      | Size   | New when                                                                            |
+| -------------------------- | ------ | ----------------------------------------------------------------------------------- |
+| Chromium and system fonts  | 872 MB | The base image or the `apk` line changes, or the build cache was cleared.           |
+| `node_modules`             | 130 MB | A dependency or the lockfile changes; a new release number alone does not count.    |
+| Curated Google Fonts       | 8 MB   | The font lock or the downloader changes, or a fork's `custom/fonts.js` or its lock. |
+| App code and render bundle | 31 MB  | Every code change.                                                                  |
+
+Layers stack in that order, so a change in one also stores the ones below it in the table again. The reuse lives in the build cache: a platform that clears the cache on every deploy pays for all of it each time. Prune by age or size instead.
+
+Chromium stays the full package. Alpine's `chromium-headless-shell` pulls in the same GTK, Mesa and LLVM libraries, so it saves 95 of 840 MiB, once per host rather than per deploy, and it is a different browser build than the one the exports are checked against.
 
 ## Coolify
 
