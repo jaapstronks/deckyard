@@ -2712,6 +2712,7 @@ paths:
               properties:
                 message:
                   type: string
+                  minLength: 1
                   description: Optional explanation stored with the revocation
       responses:
         '200':
@@ -2831,6 +2832,7 @@ paths:
                   enum: [view, comment, edit]
                 label:
                   type: string
+                  minLength: 1
                   maxLength: 255
                 password:
                   type: string
@@ -2915,6 +2917,7 @@ paths:
               properties:
                 message:
                   type: string
+                  minLength: 1
                   description: Optional explanation stored with the revocation
       responses:
         '200':

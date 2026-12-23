@@ -148,9 +148,9 @@ export function openRevokeMessageModal({ root, context, targetName }) {
     class: 'btn btn-danger',
     text: confirmLabels[context] || confirmLabels[REVOKE_CONTEXT.SHARE_LINK],
     onclick: () => {
-      // No message is no `message`: the server refuses null.
-      const message = textarea.value.trim() || undefined;
-      modal.close({ ok: true, message });
+      // No message is no `message`: the server refuses null and ''.
+      const message = textarea.value.trim();
+      modal.close(message ? { ok: true, message } : { ok: true });
     },
   });
 
