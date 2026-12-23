@@ -332,7 +332,7 @@ export async function inviteCollaborators(
  * @returns {Promise<{ status: 'added'|'reactivated'|'unchanged',
  *   collaborator: Object,
  *   invitationEmail: 'queued'|'not_requested'|'not_sent' }>}
- * @throws {AppError} 409 `already_exists`, 404 `user_not_found`, and every
+ * @throws {AppError} 409 `already_exists`, 400 `user_not_found`, and every
  *   refusal of {@link inviteCollaborators}.
  */
 export async function grantCollaborator(

@@ -80,7 +80,7 @@ async function handleCreateShareLink(ctx, presentationId) {
 async function handleRevokeShareLink(ctx, presentationId, linkId) {
   if (!requirePermission(ctx, 'share-links:write')) return true;
 
-  const parsed = await readApiV1Body(ctx, ctx.req);
+  const parsed = await readApiV1Body(ctx, ctx.req, { objectIfPresent: true });
   if (!parsed.ok) return true;
 
   await revokeShareLinkForActor(

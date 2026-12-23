@@ -73,6 +73,10 @@ function assertShareLinkOptions({
       'expiresAt must be an ISO timestamp with a time zone.',
     );
   }
+  if (expiresAt != null && Date.parse(expiresAt) <= Date.now()) {
+    // A link that is already over opens for nobody.
+    throw new ValidationError('expiresAt must be in the future.');
+  }
   if (
     maxUses != null &&
     (!Number.isInteger(maxUses) || maxUses < 1 || maxUses > MAX_SHARE_LINK_USES)

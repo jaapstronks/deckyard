@@ -466,6 +466,9 @@ describe('collaborators', () => {
       ['PATCH', `${DECK}/collaborators/%zz`, { permission: 'view' }],
       ['DELETE', `${DECK}/collaborators/not-an-address`, null],
       ['DELETE', item, { message: 5 }],
+      // A body that is sent is an object, also where it may be left out.
+      ['DELETE', item, 'no longer needed'],
+      ['DELETE', item, [1]],
     ]) {
       const res = await call(method, path, { body });
       assert.equal(res.status, 400, `${method} ${path}`);
@@ -549,6 +552,7 @@ describe('share links', () => {
       { permission: 'view', label: 'x'.repeat(256) },
       { permission: 'view', expiresAt: 'tomorrow' },
       { permission: 'view', expiresAt: '2027-01-01T00:00:00' },
+      { permission: 'view', expiresAt: '2020-01-01T00:00:00Z' },
       { permission: 'view', maxUses: 0 },
       { permission: 'view', maxUses: 2 ** 31 },
       { permission: 'comment', registrationMode: 'closed' },
@@ -562,14 +566,10 @@ describe('share links', () => {
       (await call('GET', `${DECK}/share-links?includeRevoked=1`)).status,
       400,
     );
-    assert.equal(
-      (
-        await call('DELETE', `${DECK}/share-links/${LINK}`, {
-          body: { message: 5 },
-        })
-      ).status,
-      400,
-    );
+    for (const body of [{ message: 5 }, 'no longer needed', [1]]) {
+      const res = await call('DELETE', `${DECK}/share-links/${LINK}`, { body });
+      assert.equal(res.status, 400, JSON.stringify(body));
+    }
     assert.deepEqual(sharingState(), before);
   });
 });

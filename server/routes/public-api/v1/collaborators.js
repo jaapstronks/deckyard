@@ -136,7 +136,7 @@ async function handleUpdateCollaborator(ctx, presentationId, rawEmail) {
 async function handleRemoveCollaborator(ctx, presentationId, rawEmail) {
   if (!requirePermission(ctx, 'collaborators:write')) return true;
 
-  const parsed = await readApiV1Body(ctx, ctx.req);
+  const parsed = await readApiV1Body(ctx, ctx.req, { objectIfPresent: true });
   if (!parsed.ok) return true;
 
   const collaborator = await removeCollaboratorForActor(

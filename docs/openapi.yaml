@@ -2842,7 +2842,7 @@ paths:
                   type: string
                   format: date-time
                   nullable: true
-                  description: ISO 8601 timestamp with a time zone
+                  description: ISO 8601 timestamp with a time zone, in the future
                 maxUses:
                   type: integer
                   nullable: true
