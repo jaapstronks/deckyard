@@ -1,5 +1,5 @@
 /**
- * A client cannot make the collab server buffer answers without end (DY-922).
+ * A client cannot make the collab server buffer answers without end.
  *
  * A WebSocket server answers every ping with a pong. A client that keeps
  * sending pings and never reads leaves those pongs in the server's memory;
