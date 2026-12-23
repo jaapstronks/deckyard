@@ -76,8 +76,8 @@ unstyled class in it fails and that a rule in `custom/styles/` clears it. The
 `test-fork` job copies the three fixture types from
 `tests/fixtures/fork-slide-types/` into `custom/slide-types/` and their
 stylesheet from `tests/fixtures/fork-styles/` into `custom/styles/`, and runs
-the fork half for real. A fork runs the same file in its own checkout, over its
-own types and its own `custom/styles/`.
+the fork half for real. That job runs in upstream only; a fork runs the same
+file in its own `test` job, over its own types and its own `custom/styles/`.
 
 ## The root class is not a free choice
 

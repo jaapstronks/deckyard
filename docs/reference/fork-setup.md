@@ -65,7 +65,10 @@ bump PRs of its own.
   repository instead: Settings → Code security → "Dependabot version updates"
   off. Security alerts can stay on.
 - `.github/workflows/ci.yml` does run, and should: it is your fork's own gate on
-  every PR.
+  every PR. Its `test-fork` job is the exception and shows as skipped: it proves
+  with fixture types that core tolerates a fork, which upstream does for you.
+  Your own `custom/slide-types/` and `custom/styles/`, once tracked, run in the
+  `test` job.
 
 ### Step 2: Enable Custom Content Tracking
 
