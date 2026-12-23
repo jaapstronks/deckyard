@@ -443,7 +443,7 @@ async function deleteLoginTokens(db, email) {
  *
  * A key names its owner by address, so it stops working with the account
  * (`validateApiKey()`), but it would come back to life for whoever gets that
- * address next. Deleting the account ends it (DY-912).
+ * address next. Deleting the account ends it.
  * @param {import('kysely').Kysely<any>} db - The database handle
  * @param {string} email - The normalized email address
  * @returns {Promise<void>}

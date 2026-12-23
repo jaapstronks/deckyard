@@ -1,5 +1,5 @@
 /**
- * An API key follows its owner, against real PostgreSQL (DY-912).
+ * An API key follows its owner, against real PostgreSQL.
  *
  * `validateApiKey` answers for a key only while its owner has an account and,
  * on a multi-organization instance, a membership of the key's organization.

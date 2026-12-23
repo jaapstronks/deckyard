@@ -9,8 +9,8 @@
  *
  * Both are refused in the shared service now, before a row exists and before
  * an AI create spends a model call. A key whose own owner lost the account or
- * the membership no longer gets this far (DY-912,
- * tests/api-key-owner-boundary.test.js). The rule stays the service's for the
+ * the membership no longer gets this far
+ * (tests/api-key-owner-boundary.test.js). The rule stays the service's for the
  * actors no key boundary judged: a stdio session's configured owner, and a
  * fork that lets one key act on behalf of another person. So these tests hand
  * `McpServer` the acting owner the way a transport does and run the rest for

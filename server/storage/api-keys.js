@@ -266,7 +266,7 @@ export async function countActiveApiKeys(scope) {
  * Validate an API key and return the associated data.
  * Also updates last_used_at timestamp.
  *
- * A key may do what its owner may do at that moment, and no more (DY-912): the
+ * A key may do what its owner may do at that moment, and no more: the
  * owner needs an account and, on a multi-organization instance, a current
  * membership of the key's organization. The public API and MCP call this on
  * every request, so removing a member or an account stops their keys on the

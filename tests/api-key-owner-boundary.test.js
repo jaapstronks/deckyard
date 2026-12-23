@@ -1,5 +1,5 @@
 /**
- * An API key may do what its owner may do at that moment, and no more (DY-912).
+ * An API key may do what its owner may do at that moment, and no more.
  *
  * A session is checked against its account and membership on every request; a
  * key was not, so the key of someone who had left the organization kept
