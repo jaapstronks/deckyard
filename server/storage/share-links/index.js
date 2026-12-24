@@ -87,7 +87,6 @@ export {
   validateShareLink,
   verifyShareLinkAccess,
   listShareLinks,
-  updateShareLink,
   revokeShareLink,
   revokeAllShareLinks,
 } from './crud.js';

@@ -79,7 +79,7 @@ async function seedDeck() {
   });
 }
 
-async function request(method, presentationId, body, linkId) {
+async function request(method, presentationId, body) {
   const req = createMockReq({
     method,
     headers: { host: 'decks.example.test', 'content-type': 'application/json' },
@@ -92,10 +92,7 @@ async function request(method, presentationId, body, linkId) {
     storageScope: createStorageScope(OWNER, { repoRoot: process.cwd() }),
     req,
     res,
-    url: new URL(
-      linkId ? `${path}/${linkId}` : path,
-      'http://decks.example.test',
-    ),
+    url: new URL(path, 'http://decks.example.test'),
     authedUser: OWNER,
   });
   return res;
@@ -135,34 +132,4 @@ test('route: an explicit invite_only is kept', async () => {
   });
   assert.equal(res.statusCode, 201, String(res.body));
   assert.equal(JSON.parse(String(res.body)).registrationMode, 'invite_only');
-});
-
-test('route: PATCH preserves omitted settings and clears explicitly null settings', async () => {
-  const pres = await seedDeck();
-  const expiresAt = '2099-01-01T00:00:00.000Z';
-  const created = await request('POST', pres.id, {
-    permission: 'view',
-    label: 'Original',
-    expiresAt,
-    maxUses: 3,
-  });
-  assert.equal(created.statusCode, 201, String(created.body));
-  const { id } = created.json();
-
-  const renamed = await request('PATCH', pres.id, { label: 'Renamed' }, id);
-  assert.equal(renamed.statusCode, 200, String(renamed.body));
-  assert.equal(renamed.json().label, 'Renamed');
-  assert.equal(renamed.json().expiresAt, expiresAt);
-  assert.equal(renamed.json().maxUses, 3);
-
-  const cleared = await request(
-    'PATCH',
-    pres.id,
-    { expiresAt: null, maxUses: null },
-    id,
-  );
-  assert.equal(cleared.statusCode, 200, String(cleared.body));
-  assert.equal(cleared.json().label, 'Renamed');
-  assert.equal(cleared.json().expiresAt, null);
-  assert.equal(cleared.json().maxUses, null);
 });

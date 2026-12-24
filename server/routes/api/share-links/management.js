@@ -5,7 +5,6 @@
  * GET    /api/presentations/:id/share-links           - List share links
  * DELETE /api/presentations/:id/share-links           - Revoke all links
  * DELETE /api/presentations/:id/share-links/:linkId   - Revoke specific link
- * PATCH  /api/presentations/:id/share-links/:linkId   - Update link
  *
  * Form A throughout (route-dispatch.md): the old chain fell through on a
  * method mismatch, no 405. Table order mirrors the old branch order exactly.
@@ -16,7 +15,6 @@ import {
   listShareLinksForActor,
   revokeShareLinkForActor,
   revokeAllShareLinksForActor,
-  updateShareLinkForActor,
 } from '../../../services/share-links.js';
 import { badRequest, requireJsonBody, serveJson } from '../../../utils/http.js';
 import {
@@ -110,37 +108,12 @@ async function handleShareLinkRevoke(
   return true;
 }
 
-/** PATCH /api/presentations/:id/share-links/:linkId - Update link */
-async function handleShareLinkUpdate(
-  { storageScope, req, res, authedUser },
-  presentationId,
-  linkId,
-) {
-  const parsed = await requireJsonBody(req, res);
-  if (!parsed.ok) return true;
-  const body = parsed.body ?? {};
-  const updates = {};
-  for (const field of ['label', 'expiresAt', 'maxUses']) {
-    if (Object.hasOwn(body, field)) updates[field] = body[field];
-  }
-
-  const shareLink = await updateShareLinkForActor(
-    storageScope,
-    { actor: authedUser },
-    presentationId,
-    linkId,
-    updates,
-  );
-  serveJson(res, 200, shareLink);
-  return true;
-}
-
 const BASE_PATTERN = /^\/api\/presentations\/([^/]+)\/share-links$/;
 const LINK_PATTERN = /^\/api\/presentations\/([^/]+)\/share-links\/([^/]+)$/;
 
 /**
  * Management routes in the old chain's exact order: the three base-path
- * branches, then the two :linkId branches.
+ * branches, then the :linkId branch.
  * @type {import('../../../utils/router.js').Route[]}
  */
 export const MANAGEMENT_ROUTES = [
@@ -167,11 +140,5 @@ export const MANAGEMENT_ROUTES = [
     pattern: LINK_PATTERN,
     captures: ['uuid', 'uuid'],
     handler: handleShareLinkRevoke,
-  },
-  {
-    method: 'PATCH',
-    pattern: LINK_PATTERN,
-    captures: ['uuid', 'uuid'],
-    handler: handleShareLinkUpdate,
   },
 ];

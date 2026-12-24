@@ -103,12 +103,6 @@ test('share-links: management routes resolve to their named handlers in order', 
     '/api/presentations/p1/share-links/l1',
     'handleShareLinkRevoke',
   );
-  named(
-    AUTHED_ROUTES,
-    'PATCH',
-    '/api/presentations/p1/share-links/l1',
-    'handleShareLinkUpdate',
-  );
 });
 
 test('share-links: guest management routes resolve to their named handlers in order', () => {
@@ -191,7 +185,7 @@ test('share-links: public routes resolve to their named handlers in order', () =
 
 test('share-links: patterns capture ids in handler-argument order', () => {
   captures(AUTHED_ROUTES, 'POST', '/api/presentations/p1/share-links', ['p1']);
-  captures(AUTHED_ROUTES, 'PATCH', '/api/presentations/p1/share-links/l1', [
+  captures(AUTHED_ROUTES, 'DELETE', '/api/presentations/p1/share-links/l1', [
     'p1',
     'l1',
   ]);
@@ -242,6 +236,7 @@ test('share-links: a wrong method falls through (no 405, storage-free)', async (
   const cases = [
     ['PATCH', '/api/presentations/p1/share-links'],
     ['GET', '/api/presentations/p1/share-links/l1'],
+    ['PATCH', '/api/presentations/p1/share-links/l1'],
     ['PATCH', '/api/presentations/p1/share-links/l1/guests'],
     ['GET', '/api/presentations/p1/share-links/l1/guests/g1/resend'],
   ];

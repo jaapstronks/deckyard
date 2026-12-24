@@ -239,10 +239,16 @@ function seed() {
  * @param {Object} [options]
  * @param {Object|string} [options.body] - Request body; a string is sent verbatim.
  * @param {string} [options.cookie] - Cookie header.
+ * @param {Function} [options.handler] - The entry point; the anonymous share
+ *   routes unless a test needs the whole router.
  * @returns {Promise<{handled: boolean, status: number|null, headers: Object|null,
  *   body: Object|null, raw: string|null}>}
  */
-async function call(method, path, { body, cookie } = {}) {
+async function call(
+  method,
+  path,
+  { body, cookie, handler = handleSharePublic } = {},
+) {
   const payload =
     body === undefined
       ? ''
@@ -267,6 +273,7 @@ async function call(method, path, { body, cookie } = {}) {
     status: null,
     headers: null,
     chunks: [],
+    setHeader() {},
     writeHead(status, headers) {
       this.status = status;
       this.headers = headers || null;
@@ -277,7 +284,7 @@ async function call(method, path, { body, cookie } = {}) {
     },
   };
 
-  const handled = await handleSharePublic({
+  const handled = await handler({
     repoRoot: process.cwd(),
     req,
     res,
@@ -1037,12 +1044,14 @@ test('the handler declines everything outside its five endpoints', async () => {
   }
 });
 
-test('the share-link access log has no route any more (B784)', async () => {
-  // The verification log was dropped with its only reader. Its old address
-  // must not be claimed by anything: the API answers it like any unknown path.
-  // That no share-links pattern matches it any more is pinned at the table in
-  // tests/route-dispatch-share-links.test.js; this is the end-to-end answer.
-  seed();
+/**
+ * Call the whole `/api` router as the local user of an instance without
+ * login, so what comes back is what a signed-in deck manager would get.
+ * @param {string} method
+ * @param {string} path
+ * @param {Object} [options] - As for {@link call}.
+ */
+async function callApi(method, path, options) {
   const saved = {
     AUTH_ENABLED: process.env.AUTH_ENABLED,
     AUTH_DEV_BYPASS: process.env.AUTH_DEV_BYPASS,
@@ -1053,38 +1062,65 @@ test('the share-link access log has no route any more (B784)', async () => {
   delete process.env.SANDBOX_MODE;
   try {
     const { handleApi } = await import('../server/routes/api/index.js');
-    const path =
-      '/api/presentations/11111111-1111-4111-8111-111111111111' +
-      '/share-links/22222222-2222-4222-8222-222222222222/access-log';
-    const res = {
-      statusCode: null,
-      chunks: [],
-      setHeader() {},
-      writeHead(status) {
-        this.statusCode = status;
-        return this;
-      },
-      end(chunk) {
-        if (chunk) this.chunks.push(chunk);
-      },
-    };
-    await handleApi({
-      repoRoot: process.cwd(),
-      req: {
-        method: 'GET',
-        url: path,
-        headers: { host: HOST },
-        socket: { remoteAddress: '203.0.113.9' },
-      },
-      res,
-      url: new URL(`http://${HOST}${path}`),
-    });
-    assert.equal(res.statusCode, 404);
-    assert.equal(JSON.parse(res.chunks.join('')).error, 'not_found');
+    return await call(method, path, { ...options, handler: handleApi });
   } finally {
     for (const [key, value] of Object.entries(saved)) {
       if (value === undefined) delete process.env[key];
       else process.env[key] = value;
     }
+  }
+}
+
+test('the share-link access log has no route any more (B784)', async () => {
+  // The verification log was dropped with its only reader. Its old address
+  // must not be claimed by anything: the API answers it like any unknown path.
+  // That no share-links pattern matches it any more is pinned at the table in
+  // tests/route-dispatch-share-links.test.js; this is the end-to-end answer.
+  seed();
+  const res = await callApi(
+    'GET',
+    '/api/presentations/11111111-1111-4111-8111-111111111111' +
+      '/share-links/22222222-2222-4222-8222-222222222222/access-log',
+  );
+  assert.equal(res.status, 404);
+  assert.equal(res.body.error, 'not_found');
+});
+
+test('an issued link cannot be changed: PATCH is refused and stores nothing', async () => {
+  // Settings are checked when a link is issued. A second way in would have to
+  // repeat those checks, so there is none: revoke the link and issue another.
+  const deckId = '11111111-1111-4111-8111-111111111111';
+  const linkId = '22222222-2222-4222-8222-222222222222';
+  seed();
+  db.__tables.presentations.push(deckRow(deckId));
+  db.__tables.presentation_share_links.push(
+    linkRow({
+      id: linkId,
+      token: 'tok-issued',
+      presentation_id: deckId,
+      label: 'As issued',
+    }),
+  );
+  const base = `/api/presentations/${deckId}/share-links`;
+
+  // The caller manages this deck, so the refusal below is not about rights.
+  const listed = await callApi('GET', base);
+  assert.equal(listed.status, 200);
+  assert.deepEqual(
+    listed.body.shareLinks.map((l) => l.id),
+    [linkId],
+  );
+
+  const before = { ...link('tok-issued') };
+  for (const body of [
+    { label: 'Changed' },
+    { label: 'x'.repeat(256) },
+    { expiresAt: past() },
+    { maxUses: -1 },
+  ]) {
+    const res = await callApi('PATCH', `${base}/${linkId}`, { body });
+    assert.equal(res.status, 404, JSON.stringify(body).slice(0, 40));
+    assert.equal(res.body.error, 'not_found');
+    assert.deepEqual(link('tok-issued'), before);
   }
 });

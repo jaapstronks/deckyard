@@ -379,59 +379,6 @@ export async function listShareLinks(scope, presentationId, options) {
 }
 
 /**
- * Update a share link's settings.
- * Cannot change permission or token.
- * @param {import('../scope.js').StorageScope} scope - The caller's storage scope
- * @param {string} linkId - The share link ID
- * @param {Object} updates - Fields to update
- * @param {string} [updates.label] - New label
- * @param {string} [updates.expiresAt] - New expiration
- * @param {number} [updates.maxUses] - New use limit
- * @returns {Promise<Object>} - Update result
- */
-export async function updateShareLink(scope, linkId, updates) {
-  toStorageContext(scope, 'updateShareLink');
-  const id = norm(linkId);
-  if (!id) {
-    return { ok: false, reason: 'invalid' };
-  }
-
-  const updateData = {};
-  if ('label' in updates) updateData.label = updates.label || null;
-  if ('expiresAt' in updates) updateData.expires_at = updates.expiresAt || null;
-  if ('maxUses' in updates) updateData.max_uses = updates.maxUses || null;
-
-  if (Object.keys(updateData).length === 0) {
-    return { ok: false, reason: 'no_updates' };
-  }
-
-  return withDbGuard({ ok: false, reason: 'unavailable' }, async (db) => {
-    const orgId = getOrgId(scope);
-
-    const row = await db
-      .updateTable('presentation_share_links')
-      .set(updateData)
-      .where('id', '=', id)
-      .where('organization_id', '=', orgId)
-      .where('revoked_at', 'is', null)
-      .returningAll()
-      .executeTakeFirst();
-
-    if (!row) {
-      return { ok: false, reason: 'not_found' };
-    }
-
-    return {
-      ok: true,
-      shareLink: formatShareLink(
-        row,
-        await shareLinkCreatorNames(scope, [row]),
-      ),
-    };
-  });
-}
-
-/**
  * Revoke a share link.
  * @param {import('../scope.js').StorageScope} scope - The caller's storage scope
  * @param {string} linkId - The share link ID

@@ -7,7 +7,6 @@
  *   POST   /api/presentations/:id/share-links     - Create share link
  *   GET    /api/presentations/:id/share-links     - List share links
  *   DELETE /api/presentations/:id/share-links/:linkId - Revoke link
- *   PATCH  /api/presentations/:id/share-links/:linkId - Update link
  *   DELETE /api/presentations/:id/share-links     - Revoke all links
  *
  * Public endpoints (no auth required):

@@ -11,6 +11,7 @@ import {
   ALL_PERMISSIONS,
   SHARE_LINK_PERMISSIONS,
 } from '../../shared/constants/permissions.js';
+import { MAX_SHARE_LINK_LABEL_LENGTH } from '../../shared/constants/share-links.js';
 import { isUuid } from '../utils/uuid.js';
 import { loadPresentationChecked, mcpActor } from './presentation-access.js';
 import { projectReaderPresentation } from '../utils/reader-presentation.js';
@@ -67,7 +68,6 @@ import {
   updateCollaboratorForActor,
 } from '../services/collaborators.js';
 import {
-  MAX_SHARE_LINK_LABEL_LENGTH,
   MAX_SHARE_LINK_USES,
   REGISTRATION_MODES,
   createShareLinkForActor,

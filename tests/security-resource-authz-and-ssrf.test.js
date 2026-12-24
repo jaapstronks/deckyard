@@ -398,7 +398,7 @@ test('MH1: the fetch is pinned to redirect:error (no 30x bounce into private spa
 // MH2 — share-link management IDOR (linkId ↔ presentation containment)
 // ============================================================================
 
-test('MH2: only links belonging to the authorized deck are managed', async () => {
+test('MH2: only links belonging to the authorized deck are revoked', async () => {
   await withTempRoot(async (root) => {
     const deck = 'cccccccc-0000-4000-8000-000000000001';
     const other = 'cccccccc-0000-4000-8000-000000000002';
@@ -409,7 +409,6 @@ test('MH2: only links belonging to the authorized deck are managed', async () =>
       id: linkId,
       organization_id: ORG,
       presentation_id: other,
-      label: 'Original label',
       revoked_at: null,
     };
     db.__tables.presentation_share_links.push(row);
@@ -417,24 +416,18 @@ test('MH2: only links belonging to the authorized deck are managed', async () =>
       `http://localhost/api/presentations/${deck}/share-links/${linkId}`,
     );
 
-    for (const [method, body] of [
-      ['PATCH', { label: 'New label' }],
-      ['DELETE', null],
-    ]) {
-      const res = new MockRes();
-      const handled = await handleShareLinks({
-        repoRoot: root,
-        storageScope: createStorageScope(OWNER, { repoRoot: root }),
-        req: mockReq(method, body),
-        res,
-        url,
-        authedUser: OWNER,
-      });
-      assert.equal(handled, true);
-      assert.equal(res.statusCode, 404);
-    }
+    const res = new MockRes();
+    const handled = await handleShareLinks({
+      repoRoot: root,
+      storageScope: createStorageScope(OWNER, { repoRoot: root }),
+      req: mockReq('DELETE', null),
+      res,
+      url,
+      authedUser: OWNER,
+    });
+    assert.equal(handled, true);
+    assert.equal(res.statusCode, 404);
     const [persisted] = db.__tables.presentation_share_links;
-    assert.equal(persisted.label, 'Original label');
     assert.equal(persisted.revoked_at, null);
   });
 });
