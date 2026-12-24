@@ -67,7 +67,7 @@ export const TIER_LIMITS = {
 // Available permissions
 export const AVAILABLE_PERMISSIONS = [
   'read', // Read presentations, themes, slide types
-  'write', // Create, update, delete presentations
+  'write', // Create, update, delete presentations; upload images
   'export', // Export presentations
   'ai', // Use AI generation features
   'comments:read', // Read comments on accessible presentations

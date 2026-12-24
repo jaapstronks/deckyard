@@ -1,7 +1,8 @@
 /**
  * Input checks shared by the two sharing services (`collaborators.js`,
  * `share-links.js`) and the editor's guest route, so the editor, the public v1
- * API and MCP refuse the same values with the same words.
+ * API and MCP refuse the same values with the same words. `assertOptionalText`
+ * also guards the file name of an image upload (`image-upload.js`).
  */
 
 import { ValidationError } from '../utils/errors.js';

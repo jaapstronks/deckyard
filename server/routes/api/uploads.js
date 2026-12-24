@@ -7,13 +7,10 @@ import {
   requireJsonBody,
   withErrorHandler,
 } from '../../utils/http.js';
-import {
-  getMediaProvider,
-  isMediaProviderInitialized,
-} from '../../media/index.js';
 import { getFeatureFlags } from '../../config/flags-snapshot.js';
 import { dispatchRoutes } from '../../utils/router.js';
 import { getDataUrl } from '../../utils/request-validators.js';
+import { uploadImage } from '../../services/image-upload.js';
 
 // POST /api/uploads - Server-side upload (for local provider or fallback)
 async function handleUploadCreate({ req, res, authedUser }) {
@@ -33,16 +30,8 @@ async function handleUploadCreate({ req, res, authedUser }) {
     return badRequest(res, 'Expected { dataUrl: "data:<mime>;base64,..." }');
   }
 
-  if (!isMediaProviderInitialized()) {
-    return badRequest(res, 'Media provider not initialized');
-  }
-
   try {
-    const provider = getMediaProvider();
-    const result = await provider.uploadDataUrl({
-      dataUrl,
-      filename: originalName || 'image',
-    });
+    const result = await uploadImage({ dataUrl, filename: originalName });
 
     serveJson(res, 201, {
       filename: result.key,

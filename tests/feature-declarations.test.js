@@ -132,7 +132,7 @@ test('the scan sees the declarations at all', () => {
     5,
     'the analytics tracker and public report, follow, follow codes, the session audience',
   );
-  assert.equal(count('V1_MOUNTS['), 1, 'v1 /ai');
+  assert.equal(count('V1_MOUNTS['), 2, 'v1 /ai and /uploads');
   assert.equal(count('STATIC_MOUNTS['), 2, 'the feeds and /go');
   assert.equal(count('slide-type:'), 5, 'the four live types and the invite');
   assert.equal(count('mcp:'), 6, 'six AI tools');

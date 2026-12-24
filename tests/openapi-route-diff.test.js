@@ -66,6 +66,7 @@ const ROUTE_TABLES = [
   ['comments.js', 'ROUTES'],
   ['collaborators.js', 'ROUTES'],
   ['share-links.js', 'ROUTES'],
+  ['uploads.js', 'ROUTES'],
   ['publishing.js', 'ROUTES'],
   ['translate.js', 'ROUTES'],
   ['slide-library.js', 'ROUTES'],

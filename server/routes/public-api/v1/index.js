@@ -35,6 +35,7 @@ import { handleTranslation } from './translate.js';
 import { handleComments } from './comments.js';
 import { handleCollaborators } from './collaborators.js';
 import { handleShareLinks } from './share-links.js';
+import { handleUploads } from './uploads.js';
 import { dispatchMounts } from '../../../utils/router.js';
 import { isFeatureEnabled } from '../../../config/flags-snapshot.js';
 import { fireAndForget } from '../../../utils/fire-and-forget.js';
@@ -294,6 +295,7 @@ export const V1_MOUNTS = [
   { handle: handlePresentations },
   { handle: handleExports },
   { handle: handleAi, feature: 'ai' },
+  { handle: handleUploads, feature: 'uploads' },
   { handle: handleResources },
 ];
 

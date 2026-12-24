@@ -385,7 +385,7 @@
   "settings.apiKeys.permissionDesc.commentsWrite": "Aggiungere commenti e risposte, risolverli o riaprirli",
   "settings.apiKeys.permissionDesc.export": "Esportare le presentazioni in HTML, JSON o PDF",
   "settings.apiKeys.permissionDesc.read": "Leggere presentazioni, temi e tipi di slide",
-  "settings.apiKeys.permissionDesc.write": "Creare, aggiornare ed eliminare presentazioni",
+  "settings.apiKeys.permissionDesc.write": "Creare, aggiornare ed eliminare presentazioni e caricare immagini",
   "settings.apiKeys.permissions.ai": "IA",
   "settings.apiKeys.permissions.collaboratorsRead": "Collaboratori: lettura",
   "settings.apiKeys.permissions.collaboratorsWrite": "Collaboratori: scrittura",

@@ -459,7 +459,7 @@
   "settings.apiKeys.permissionDesc.read": "Read presentations, themes, and slide types",
   "settings.apiKeys.permissionDesc.shareLinksRead": "List share links for presentations you manage",
   "settings.apiKeys.permissionDesc.shareLinksWrite": "Create and revoke share links for presentations you manage",
-  "settings.apiKeys.permissionDesc.write": "Create, update, and delete presentations",
+  "settings.apiKeys.permissionDesc.write": "Create, update, and delete presentations, and upload images",
   "settings.apiKeys.permissions.ai": "AI",
   "settings.apiKeys.permissions.collaboratorsRead": "Collaborators: read",
   "settings.apiKeys.permissions.collaboratorsWrite": "Collaborators: write",

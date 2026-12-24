@@ -382,7 +382,7 @@
   "settings.apiKeys.permissionDesc.commentsWrite": "Lägga till kommentarer och svar samt lösa eller öppna dem igen",
   "settings.apiKeys.permissionDesc.export": "Exportera presentationer till HTML, JSON eller PDF",
   "settings.apiKeys.permissionDesc.read": "Läsa presentationer, teman och slidetyper",
-  "settings.apiKeys.permissionDesc.write": "Skapa, uppdatera och ta bort presentationer",
+  "settings.apiKeys.permissionDesc.write": "Skapa, uppdatera och ta bort presentationer samt ladda upp bilder",
   "settings.apiKeys.permissions.collaboratorsRead": "Medarbetare: läsa",
   "settings.apiKeys.permissions.collaboratorsWrite": "Medarbetare: skriva",
   "settings.apiKeys.permissions.commentsRead": "Kommentarer: läsa",

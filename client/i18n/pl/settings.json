@@ -390,7 +390,7 @@
   "settings.apiKeys.permissionDesc.commentsWrite": "Dodawanie komentarzy i odpowiedzi, rozwiązywanie i ponowne otwieranie",
   "settings.apiKeys.permissionDesc.export": "Eksport prezentacji do HTML, JSON lub PDF",
   "settings.apiKeys.permissionDesc.read": "Odczyt prezentacji, motywów i typów slajdów",
-  "settings.apiKeys.permissionDesc.write": "Tworzenie, aktualizowanie i usuwanie prezentacji",
+  "settings.apiKeys.permissionDesc.write": "Tworzenie, aktualizowanie i usuwanie prezentacji oraz przesyłanie obrazów",
   "settings.apiKeys.permissions.collaboratorsRead": "Współpracownicy: odczyt",
   "settings.apiKeys.permissions.collaboratorsWrite": "Współpracownicy: zapis",
   "settings.apiKeys.permissions.commentsRead": "Komentarze: odczyt",
