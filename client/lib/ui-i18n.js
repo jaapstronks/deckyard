@@ -347,13 +347,11 @@ export async function applyViewerUiLocale({ deckLang = null } = {}) {
  * `<html lang>` does too.
  */
 function translateSkipLink() {
-  try {
-    const link = document.querySelector('a.skip-link[href="#main-content"]');
-    if (link)
-      link.textContent = t('common.skipToContent', 'Skip to main content');
-  } catch {
-    // no document (a test, a worker): nothing to translate
-  }
+  const link = globalThis.document?.querySelector?.(
+    'a.skip-link[href="#main-content"]',
+  );
+  if (link)
+    link.textContent = t('common.skipToContent', 'Skip to main content');
 }
 
 function interpolate(str, vars) {
