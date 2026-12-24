@@ -50,9 +50,11 @@ import { initUiMode } from './lib/theme/ui-mode.js';
 import { fetchAppSettings, fetchMySettings } from './lib/net/settings.js';
 import { setSupportedLangs, writeLangMode } from './lib/format/i18n.js';
 import {
+  applyViewerUiLocale,
   getSessionLocaleOverride,
   getUiLocale,
   resolveInitialUiLocale,
+  serverLocaleIsChoice,
   setUiLocale,
   t,
 } from './lib/ui-i18n.js';
@@ -103,6 +105,14 @@ function renderFatal(root, err) {
     </div>
   `;
 }
+
+/** The screens before signing in, per route name. */
+const AUTH_SCREENS = {
+  login: renderLogin,
+  forgotPassword: renderForgotPassword,
+  resetPassword: renderResetPassword,
+  magicLogin: renderMagicLogin,
+};
 
 async function render() {
   const myGen = ++renderGen;
@@ -172,23 +182,13 @@ async function render() {
   }
 
   try {
-    if (r.name === 'login') {
-      await mount(renderLogin(root));
-      return;
-    }
-
-    if (r.name === 'forgotPassword') {
-      await mount(renderForgotPassword(root));
-      return;
-    }
-
-    if (r.name === 'resetPassword') {
-      await mount(renderResetPassword(root));
-      return;
-    }
-
-    if (r.name === 'magicLogin') {
-      await mount(renderMagicLogin(root));
+    const authScreen = AUTH_SCREENS[r.name];
+    if (authScreen) {
+      // Nobody is signed in, so there is no account language to load: a saved
+      // choice or `?locale=`, else the visitor's browser.
+      await applyViewerUiLocale();
+      if (myGen !== renderGen) return;
+      await mount(authScreen(root));
       return;
     }
 
@@ -248,7 +248,9 @@ async function render() {
         typeof mySettings?.uiLocale === 'string' &&
         mySettings.uiLocale !== getUiLocale()
       )
-        await setUiLocale(mySettings.uiLocale);
+        await setUiLocale(mySettings.uiLocale, {
+          persist: serverLocaleIsChoice(mySettings.uiLocale),
+        });
       if (typeof mySettings?.uiLang === 'string')
         writeLangMode(mySettings.uiLang);
     } catch {

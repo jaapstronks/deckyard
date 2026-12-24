@@ -53,7 +53,7 @@
   "client/lib/state/undo-manager.js": 1,
   "client/lib/theme/font-assets.js": 1,
   "client/lib/theme/theme.js": 1,
-  "client/lib/ui-i18n.js": 9,
+  "client/lib/ui-i18n.js": 8,
   "client/styles/app/analytics.css": 1,
   "client/styles/app/analytics/101-analytics-dashboard.css": 1,
   "client/styles/app/auth.css": 1,
