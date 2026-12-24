@@ -133,6 +133,20 @@ function readStoredUiLocale() {
   return normalizeUiLocale(storage.get(LS_UI_LOCALE, null));
 }
 
+/**
+ * Whether the account's language may be saved as this browser's preference.
+ * The server reports the default both for "chose English" and for "chose
+ * nothing", so the bare default is not saved in a browser that holds no
+ * preference: it would outrank the visitor's own language on the next sign-in.
+ * @param {string} locale - the server's `uiLocale`
+ * @returns {boolean}
+ */
+export function serverLocaleIsChoice(locale) {
+  return (
+    normalizeUiLocale(locale) !== DEFAULT_UI_LOCALE || !!readStoredUiLocale()
+  );
+}
+
 function writeUiLocale(locale) {
   const l = normalizeUiLocale(locale);
   if (!l) return;
@@ -292,7 +306,7 @@ function readBrowserLangs() {
 
 /**
  * Resolve the interface language for a page a visitor reaches without a
- * session: the share viewer, follow-along and `/go` (D322). See
+ * session: the share viewer, follow-along, `/go` and the sign-in screens. See
  * pickViewerUiLocale() for the order. The derived language is never written
  * to localStorage — one visited share link must not set the language of the
  * app shell for later.
@@ -325,6 +339,19 @@ export async function applyViewerUiLocale({ deckLang = null } = {}) {
   const locale = await resolveViewerUiLocale({ deckLang });
   await setUiLocale(locale, { persist: false, announce: false });
   return locale;
+}
+
+/**
+ * The skip link stands in `client/index.html`, before any view, and is the
+ * first Tab stop of every page. It follows the interface language here, where
+ * `<html lang>` does too.
+ */
+function translateSkipLink() {
+  const link = globalThis.document?.querySelector?.(
+    'a.skip-link[href="#main-content"]',
+  );
+  if (link)
+    link.textContent = t('common.skipToContent', 'Skip to main content');
 }
 
 function interpolate(str, vars) {
@@ -480,6 +507,7 @@ export async function setUiLocale(
 
   dict = merged;
   dictLoadedFor = next;
+  translateSkipLink();
 
   try {
     // Only notify when the locale changes; otherwise we risk render loops.
