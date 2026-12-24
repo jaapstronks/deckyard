@@ -459,7 +459,7 @@
   "settings.apiKeys.permissionDesc.read": "Presentaties, thema's en slide-types lezen",
   "settings.apiKeys.permissionDesc.shareLinksRead": "Deellinks opvragen voor presentaties die je beheert",
   "settings.apiKeys.permissionDesc.shareLinksWrite": "Deellinks maken en intrekken voor presentaties die je beheert",
-  "settings.apiKeys.permissionDesc.write": "Presentaties aanmaken, bijwerken en verwijderen",
+  "settings.apiKeys.permissionDesc.write": "Presentaties aanmaken, bijwerken en verwijderen, en afbeeldingen uploaden",
   "settings.apiKeys.permissions.ai": "AI",
   "settings.apiKeys.permissions.collaboratorsRead": "Samenwerkers: lezen",
   "settings.apiKeys.permissions.collaboratorsWrite": "Samenwerkers: schrijven",

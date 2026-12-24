@@ -646,6 +646,10 @@ the next request after the key owner saves **Edit permissions** under
 **Settings → API Keys**. A key with `collaborators:write` can grant, change and
 revoke private access. Share-link operations require their own scopes.
 
+No tool takes an image file. A client that has one posts it to
+`POST /api/v1/uploads` with the same key (`write`) and passes the returned `url`
+to `add_slide` or `update_slide`.
+
 The two previewing tools require `read`, not `export`: they render content the
 key can already fetch with `get_presentation` and produce no file.
 

@@ -602,6 +602,22 @@ test('the upload file-type door rejects an unsupported content type with a 400',
   assert.match(res.json().message, /Unsupported content type/);
 });
 
+test('an empty or non-string original name is refused under its own field name', async () => {
+  seed();
+  await initializeMediaProvider(process.cwd());
+
+  for (const originalName of [null, '', 7]) {
+    const { res } = await call(handleUploads, 'POST', '/api/uploads', {
+      as: USER,
+      body: { dataUrl: PNG_DATA_URL, originalName },
+    });
+
+    assert.equal(res.statusCode, 400);
+    assert.equal(res.json().error, 'upload_failed');
+    assert.match(res.json().message, /^originalName must/);
+  }
+});
+
 test('the upload size door rejects an over-size buffer with a 400', async () => {
   seed();
   await initializeMediaProvider(process.cwd());

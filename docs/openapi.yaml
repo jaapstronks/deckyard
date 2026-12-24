@@ -21,7 +21,7 @@ info:
     | Permission | Grants |
     |-------|--------|
     | `read` | Read presentations, themes, slide types |
-    | `write` | Create, update, delete presentations |
+    | `write` | Create, update, delete presentations; upload images |
     | `export` | Export presentations |
     | `ai` | AI generation features |
     | `comments:read` | Read comments on accessible presentations |
@@ -67,9 +67,9 @@ info:
       its owner no longer has an account or a membership of the organization)
     - `403` - Forbidden (the key is valid but lacks the permission, or has no
       access to this presentation)
-    - `404` - Not Found (also every AI endpoint on an instance with AI switched
-      off: `AI_ENABLED=false`, demo or sandbox — it is not mounted there, and
-      the spec this instance serves leaves those paths out)
+    - `404` - Not Found (also every endpoint of an optional cluster that is
+      switched off on the instance, such as AI or uploads, see "Optional
+      clusters")
     - `405` - Method Not Allowed (the `Allow` header lists the accepted methods)
     - `413` - Payload Too Large (request body over the configured size cap)
     - `423` - Locked (a changed slide is locked by the author or being edited by another user)
@@ -107,7 +107,7 @@ info:
     ## Optional clusters
 
     A path that belongs to an installation cluster carries `x-feature: <key>`
-    (today only `ai`). The spec served at `/api/v1/openapi.yaml` leaves out
+    (today `ai` and `uploads`). The spec served at `/api/v1/openapi.yaml` leaves out
     every path whose cluster is off on that instance, so it describes what the
     instance answers. The whole v1 surface is itself a cluster: with
     `PUBLIC_API_ENABLED=false` nothing under `/api/v1` exists, this spec
@@ -146,6 +146,8 @@ tags:
     description: Export presentations in various formats
   - name: AI
     description: AI-powered content generation
+  - name: Uploads
+    description: Store images to use in slides (permission write)
   - name: Resources
     description: Themes, slide types, and other resources
 
@@ -2025,6 +2027,96 @@ paths:
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
 
+  /uploads:
+    x-feature: uploads
+    post:
+      operationId: uploadImage
+      tags:
+        - Uploads
+      summary: Upload an image
+      description: |
+        Stores one image in the instance's media storage and returns its URL.
+        Put that `url` as it is in an image field of a slide, for example
+        `content.image` of an `image-slide`, with
+        `POST /presentations/{id}/slides`. This is the upload the
+        editor uses. Requires the `write` permission.
+
+        **Types**: PNG, JPG, GIF, WebP and SVG, by the content type in the data
+        URL. Anything else is a 400, and so is an empty file.
+
+        **Size**: an image may be 10 MB on an instance with local storage and
+        20 MB with object storage; a larger one is a 400. The whole request
+        body is also capped (25 MB by default, a 413 above it), and base64 adds
+        a third, so in practice an image stays under about 18 MB.
+
+        A PNG, JPG or WebP may be stored smaller than it was sent: with local
+        storage it is re-encoded and scaled down to fit 3840 x 2160.
+
+        Every call stores another file. Anyone who has the URL can open the
+        image, which is what lets a published or shared deck show it, so do
+        not upload what may not be seen outside the organization. The image is
+        not added to the image library, and there is no endpoint to delete it.
+
+        On an instance with uploads switched off (`UPLOADS_ENABLED=false`,
+        `IMAGEKIT_ONLY`, demo or sandbox) this path answers 404.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [dataUrl]
+              properties:
+                dataUrl:
+                  type: string
+                  pattern: '^data:image/(png|jpeg|gif|webp|svg\+xml);base64,(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{4}|[A-Za-z0-9+/]{2}[AEIMQUYcgkosw048]=|[A-Za-z0-9+/][AQgw]==)$'
+                  description: >-
+                    The image as `data:<content type>;base64,<bytes>`, with the
+                    base64 as an encoder writes it: on one line, padded with `=`
+                    to groups of four characters, and with zeros in the bits the
+                    last group leaves unused.
+                filename:
+                  type: string
+                  minLength: 1
+                  description: >-
+                    Names the stored file, for people who come across the URL.
+                    A unique part and the extension of the content type are
+                    added.
+            example:
+              dataUrl: data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+M8AAAMEAQDN9pR4AAAAAElFTkSuQmCC
+              filename: team-photo.png
+      responses:
+        '201':
+          description: The stored image
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [image]
+                properties:
+                  image:
+                    $ref: '#/components/schemas/UploadedImage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '413':
+          description: The request body is over the instance's size cap
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
   /themes:
     get:
       operationId: listThemes
@@ -3347,6 +3439,23 @@ components:
           type: string
           format: date-time
           nullable: true
+
+    UploadedImage:
+      type: object
+      required: [url, mime, bytes]
+      properties:
+        url:
+          type: string
+          description: >-
+            The value for an image field of a slide. With local storage a path
+            on this instance (`/uploads/...`), with object storage an absolute
+            URL.
+        mime:
+          type: string
+          enum: [image/png, image/jpeg, image/gif, image/webp, image/svg+xml]
+        bytes:
+          type: integer
+          description: Size of the stored file
 
     Theme:
       type: object

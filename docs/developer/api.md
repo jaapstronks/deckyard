@@ -21,6 +21,7 @@ server/routes/public-api/
 │   ├── slide-library.js # Slide library
 │   ├── exports.js      # Export handlers (JSON, HTML, PPTX, PDF)
 │   ├── ai.js           # AI generation endpoints
+│   ├── uploads.js      # Image upload (write)
 │   └── resources.js    # Themes, slide types, image library
 ```
 
@@ -80,7 +81,7 @@ API keys can have granular permissions:
 | Permission            | Access                                                           |
 | --------------------- | ---------------------------------------------------------------- |
 | `read`                | List/get presentations, themes, slide types                      |
-| `write`               | Create, update, delete presentations                             |
+| `write`               | Create, update, delete presentations; upload images              |
 | `export`              | Export presentations                                             |
 | `ai`                  | Use AI generation endpoints                                      |
 | `comments:read`       | Read comments on accessible presentations                        |
@@ -91,6 +92,8 @@ API keys can have granular permissions:
 | `share-links:write`   | Create or revoke links for presentations the key's owner manages |
 
 The collaborator and share-link permissions are opt-in and cover the same operations over REST and [MCP](../reference/mcp-server.md): both adapters call `server/services/collaborators.js` and `server/services/share-links.js`. The deck's `manage` right of the key's owner is checked there, independently of the key's permissions.
+
+`POST /api/v1/uploads` asks for `write`, not for a permission of its own: an uploaded image only becomes visible through a slide write, and `write` is already what copying an image from an AI source text asks for. The route and the editor's `POST /api/uploads` both call `server/services/image-upload.js`. The mount carries `feature: 'uploads'`, so with uploads off it answers 404 and the served spec leaves the path out.
 
 Check permissions with:
 
@@ -221,6 +224,18 @@ curl -X POST http://localhost:4177/api/v1/presentations \
   -H "Authorization: Bearer $API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"title": "Test", "theme": "amethyst"}'
+```
+
+Upload an image and use it in a slide (`base64` must stay on one line, hence `tr`):
+
+```bash
+printf '{"dataUrl":"data:image/png;base64,%s","filename":"photo.png"}' \
+  "$(base64 < photo.png | tr -d '\n')" |
+  curl -X POST http://localhost:4177/api/v1/uploads \
+    -H "Authorization: Bearer $API_KEY" \
+    -H "Content-Type: application/json" \
+    --data-binary @-
+# {"image":{"url":"/uploads/photo-<uuid>.png","mime":"image/png","bytes":1234}}
 ```
 
 ### Interactive Documentation

@@ -82,7 +82,13 @@ export class LocalProvider extends MediaProvider {
     const key = `${safeBase}-${crypto.randomUUID()}.${ext}`;
     const absolutePath = path.join(this.uploadsDir, key);
 
-    await fs.writeFile(absolutePath, finalBuffer);
+    try {
+      await fs.writeFile(absolutePath, finalBuffer);
+    } catch (err) {
+      // A full disk leaves a partial file whose URL nobody ever receives.
+      await fs.rm(absolutePath, { force: true });
+      throw err;
+    }
 
     return {
       key,

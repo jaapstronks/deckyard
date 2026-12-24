@@ -31,7 +31,7 @@ export function permissionOptions() {
       label: t('settings.apiKeys.permissions.write', 'Write'),
       desc: t(
         'settings.apiKeys.permissionDesc.write',
-        'Create, update, and delete presentations',
+        'Create, update, and delete presentations, and upload images',
       ),
       defaultChecked: true,
     },

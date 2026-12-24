@@ -53,6 +53,7 @@ The import above is relative to the repository root. `server/utils/route-middlew
 | `server/services/collaborators.js`                                        | List, invite, change permissions, and revoke collaborator access                          |
 | `server/services/share-links.js`                                          | List, issue, update and revoke links as a deck manager                                    |
 | `server/services/sharing-input.js`                                        | Input checks shared by the two sharing services                                           |
+| `server/services/image-upload.js`                                         | Check and store an image sent by the editor or through the public API                     |
 | `server/services/theme.js`, `server/services/translate.js`                | Offered theme catalog and theme changes; translation operations                           |
 | `server/services/deck-versions.js`, `server/services/permanent-delete.js` | Version operations and permanent removal                                                  |
 | `server/services/import-json.js`, `server/services/publish-edition.js`    | Deck import and publishing workflows                                                      |

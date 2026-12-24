@@ -381,7 +381,7 @@
   "settings.apiKeys.permissionDesc.commentsWrite": "Legge til kommentarer og svar, og løse eller gjenåpne dem",
   "settings.apiKeys.permissionDesc.export": "Eksportere presentasjoner til HTML, JSON eller PDF",
   "settings.apiKeys.permissionDesc.read": "Lese presentasjoner, temaer og lysbildetyper",
-  "settings.apiKeys.permissionDesc.write": "Opprette, oppdatere og slette presentasjoner",
+  "settings.apiKeys.permissionDesc.write": "Opprette, oppdatere og slette presentasjoner og laste opp bilder",
   "settings.apiKeys.permissions.collaboratorsRead": "Samarbeidspartnere: lese",
   "settings.apiKeys.permissions.collaboratorsWrite": "Samarbeidspartnere: skrive",
   "settings.apiKeys.permissions.commentsRead": "Kommentarer: lese",

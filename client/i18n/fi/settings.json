@@ -392,7 +392,7 @@
   "settings.apiKeys.permissionDesc.commentsWrite": "Kommenttien ja vastausten lisäys, ratkaisu ja uudelleen avaus",
   "settings.apiKeys.permissionDesc.export": "Esitysten vienti HTML-, JSON- tai PDF-muotoon",
   "settings.apiKeys.permissionDesc.read": "Esitysten, teemojen ja diatyyppien luku",
-  "settings.apiKeys.permissionDesc.write": "Esitysten luonti, päivitys ja poisto",
+  "settings.apiKeys.permissionDesc.write": "Esitysten luonti, päivitys ja poisto sekä kuvien lataaminen palveluun",
   "settings.apiKeys.permissions.ai": "Tekoäly",
   "settings.apiKeys.permissions.collaboratorsRead": "Yhteistyökumppanit: luku",
   "settings.apiKeys.permissions.collaboratorsWrite": "Yhteistyökumppanit: kirjoitus",

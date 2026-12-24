@@ -81,6 +81,8 @@ Routes:
 - `server/routes/api/media.js` — provider status, presign/confirm,
   the ImageKit browse/patch endpoints and the ImageKit → own media import.
 - `server/routes/api/uploads.js` — the server-side data-URL upload.
+- `server/routes/public-api/v1/uploads.js` — the same upload for an API key with
+  `write`.
 - `server/routes/api/image-library.js` — the library CRUD, usage,
   favourites, alt-text generation and in-place replace.
 - `server/routes/api/stock-media.js` — status, bundled manifest, and
@@ -135,8 +137,9 @@ logo, or an avatar) that points at it.
 ## Flows
 
 - **Upload, local provider** — the editor POSTs a data URL to `/api/uploads`;
-  `uploadDataUrl` decodes it, checks the mime against `MIME_TO_EXT`, optimises
-  rasters via `sharp`, writes `<safe-base>-<uuid>.<ext>` into `uploadsDir()` and
+  `uploadImage()` (`server/services/image-upload.js`) takes only the image
+  formats of `shared/constants/image-uploads.js` and decodes it, and the
+  provider's `uploadBuffer` optimises rasters via `sharp`, writes `<safe-base>-<uuid>.<ext>` into `uploadsDir()` and
   returns `{filename, url, mime, bytes}`. Adding it to the catalogue is a
   _separate_ `POST /api/image-library` — an upload is not automatically a library
   item.
@@ -146,6 +149,9 @@ size}` returns a presigned PUT plus the eventual `publicUrl` and a key
   straight to the bucket; `POST /api/media/confirm {key}` verifies the object
   exists. Presign is refused when the active provider reports
   `supportsPresigned: false` (the local provider does).
+- **Upload through the public API, either provider** — `POST /api/v1/uploads
+{dataUrl, filename?}` runs the same `uploadImage()` and answers
+  `{image: {url, mime, bytes}}`. It creates no library item either.
 - **Import from Unsplash/Giphy** — search hits the third-party API server-side
   (the key never reaches the browser); the import endpoint fetches the bytes,
   writes them through `writeUploadedFile()`, and creates a library item with the
@@ -301,7 +307,8 @@ Existing decks are not migrated. Any ImageKit URLs already stored in them retain
   email.
 - **Uploads** (`/api/uploads`, `/api/media/presign`, `/api/media/confirm`) are
   refused in demo/sandbox mode, and `handleUploads` is not mounted when the
-  `uploads` cluster is off (`feature: 'uploads'`, D257).
+  `uploads` cluster is off (`feature: 'uploads'`, D257). The same declaration
+  is on the v1 mount.
 - **Bytes are not tenant-scoped.** A `/uploads/<uuid>.<ext>` URL or a bucket
   object URL is a capability: anyone holding it can fetch it, which is what makes
   published decks and share links work. Isolation is on the _catalogue_, not on

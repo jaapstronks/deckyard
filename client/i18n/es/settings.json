@@ -390,7 +390,7 @@
   "settings.apiKeys.permissionDesc.commentsWrite": "Añadir comentarios y respuestas, resolverlos o reabrirlos",
   "settings.apiKeys.permissionDesc.export": "Exportar presentaciones a HTML, JSON o PDF",
   "settings.apiKeys.permissionDesc.read": "Leer presentaciones, temas y tipos de diapositiva",
-  "settings.apiKeys.permissionDesc.write": "Crear, modificar y eliminar presentaciones",
+  "settings.apiKeys.permissionDesc.write": "Crear, modificar y eliminar presentaciones, y subir imágenes",
   "settings.apiKeys.permissions.ai": "IA",
   "settings.apiKeys.permissions.collaboratorsRead": "Colaboradores: lectura",
   "settings.apiKeys.permissions.collaboratorsWrite": "Colaboradores: escritura",
