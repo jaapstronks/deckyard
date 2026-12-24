@@ -4,6 +4,19 @@ Notable changes to Deckyard. The format follows
 [Keep a Changelog](https://keepachangelog.com/); given the project's pace,
 entries are grouped per release rather than exhaustively listed.
 
+## [1.112.1](https://github.com/jaapstronks/deckyard/compare/v1.112.0...v1.112.1) (2026-12-24)
+
+
+### Fixed
+
+* publishing refuses where no renderer runner is configured (DY-911) ([#2082](https://github.com/jaapstronks/deckyard/issues/2082)) ([2bf534b](https://github.com/jaapstronks/deckyard/commit/2bf534bae799a797a6edb92cbb84ccd7734e5273))
+* the sign-in screens follow the browser language (DY-906) ([#2083](https://github.com/jaapstronks/deckyard/issues/2083)) ([f2d99a0](https://github.com/jaapstronks/deckyard/commit/f2d99a0a1fb9461ea24278c96fb4f539d610639d))
+
+
+### Security
+
+* a client that never reads cannot exhaust the collab server (DY-922) ([#2081](https://github.com/jaapstronks/deckyard/issues/2081)) ([3e5810b](https://github.com/jaapstronks/deckyard/commit/3e5810b9e83cc81555eb415a223a880048c8b0c9))
+
 ## [1.112.0](https://github.com/jaapstronks/deckyard/compare/v1.111.0...v1.112.0) (2026-12-23)
 
 
