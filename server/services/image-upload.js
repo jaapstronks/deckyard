@@ -37,6 +37,9 @@ import { assertOptionalText } from './sharing-input.js';
  */
 export async function uploadImage({ dataUrl, filename }) {
   assertOptionalText(filename, 'filename');
+  if (typeof dataUrl !== 'string') {
+    throw new ValidationError('dataUrl must be a string.');
+  }
   const { mime, base64 } = parseDataUrl(dataUrl);
   // The providers also store fonts; this door takes images only.
   if (!Object.hasOwn(IMAGE_UPLOAD_MIME_TO_EXT, mime)) {
@@ -44,15 +47,21 @@ export async function uploadImage({ dataUrl, filename }) {
       `Unsupported content type: ${mime} (use ${imageUploadFormatList()})`,
     );
   }
-  // `Buffer.from` skips what it cannot read, which would store a broken file.
-  if (!base64 || /[^A-Za-z0-9+/=]/.test(base64)) {
+  // `Buffer.from` skips a foreign character and stops at padding, which would
+  // store a broken file. Looking for what is wrong instead of matching the whole
+  // shape keeps this a single pass without backtracking over a large payload.
+  if (/[^A-Za-z0-9+/=]|=[^=]|={3}/.test(base64)) {
     throw new ValidationError('The data URL holds no valid base64 content');
+  }
+  const buffer = Buffer.from(base64, 'base64');
+  if (!buffer.length) {
+    throw new ValidationError('The data URL holds an empty file');
   }
   if (!isMediaProviderInitialized()) {
     throw new ServiceUnavailableError('Media storage is not available');
   }
   return getMediaProvider().uploadBuffer({
-    buffer: Buffer.from(base64, 'base64'),
+    buffer,
     // The name ends up in the URL, where a space is not a valid character.
     filename: (filename ?? 'image').trim().replace(/\s+/g, '-'),
     contentType: mime,

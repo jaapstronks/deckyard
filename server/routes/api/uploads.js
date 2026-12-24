@@ -11,6 +11,7 @@ import { getFeatureFlags } from '../../config/flags-snapshot.js';
 import { dispatchRoutes } from '../../utils/router.js';
 import { getDataUrl } from '../../utils/request-validators.js';
 import { uploadImage } from '../../services/image-upload.js';
+import { assertOptionalText } from '../../services/sharing-input.js';
 
 // POST /api/uploads - Server-side upload (for local provider or fallback)
 async function handleUploadCreate({ req, res, authedUser }) {
@@ -31,6 +32,8 @@ async function handleUploadCreate({ req, res, authedUser }) {
   }
 
   try {
+    // Checked here too, so a refusal names the field this route takes.
+    assertOptionalText(originalName, 'originalName');
     const result = await uploadImage({ dataUrl, filename: originalName });
 
     serveJson(res, 201, {

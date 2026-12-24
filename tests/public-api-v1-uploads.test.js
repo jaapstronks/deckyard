@@ -361,6 +361,54 @@ describe('POST /api/v1/uploads', () => {
     await assertRefused(await upload(null), 400, 'bad_request');
   });
 
+  test('only a string is a data URL', async () => {
+    for (const dataUrl of [[PNG_URL], { toString: 1 }]) {
+      await assertRefused(
+        await upload({ dataUrl }),
+        400,
+        'bad_request',
+        /dataUrl must be a string/,
+      );
+    }
+  });
+
+  test('padding is at most two characters, at the very end', async () => {
+    for (const dataUrl of [
+      'data:image/gif;base64,====',
+      'data:image/gif;base64,QUJD=REVG',
+      'data:image/gif;base64,QUJD==REVG',
+      'data:image/gif;base64,QUJD===',
+      'data:image/gif;base64,=QUJD',
+    ]) {
+      await assertRefused(
+        await upload({ dataUrl }),
+        400,
+        'bad_request',
+        /no valid base64 content/,
+      );
+    }
+    for (const [base64, bytes] of [
+      ['QUJD', 3],
+      ['QUI=', 2],
+      ['QQ==', 1],
+    ]) {
+      const res = await upload({ dataUrl: `data:image/gif;base64,${base64}` });
+      assert.equal(res.status, 201, base64);
+      assert.equal(res.body.image.bytes, bytes, base64);
+    }
+  });
+
+  test('content that decodes to nothing is refused', async () => {
+    for (const base64 of ['', '=', '==', 'A', 'A==']) {
+      await assertRefused(
+        await upload({ dataUrl: `data:image/png;base64,${base64}` }),
+        400,
+        'bad_request',
+        /empty file/,
+      );
+    }
+  });
+
   test('a file name is left out or has content', async () => {
     for (const filename of [null, '', 7]) {
       await assertRefused(
@@ -426,8 +474,8 @@ describe('POST /api/v1/uploads', () => {
 });
 
 test('the largest file the default body cap lets through is still parsed', async () => {
-  // The data-URL pattern runs over the whole payload; the size door answers,
-  // not a regular expression that ran out of stack.
+  // The data-URL and base64 patterns run over the whole payload; the size door
+  // answers, not a regular expression that ran out of stack.
   const base64 = 'A'.repeat(24 * 1024 * 1024);
   await assert.rejects(
     uploadImage({ dataUrl: `data:image/png;base64,${base64}` }),

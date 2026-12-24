@@ -2042,7 +2042,7 @@ paths:
         editor uses. Requires the `write` permission.
 
         **Types**: PNG, JPG, GIF, WebP and SVG, by the content type in the data
-        URL. Anything else is a 400.
+        URL. Anything else is a 400, and so is an empty file.
 
         **Size**: an image may be 10 MB on an instance with local storage and
         20 MB with object storage; a larger one is a 400. The whole request
