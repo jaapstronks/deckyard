@@ -123,9 +123,9 @@ function withPath(edition) {
 
 /**
  * Everything an edition needs before it is stored: the installation's gate,
- * the publish gates, the installation's render bundle and one sealed snapshot of the deck. Writes
- * nothing, so the conversion's dry run asks exactly the questions a publish
- * asks.
+ * the publish gates, the installation's render bundle and one sealed snapshot
+ * of the deck. Writes nothing, so the conversion's dry run asks exactly the
+ * questions a publish asks.
  *
  * @param {import('../storage/scope.js').StorageScope} scope
  * @param {object} pres - The stored deck, as loaded in `scope`
@@ -165,10 +165,10 @@ export async function prepareEdition(scope, pres, { rendererStore } = {}) {
 
 /**
  * Seal a loaded deck as the next edition of its series. The steps every
- * edition goes through, whoever asks: the installation's gate, the idempotency key,
- * the revision check, the publish gates, the render bundle, one sealed
- * snapshot and the commit. Who may publish is the caller's question; this
- * function trusts that `pres` was loaded for someone who may.
+ * edition goes through, whoever asks: the installation's gate, the
+ * idempotency key, the revision check, the publish gates, the render bundle,
+ * one sealed snapshot and the commit. Who may publish is the caller's
+ * question; this function trusts that `pres` was loaded for someone who may.
  *
  * @param {import('../storage/scope.js').StorageScope} scope
  * @param {object} pres - The stored deck, as loaded in `scope`

@@ -11,8 +11,7 @@
  *   - both route modules import their publish and unpublish from the one
  *     service, and neither reaches the edition storage itself;
  *   - both routes answer 403 in sandbox mode, 501 without a renderer runner
- *     and 400 without a body, before
- *     anything is read or written;
+ *     and 400 without a body, before anything is read or written;
  *   - the gates (`missing_alt`, `incomplete_slides`) are the service's
  *     `prepareEdition()`, which refuses before the render bundle is opened.
  *
