@@ -704,16 +704,21 @@ const refuse = (code) => async () => {
   throw new RendererBundleError(code, 'refused');
 };
 
-test('renderer-runner: skipped without RENDERER_RUNNER_SOCKET', async () => {
-  const found = await run(
+test('renderer-runner: without RENDERER_RUNNER_SOCKET it warns that publishing is off, not in sandbox', async () => {
+  const noProbe = {
+    openCurrent: () => assert.fail('must not open'),
+    render: () => assert.fail('must not probe'),
+  };
+  const found = await run(rendererRunnerCheck, {}, noProbe);
+  assert.equal(found.status, 'warn');
+  assert.match(found.message, /publishing is off/);
+  assert.match(found.fix, /docs\/ops\/renderer-runner\.md/);
+  const sandbox = await run(
     rendererRunnerCheck,
-    {},
-    {
-      openCurrent: () => assert.fail('must not open'),
-      render: () => assert.fail('must not probe'),
-    },
+    { SANDBOX_MODE: 'true' },
+    noProbe,
   );
-  assert.equal(found.status, 'skip');
+  assert.equal(sandbox.status, 'skip');
 });
 
 test('renderer-runner: red on a TCP spelling, without probing', async () => {

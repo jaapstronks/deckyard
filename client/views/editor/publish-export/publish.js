@@ -162,6 +162,18 @@ export function incompleteSlidesMessage(err) {
 }
 
 /**
+ * Why this installation cannot publish, in the UI language: no renderer
+ * runner is configured (`renderer_runner_not_configured`).
+ * @returns {string}
+ */
+export function publishingOffMessage() {
+  return t(
+    'share.publish.off',
+    'Publishing is not available on this installation: the server part that shows published versions is not set up. Your administrator can do that.',
+  );
+}
+
+/**
  * One idempotency key per deck revision: publishing the same revision again
  * (a double click, a retry after a dropped response) sends the same key, and
  * the server answers with the edition it already made instead of a second one.

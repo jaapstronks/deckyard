@@ -1132,6 +1132,10 @@ paths:
         there are.
 
 
+        Refused with 501 `renderer_runner_not_configured` on an installation
+        without a renderer runner: nothing there could show the edition.
+
+
         **Beta break:** this endpoint used to publish a live link
         `/p/{publishId}-{slug}` with no body. It now requires the body below
         and answers with the edition; `publishId`, `slug` and `ogImageUrl`
@@ -1208,6 +1212,13 @@ paths:
                 $ref: '#/components/schemas/Error'
         '429':
           $ref: '#/components/responses/RateLimited'
+        '501':
+          description: >-
+            `renderer_runner_not_configured`: this installation cannot publish
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
 
     delete:
       operationId: unpublishPresentation

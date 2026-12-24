@@ -151,6 +151,8 @@
   "share.publish.iframeLabel": "iframe",
   "share.publish.linkHelp": "Opens as a document, with the slides one click away. Findable, with a social preview.",
   "share.publish.linkLabel": "Link",
+  "share.publish.off": "Publishing is not available on this installation: the server part that shows published versions is not set up. Your administrator can do that.",
+  "share.publish.offLinks": "Until then, the links below do not open either.",
   "share.publish.publishing": "Publishing…",
   "share.publish.republish": "Publish new version",
   "share.publish.snippets": "Snippets for your own site",

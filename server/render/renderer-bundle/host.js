@@ -12,9 +12,11 @@
 
 import { randomBytes } from 'node:crypto';
 import net from 'node:net';
-import path from 'node:path';
 
-import { envStr } from '../../config/utils.js';
+import {
+  RUNNER_SOCKET_ENV,
+  runnerSocketPath,
+} from '../../config/renderer-runner.js';
 import { RENDERER_BUNDLE_ERRORS, RendererBundleError } from './errors.js';
 import { isRendererHash } from './manifest.js';
 import {
@@ -24,18 +26,12 @@ import {
   readFrame,
 } from './protocol.js';
 
-/** The one setting that connects this installation to a runner. */
-export const RUNNER_SOCKET_ENV = 'RENDERER_RUNNER_SOCKET';
-
 /** The largest request frame the runner accepts, envelope included. */
 export const RUNNER_REQUEST_LIMIT = REQUEST_LIMIT;
 
 /** Queue expiry (40 s), the whole active job (30 s) and the broker's 5 s
  * read and write deadlines, as one absolute bound on a call. */
 export const RUNNER_CALL_TIMEOUT_MS = 80_000;
-
-/** `sun_path` holds 108 bytes including the terminator. */
-const SOCKET_PATH_MAX = 107;
 
 /** The runner's framed refusal codes, mapped onto the closed bundle set (A5).
  * Anything not named here, and a closed connection, is the runner being
@@ -52,23 +48,6 @@ const REFUSAL_KEYS = 'code,ok,requestId,schema';
 
 const unavailable = (message) =>
   new RendererBundleError(RENDERER_BUNDLE_ERRORS.SANDBOX_UNAVAILABLE, message);
-
-/**
- * The configured broker socket, or null. Only an absolute filesystem path
- * names a socket; a `host:port` or URL spelling is not a configuration.
- * @returns {string|null}
- */
-export function runnerSocketPath() {
-  const value = envStr(RUNNER_SOCKET_ENV);
-  if (
-    !value ||
-    !path.isAbsolute(value) ||
-    path.normalize(value) !== value ||
-    Buffer.byteLength(value) > SOCKET_PATH_MAX
-  )
-    return null;
-  return value;
-}
 
 /**
  * Render one edition in the registered bundle `rendererHash`, through the
