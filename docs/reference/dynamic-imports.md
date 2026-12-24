@@ -50,7 +50,7 @@ about twice that; half are JSDoc type annotations like
 | `ioredis`                                             | `server/utils/redis-client.js`      | `isRedisConfigured()`                                                                                     |
 | `bullmq`                                              | `server/jobs/queue/connection.js`   | same gate, paired                                                                                         |
 | `@aws-sdk/client-s3`, `@aws-sdk/s3-request-presigner` | `server/media/s3.js`                | `isS3Configured()`; `s3.js` itself is loaded dynamically from `server/media/index.js` for the same reason |
-| `@hocuspocus/server`, `crossws/adapters/node`         | `server/collab/mount.js`            | `isCollabEnabled()` — a disabled install never loads the collab dependency tree                           |
+| `@hocuspocus/server`, `crossws/adapters/node`, `ws`   | `server/collab/mount.js`            | `isCollabEnabled()` — a disabled install never loads the collab dependency tree                           |
 | `dompurify`, `jsdom`                                  | `shared/sanitize.js`                | `initSanitizer()`: the slide-HTML sanitizer for custom-HTML slide types, Node only                        |
 
 A package that is imported **statically** anywhere stays a hard `dependency`
@@ -110,7 +110,9 @@ untangling as a design change, never as a find-and-replace.
   Current set: `@aws-sdk/client-s3` + `@aws-sdk/s3-request-presigner` (S3
   media), `puppeteer-core` (Chrome exports), `pptxgenjs` (PPTX export),
   `bullmq` + `ioredis` (Redis job queue),
-  `@hocuspocus/server` + `crossws` (live collaboration). A package that is
+  `@hocuspocus/server` + `crossws` + `ws` (live collaboration; `ws` is declared
+  because crossws otherwise serves from a bundled copy that no lockfile or
+  advisory scan sees). A package that is
   _statically_ imported (e.g. `openid-client`) stays a hard `dependency` even
   if its feature is off, because loading the module pulls it in regardless.
 
