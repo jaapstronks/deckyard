@@ -45,6 +45,9 @@ const { REVOKE_CONTEXT, openRevokeMessageModal } =
 const { countActiveLinks, describeShareStatus } =
   await import('../client/views/editor/modals/share-modal/share-status.js');
 
+const { MAX_SHARE_LINK_LABEL_LENGTH } =
+  await import('../shared/constants/share-links.js');
+
 const DAY = 24 * 60 * 60 * 1000;
 const HOUR = 60 * 60 * 1000;
 const inFuture = (ms) => new Date(Date.now() + ms).toISOString();
@@ -147,6 +150,14 @@ test('label and password fold under "More options"; access stays visible', () =>
       `${cls} is not folded`,
     );
   }
+  handle.close();
+});
+
+test('the label field stops where the server refuses', () => {
+  const handle = open();
+  const label = guests().querySelector('.share-label-input');
+  assert.equal(label.maxLength, MAX_SHARE_LINK_LABEL_LENGTH);
+  assert.equal(label.maxLength, 255);
   handle.close();
 });
 

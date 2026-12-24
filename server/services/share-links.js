@@ -10,7 +10,6 @@ import {
   listShareLinks,
   revokeAllShareLinks,
   revokeShareLink,
-  updateShareLink,
 } from '../storage/share-links/index.js';
 import { assertSharingEnabled } from '../sandbox/sharing.js';
 import {
@@ -19,6 +18,7 @@ import {
   ValidationError,
 } from '../utils/errors.js';
 import { isValidShareLinkPermission } from '../../shared/constants/permissions.js';
+import { MAX_SHARE_LINK_LABEL_LENGTH } from '../../shared/constants/share-links.js';
 import { getAppBaseUrl } from '../config/utils.js';
 import { shareLinkPath } from '../utils/request-url.js';
 import { loadPresentationForActor } from './presentations.js';
@@ -28,8 +28,6 @@ const EXPIRY_TIMESTAMP =
   /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
 /** `max_uses` is a Postgres integer. */
 export const MAX_SHARE_LINK_USES = 2 ** 31 - 1;
-/** The width of the `label` column. */
-export const MAX_SHARE_LINK_LABEL_LENGTH = 255;
 export const REGISTRATION_MODES = ['open', 'invite_only'];
 
 /**
@@ -207,23 +205,4 @@ export async function revokeAllShareLinksForActor(
   );
   if (!result.ok) throwStorageFailure(result);
   return result.count;
-}
-
-/** Update a link's settings on a managed deck. */
-export async function updateShareLinkForActor(
-  scope,
-  identity,
-  presentationId,
-  linkId,
-  updates,
-) {
-  const { id, deckScope } = await loadManagedDeck(
-    scope,
-    identity,
-    presentationId,
-  );
-  await requireDeckLink(deckScope, id, linkId);
-  const result = await updateShareLink(deckScope, linkId, updates);
-  if (!result.ok) throwStorageFailure(result);
-  return result.shareLink;
 }

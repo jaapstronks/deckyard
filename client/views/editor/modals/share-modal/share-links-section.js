@@ -14,6 +14,7 @@ import {
   REVOKE_CONTEXT,
 } from '../revoke-message-modal.js';
 import { h } from '../../../../lib/dom/index.js';
+import { MAX_SHARE_LINK_LABEL_LENGTH } from '../../../../../shared/constants/share-links.js';
 
 /**
  * Create the share links section component.
@@ -95,6 +96,7 @@ export function createShareLinksSection({
 
   const labelInput = h('input', {
     class: 'form-input share-label-input',
+    maxlength: MAX_SHARE_LINK_LABEL_LENGTH,
     placeholder: t(
       'share.label.placeholder',
       'Optional label (e.g., "For client review")',
