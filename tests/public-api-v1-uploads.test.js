@@ -398,15 +398,34 @@ describe('POST /api/v1/uploads', () => {
     }
   });
 
-  test('content that decodes to nothing is refused', async () => {
-    for (const base64 of ['', '=', '==', 'A', 'A==']) {
+  test('base64 that is not in groups of four is refused', async () => {
+    for (const base64 of [
+      'QQ',
+      'QQ=',
+      'QUJD=',
+      'QUJD==',
+      'QUJDR',
+      '=',
+      '==',
+      'A',
+      'A==',
+    ]) {
       await assertRefused(
-        await upload({ dataUrl: `data:image/png;base64,${base64}` }),
+        await upload({ dataUrl: `data:image/gif;base64,${base64}` }),
         400,
         'bad_request',
-        /empty file/,
+        /no valid base64 content/,
       );
     }
+  });
+
+  test('a data URL without content is an empty file', async () => {
+    await assertRefused(
+      await upload({ dataUrl: 'data:image/png;base64,' }),
+      400,
+      'bad_request',
+      /empty file/,
+    );
   });
 
   test('a file name is left out or has content', async () => {
