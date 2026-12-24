@@ -4,6 +4,13 @@ Notable changes to Deckyard. The format follows
 [Keep a Changelog](https://keepachangelog.com/); given the project's pace,
 entries are grouped per release rather than exhaustively listed.
 
+## [1.113.0](https://github.com/jaapstronks/deckyard/compare/v1.112.1...v1.113.0) (2026-12-24)
+
+
+### Added
+
+* upload an image through the public API (DY-916) ([#2086](https://github.com/jaapstronks/deckyard/issues/2086)) ([430a47c](https://github.com/jaapstronks/deckyard/commit/430a47c563f6294c02eefb4613841fd09ace2198))
+
 ## [1.112.1](https://github.com/jaapstronks/deckyard/compare/v1.112.0...v1.112.1) (2026-12-24)
 
 
