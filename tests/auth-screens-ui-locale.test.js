@@ -1,7 +1,7 @@
 /**
  * The four sign-in screens speak the visitor's language: sign-in, magic link,
  * forgot password and reset password. Without a saved preference and without
- * `?locale=` that is the browser's, like the share viewer (D322), and it is
+ * `?locale=` that is the browser's, like the share viewer, and it is
  * never saved. The skip link, the first Tab stop on those screens, follows.
  *
  * The dictionaries are the shipped ones, read from disk. `client/app.js`
