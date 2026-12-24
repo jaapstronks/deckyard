@@ -47,12 +47,18 @@ export async function uploadImage({ dataUrl, filename }) {
       `Unsupported content type: ${mime} (use ${imageUploadFormatList()})`,
     );
   }
-  // Canonical base64 only: groups of four, `=` only to fill the last one.
-  // `Buffer.from` skips a foreign character, stops at padding and drops a last
-  // character that is no whole byte, which would store a broken file. Looking
-  // for what is wrong instead of matching the whole shape keeps this a single
-  // pass without backtracking over a large payload.
-  if (base64.length % 4 !== 0 || /[^A-Za-z0-9+/=]|=[^=]|={3}/.test(base64)) {
+  // Only the base64 an encoder writes, so one spelling per file: groups of
+  // four, `=` only to fill the last one, and zeros in the bits that group
+  // leaves unused. `Buffer.from` skips a foreign character, stops at padding,
+  // drops a last character that is no whole byte and ignores the unused bits.
+  // Looking for what is wrong instead of matching the whole shape keeps this a
+  // single pass without backtracking over a large payload; the unused bits sit
+  // in the one character before the padding.
+  if (
+    base64.length % 4 !== 0 ||
+    /[^A-Za-z0-9+/=]|=[^=]|={3}/.test(base64) ||
+    /[^AQgw]==|[^AEIMQUYcgkosw048=]=$/.test(base64.slice(-3))
+  ) {
     throw new ValidationError('The data URL holds no valid base64 content');
   }
   const buffer = Buffer.from(base64, 'base64');

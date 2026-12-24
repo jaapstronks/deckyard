@@ -419,6 +419,18 @@ describe('POST /api/v1/uploads', () => {
     }
   });
 
+  test('unused bits in the last group are zero, as an encoder writes them', async () => {
+    // Each decodes to the same bytes as a value that is accepted.
+    for (const base64 of ['QR==', 'Qf==', 'QUF=', 'QUJDQR==']) {
+      await assertRefused(
+        await upload({ dataUrl: `data:image/gif;base64,${base64}` }),
+        400,
+        'bad_request',
+        /no valid base64 content/,
+      );
+    }
+  });
+
   test('a data URL without content is an empty file', async () => {
     await assertRefused(
       await upload({ dataUrl: 'data:image/png;base64,' }),

@@ -2069,11 +2069,12 @@ paths:
               properties:
                 dataUrl:
                   type: string
-                  pattern: '^data:image/(png|jpeg|gif|webp|svg\+xml);base64,(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{4}|[A-Za-z0-9+/]{3}=|[A-Za-z0-9+/]{2}==)$'
+                  pattern: '^data:image/(png|jpeg|gif|webp|svg\+xml);base64,(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{4}|[A-Za-z0-9+/]{2}[AEIMQUYcgkosw048]=|[A-Za-z0-9+/][AQgw]==)$'
                   description: >-
                     The image as `data:<content type>;base64,<bytes>`, with the
-                    base64 on one line and padded with `=` to groups of four
-                    characters.
+                    base64 as an encoder writes it: on one line, padded with `=`
+                    to groups of four characters, and with zeros in the bits the
+                    last group leaves unused.
                 filename:
                   type: string
                   minLength: 1
