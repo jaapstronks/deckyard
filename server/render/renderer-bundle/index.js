@@ -22,12 +22,7 @@ export {
   listRendererBundles,
   openRendererBundle,
 } from './store.js';
-export {
-  RUNNER_REQUEST_LIMIT,
-  RUNNER_SOCKET_ENV,
-  renderEditionInBundle,
-  runnerSocketPath,
-} from './host.js';
+export { RUNNER_REQUEST_LIMIT, renderEditionInBundle } from './host.js';
 export {
   CURRENT_RENDERER_STORE,
   openCurrentRendererBundle,

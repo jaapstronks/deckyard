@@ -54,7 +54,7 @@ The editions tables are described in [`publication-editions.md`](publication-edi
 
 `POST /api/presentations/:id/publish` with `{ expectedRevision, idempotencyKey }`:
 
-1. **Sandbox refuses outright** (403), before the body is read. A guest owns a private deck and could otherwise push arbitrary content onto a public domain.
+1. **The installation's gate**, before the body is read (`assertPublishingEnabled()`). Sandbox refuses outright (403): a guest owns a private deck and could otherwise push arbitrary content onto a public domain. Without a configured renderer runner (`RENDERER_RUNNER_SOCKET`) publishing refuses with 501 `renderer_runner_not_configured`: nothing else renders an edition, so its link would never open. A configured runner that is down does not refuse; the link works once it is back.
 2. `expectedRevision` must be a revision and `idempotencyKey` 1-200 characters (400 `invalid`).
 3. The deck is loaded for an actor with **write** access (`loadPresentationForActor`): owner, creator, a collaborator with `edit`/`admin`, or an organization member on an organization deck. A read-only actor gets 403; a deck of another organization 404.
 4. The key is scoped to the actor (`actor:<userId>:<key>`), so two users who both send `1` publish two editions. A retry of the same request (same deck and revision) answers **200** with the edition its first attempt made; the same key for another request is 409 `idempotency_key_reused`.
@@ -104,6 +104,8 @@ Then `listLatestPublicEditions` lists the newest public edition of each series, 
 - **One first edition per deck**, made through `createEdition()` under the key `migration:<deckId>`, at the deck's current revision and with the conversion time as its publication time. Several old ids of one deck all link to it.
 - **Blocked, never skipped**: a row whose deck is gone (`source_missing`), in the trash (`source_trashed`) or now in another organization (`organization_mismatch`), or that a publish gate or the sealing refuses (its own code and details), is reported and stays unconverted. Its old link is a 404 until the operator fixes the deck and runs `--apply` again.
 - **Idempotent**: a second run reports `already_linked`; a run interrupted between the edition and its links finishes them.
+
+**Without a renderer runner the run stops** at the first deck with `renderer_runner_not_configured` and converts nothing: the new links would not open. Connect the runner first.
 
 The report is JSON on stdout (one line per old id: `outcome`, `reason`, `details`, `edition`) with a summary on stderr; the exit code is 2 while a row is blocked. Afterwards `node scripts/sweep-published-previews.js --check` and `--apply` remove the preview images the old publications left on a remote media origin.
 

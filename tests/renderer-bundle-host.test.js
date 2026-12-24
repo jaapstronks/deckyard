@@ -24,8 +24,8 @@ import {
   EDITION_INPUT_SCHEMA,
   RENDERER_BUNDLE_ERRORS,
   renderEditionInBundle,
-  runnerSocketPath,
 } from '../server/render/renderer-bundle/index.js';
+import { runnerSocketPath } from '../server/config/renderer-runner.js';
 import {
   REQUEST_LIMIT,
   RESPONSE_SCHEMA,

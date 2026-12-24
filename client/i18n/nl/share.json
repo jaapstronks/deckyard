@@ -151,6 +151,8 @@
   "share.publish.iframeLabel": "iframe",
   "share.publish.linkHelp": "Opent als document, met de dia's één klik verder. Vindbaar, met social preview.",
   "share.publish.linkLabel": "Link",
+  "share.publish.off": "Publiceren kan op deze installatie niet: het serveronderdeel dat gepubliceerde versies toont, is niet ingesteld. Je beheerder kan dat doen.",
+  "share.publish.offLinks": "Tot die tijd openen de links hieronder ook niet.",
   "share.publish.publishing": "Publiceren…",
   "share.publish.republish": "Nieuwe versie publiceren",
   "share.publish.snippets": "Snippets voor je eigen site",

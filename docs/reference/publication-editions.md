@@ -40,7 +40,7 @@ Restore versions (`presentation_versions`) are unrelated: an edition is never de
 
 `publishEdition()` in `server/services/publish-edition.js` takes a scope, an identity and `{presentationId, expectedRevision, idempotencyKey}`; `createEdition()` is the same from step 3 on, for a deck the caller already loaded (the conversion has no acting user):
 
-1. Sandbox refusal, then input validation.
+1. The installation's gate (`assertPublishingEnabled()`: sandbox, or no renderer runner configured), then input validation.
 2. Load the deck for an actor with `write` access (`loadPresentationForActor`). The caller's key is stored as `actor:<userId>:<key>`, so keys of two users never meet; the conversion's keys are `migration:<deckId>`.
 3. **Idempotency first.** If the organization already has an edition under this key, the same request (same deck, revision and destination, compared by `editionRequestHash()`) gets that edition back with `replayed: true`, even when the deck has moved on since. Any other request under the key is refused with `idempotency_key_reused` (409).
 4. A deck that is no longer at `expectedRevision` is refused with `conflict` (409) before anything is prepared.

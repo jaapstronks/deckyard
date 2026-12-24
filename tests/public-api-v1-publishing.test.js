@@ -22,6 +22,8 @@ import assert from 'node:assert/strict';
 import { userIdFor, userRows } from './helpers/identity-fixtures.js';
 import { Readable } from 'node:stream';
 
+// Publishing asks for a configured runner; nothing here connects to it.
+process.env.RENDERER_RUNNER_SOCKET = '/run/deckyard-render/broker.sock';
 process.env.AUTH_SECRET = ['deckyard', 'test', 'auth']
   .join('-')
   .padEnd(40, '0');

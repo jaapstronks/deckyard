@@ -10,8 +10,8 @@
  *
  *   - both route modules import their publish and unpublish from the one
  *     service, and neither reaches the edition storage itself;
- *   - both routes answer 403 in sandbox mode and 400 without a body, before
- *     anything is read or written;
+ *   - both routes answer 403 in sandbox mode, 501 without a renderer runner
+ *     and 400 without a body, before anything is read or written;
  *   - the gates (`missing_alt`, `incomplete_slides`) are the service's
  *     `prepareEdition()`, which refuses before the render bundle is opened.
  *
@@ -30,6 +30,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { Readable } from 'node:stream';
 
+// Publishing asks for a configured runner; nothing here connects to it.
+process.env.RENDERER_RUNNER_SOCKET = '/run/deckyard-render/broker.sock';
 process.env.AUTH_SECRET = ['deckyard', 'test', 'auth']
   .join('-')
   .padEnd(40, '0');
@@ -51,7 +53,8 @@ const { handlePublishing } =
   await import('../server/routes/public-api/v1/publishing.js');
 const { handlePublish: handleInternalPublish } =
   await import('../server/routes/api/publish.js');
-const { prepareEdition } =
+const { getFeatureFlags } = await import('../server/config/flags-snapshot.js');
+const { assertPublishingEnabled, createEdition, prepareEdition } =
   await import('../server/services/publish-edition.js');
 const { RENDERER_BUNDLE_ERRORS } =
   await import('../server/render/renderer-bundle/index.js');
@@ -250,6 +253,82 @@ test('both routes refuse in sandbox mode with 403, before the body or the deck i
   // The v1 envelope: a machine code, no internal `ok:false`.
   assert.equal(v1.res.body.error, 'forbidden');
   assertNothingWritten(db);
+});
+
+test('without a renderer runner nothing publishes: both routes 501, the shared steps refuse, nothing is written', async () => {
+  const db = await installDb();
+  const configured = process.env.RENDERER_RUNNER_SOCKET;
+  const scope = testScope(REPO_ROOT, { actorEmail: KEY_OWNER });
+  const refused = (err) => {
+    assert.equal(getStatusCode(err), 501);
+    assert.equal(err.code, 'renderer_runner_not_configured');
+    assert.match(err.message, /RENDERER_RUNNER_SOCKET/);
+    return true;
+  };
+  try {
+    // Unset, and a spelling that names no socket.
+    for (const value of [undefined, '127.0.0.1:4178']) {
+      if (value === undefined) delete process.env.RENDERER_RUNNER_SOCKET;
+      else process.env.RENDERER_RUNNER_SOCKET = value;
+      const internal = await internalPublish(DECK_ID);
+      assert.equal(internal.statusCode, 501);
+      assert.equal(internal.json().error, 'renderer_runner_not_configured');
+      const v1 = makeV1Ctx('POST', DECK_ID);
+      assert.equal(await handlePublishing(v1), true);
+      assert.equal(v1.res.statusCode, 501);
+      assert.equal(v1.res.body.error, 'renderer_runner_not_configured');
+      await assert.rejects(prepare(db), refused);
+      await assert.rejects(
+        createEdition(scope, storedDeck(db, DECK_ID), {
+          expectedRevision: 1,
+          idempotencyKey: 'migration:x',
+        }),
+        refused,
+      );
+    }
+  } finally {
+    process.env.RENDERER_RUNNER_SOCKET = configured;
+  }
+  assertNothingWritten(db);
+});
+
+test('the client flag says the same as the gate: sandbox, no runner, runner', () => {
+  const configured = process.env.RENDERER_RUNNER_SOCKET;
+  const both = () => {
+    let allowed = true;
+    try {
+      assertPublishingEnabled();
+    } catch {
+      allowed = false;
+    }
+    assert.equal(getFeatureFlags().enablePublishing, allowed);
+    return allowed;
+  };
+  try {
+    assert.equal(both(), true);
+    process.env.SANDBOX_MODE = 'true';
+    assert.equal(both(), false);
+    delete process.env.SANDBOX_MODE;
+    delete process.env.RENDERER_RUNNER_SOCKET;
+    assert.equal(both(), false);
+  } finally {
+    delete process.env.SANDBOX_MODE;
+    process.env.RENDERER_RUNNER_SOCKET = configured;
+  }
+});
+
+test('MCP has no way to publish', async () => {
+  // Every edition goes through the service above; a tool that reached it would
+  // have to import it.
+  const dir = path.join(REPO_ROOT, 'server/mcp');
+  for (const file of await fs.readdir(dir, { recursive: true })) {
+    if (!file.endsWith('.js')) continue;
+    assert.doesNotMatch(
+      await fs.readFile(path.join(dir, file), 'utf8'),
+      /publish-edition\.js|storage\/editions\.js/,
+      file,
+    );
+  }
 });
 
 test('both routes refuse a publish without expectedRevision or idempotencyKey with 400', async () => {

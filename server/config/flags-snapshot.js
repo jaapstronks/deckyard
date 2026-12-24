@@ -28,6 +28,7 @@ import {
   isNotionEnabled,
 } from './features.js';
 import { getBranding } from './branding.js';
+import { publishingAvailable } from './renderer-runner.js';
 import { trashRetentionDays } from './retention.js';
 
 export function getFeatureFlags() {
@@ -62,6 +63,9 @@ export function getFeatureFlags() {
     // Sharing between people (D181): off in sandbox. The client greys out every
     // sharing entry with one sentence of why, rather than hiding it.
     enableSharing: sharingEnabled(),
+    // Off without a renderer runner: the client says so on the Public tab
+    // instead of offering a publish the server refuses.
+    enablePublishing: publishingAvailable(),
     imagekitOnly,
     imagekitConfigured,
     enableAi,

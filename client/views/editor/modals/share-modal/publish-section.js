@@ -9,6 +9,9 @@
  * the same edition, frameable. Both are shown as equal rows, with the iframe
  * snippet folded underneath, and one language picker drives all of them.
  *
+ * Where the installation cannot publish (`publishingEnabled()`), the tab says
+ * so and its Publish button is disabled. Unpublish stays: the server allows it.
+ *
  * Publishing produces the same standalone page you can also download from
  * Export → HTML, so a cross-reference points at that offline twin.
  */
@@ -17,12 +20,14 @@ import { t } from '../../../../lib/ui-i18n.js';
 import { confirmModal } from '../../../../lib/dom/modal.js';
 import { h } from '../../../../lib/dom/index.js';
 import { createInlineError } from '../../../../lib/dom/inline-error.js';
+import { publishingEnabled } from '../../../../lib/state/features.js';
 import { getLangDisplayName } from '../../../../../shared/i18n-utils.js';
 import {
   buildPublishedLinks,
   incompleteSlidesMessage,
   isPublished,
   missingAltMessage,
+  publishingOffMessage,
 } from '../../publish-export/publish.js';
 
 /**
@@ -84,6 +89,8 @@ export function createPublishSection({
         publishError.show(missingAltMessage(e, { pres, slideTypes }));
       } else if (e?.code === 'incomplete_slides') {
         publishError.show(incompleteSlidesMessage(e));
+      } else if (e?.code === 'renderer_runner_not_configured') {
+        publishError.show(publishingOffMessage());
       } else if (e?.code === 'conflict') {
         publishError.show(
           t(
@@ -300,11 +307,29 @@ export function createPublishSection({
     });
     section.append(title, help);
 
-    if (!isPublished(pres)) {
+    const canPublish = publishingEnabled();
+    const published = isPublished(pres);
+    if (!canPublish) {
+      const reason = [publishingOffMessage()];
+      if (published) {
+        reason.push(
+          t(
+            'share.publish.offLinks',
+            'Until then, the links below do not open either.',
+          ),
+        );
+      }
+      section.append(
+        h('div', { class: 'help sharing-off-note', text: reason.join(' ') }),
+      );
+    }
+
+    if (!published) {
       const publishBtn = h('button', {
         class: 'btn btn-primary',
         type: 'button',
         text: t('editor.publish.publish', 'Publish'),
+        disabled: !canPublish,
         onclick: () => publishNow(publishBtn),
       });
       section.append(
@@ -323,6 +348,7 @@ export function createPublishSection({
       class: 'btn btn-primary',
       type: 'button',
       text: t('share.publish.republish', 'Publish new version'),
+      disabled: !canPublish,
       onclick: () => publishNow(republishBtn),
     });
     actions.append(republishBtn);
