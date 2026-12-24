@@ -4,6 +4,13 @@ Notable changes to Deckyard. The format follows
 [Keep a Changelog](https://keepachangelog.com/); given the project's pace,
 entries are grouped per release rather than exhaustively listed.
 
+## [1.113.1](https://github.com/jaapstronks/deckyard/compare/v1.113.0...v1.113.1) (2026-12-24)
+
+
+### Fixed
+
+* an issued share link can no longer be changed (DY-918) ([#2088](https://github.com/jaapstronks/deckyard/issues/2088)) ([f2296df](https://github.com/jaapstronks/deckyard/commit/f2296dfd73669e83c05f8025c6d13c8de979f4e4))
+
 ## [1.113.0](https://github.com/jaapstronks/deckyard/compare/v1.112.1...v1.113.0) (2026-12-24)
 
 
