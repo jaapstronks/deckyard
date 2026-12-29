@@ -1,18 +1,5 @@
 /* Matrix/SWOT slide (2×2 quadrant grid) */
 
-/* Tone-based cells read the series palette roles */
-.slide-matrix {
-  /* Primary/positive tone uses first series color (teal in the default palette) */
-  --matrix-positive-bg: var(--slide-chart-0);
-  --matrix-positive-text: var(--slide-chart-0);
-  /* Negative tone uses third series color (olive/amber in the default palette) */
-  --matrix-negative-bg: var(--slide-chart-2);
-  --matrix-negative-text: var(--slide-chart-2);
-  /* Neutral tone uses fifth series color (muted gray) */
-  --matrix-neutral-bg: var(--slide-chart-4);
-  --matrix-neutral-text: var(--slide-chart-4);
-}
-
 .slide-matrix .slide-inner {
   justify-content: flex-start;
 }
@@ -123,7 +110,29 @@
   display: flex;
   flex-direction: column;
   padding: var(--slide-card-padding);
-  background: rgba(255, 255, 255, 0.6);
+  /* An opaque light plane of its own (`on-surface-light` in the markup), so
+     nothing in the cell depends on the slide's ground
+     (docs/reference/nested-surfaces.md). The tone tints that plane, and what
+     carries the tone on it is the tone mixed into the cell's own text colour:
+     35% keeps a title at 4.5:1 and 50% a bullet at 3:1 whatever colour a theme
+     feeds (tests/matrix-cell-contrast.test.js). */
+  --matrix-tone: var(--slide-accent);
+  --matrix-tone-text: color-mix(
+    in srgb,
+    var(--matrix-tone) 35%,
+    var(--surface-text)
+  );
+  --matrix-tone-marker: color-mix(
+    in srgb,
+    var(--matrix-tone) 50%,
+    var(--surface-text)
+  );
+  --surface-link: color-mix(
+    in srgb,
+    var(--slide-accent) 35%,
+    var(--surface-text)
+  );
+  background: var(--slide-surface-raised);
   border: 2px solid var(--slide-border-light);
   overflow: hidden;
 }
@@ -152,20 +161,31 @@
     var(--slide-radius-md) var(--slide-radius-sm);
 }
 
-/* Tone-based color coding using theme colors */
+/* A tone is one colour from the series palette; the tint, the edge, the title
+   and the bullets all derive from it. */
 .slide-matrix .matrix-cell[data-tone='positive'] {
-  background: color-mix(in srgb, var(--matrix-positive-bg) 12%, transparent);
-  border-color: color-mix(in srgb, var(--matrix-positive-bg) 25%, transparent);
+  --matrix-tone: var(--slide-chart-0);
 }
 
 .slide-matrix .matrix-cell[data-tone='negative'] {
-  background: color-mix(in srgb, var(--matrix-negative-bg) 12%, transparent);
-  border-color: color-mix(in srgb, var(--matrix-negative-bg) 22%, transparent);
+  --matrix-tone: var(--slide-chart-2);
 }
 
 .slide-matrix .matrix-cell[data-tone='neutral'] {
-  background: color-mix(in srgb, var(--matrix-neutral-bg) 12%, transparent);
-  border-color: color-mix(in srgb, var(--matrix-neutral-bg) 22%, transparent);
+  --matrix-tone: var(--slide-chart-4);
+}
+
+.slide-matrix .matrix-cell:not([data-tone='default']) {
+  background: color-mix(
+    in srgb,
+    var(--matrix-tone) 12%,
+    var(--slide-surface-raised)
+  );
+  border-color: color-mix(
+    in srgb,
+    var(--matrix-tone) 25%,
+    var(--slide-surface-raised)
+  );
 }
 
 /* Cell title */
@@ -180,17 +200,8 @@
   color: var(--slide-on-surface);
 }
 
-/* Tone-based title color hints using theme colors */
-.slide-matrix .matrix-cell[data-tone='positive'] .cell-title {
-  color: var(--matrix-positive-text);
-}
-
-.slide-matrix .matrix-cell[data-tone='negative'] .cell-title {
-  color: var(--matrix-negative-text);
-}
-
-.slide-matrix .matrix-cell[data-tone='neutral'] .cell-title {
-  color: var(--matrix-neutral-text);
+.slide-matrix .matrix-cell:not([data-tone='default']) .cell-title {
+  color: var(--matrix-tone-text);
 }
 
 /* Markdown body */
@@ -234,20 +245,7 @@
 }
 
 .slide-matrix .cell-body ul li::marker {
-  color: var(--slide-accent);
-}
-
-/* Tone-based marker colors using theme colors */
-.slide-matrix .matrix-cell[data-tone='positive'] .cell-body ul li::marker {
-  color: var(--matrix-positive-text);
-}
-
-.slide-matrix .matrix-cell[data-tone='negative'] .cell-body ul li::marker {
-  color: var(--matrix-negative-text);
-}
-
-.slide-matrix .matrix-cell[data-tone='neutral'] .cell-body ul li::marker {
-  color: var(--matrix-neutral-text);
+  color: var(--matrix-tone-marker);
 }
 
 .slide-matrix .cell-body a {
@@ -261,23 +259,6 @@
 
 .slide-matrix .cell-body a:hover {
   text-decoration-color: transparent;
-}
-
-/* Background-specific adjustments for lime background */
-.slide-matrix.slide-bg-lime .matrix-cell {
-  background: rgba(255, 255, 255, 0.7);
-}
-
-.slide-matrix.slide-bg-lime .matrix-cell[data-tone='positive'] {
-  background: color-mix(in srgb, var(--matrix-positive-bg) 15%, white 85%);
-}
-
-.slide-matrix.slide-bg-lime .matrix-cell[data-tone='negative'] {
-  background: color-mix(in srgb, var(--matrix-negative-bg) 14%, white 86%);
-}
-
-.slide-matrix.slide-bg-lime .matrix-cell[data-tone='neutral'] {
-  background: color-mix(in srgb, var(--matrix-neutral-bg) 14%, white 86%);
 }
 
 /* Responsive adjustments */

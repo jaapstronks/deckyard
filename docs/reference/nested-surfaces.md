@@ -135,7 +135,10 @@ those is asking for a `--slide-marker-color` of its own.
 Every bullet a slide type draws on the slide's own ground reads this token:
 the list slide's dot and the `::marker` of a markdown list in the content,
 image-text, image-set and comparison slides. A bullet on a surface the type
-paints itself, like a matrix cell, is not on that ground and does not.
+paints itself is not on that ground and does not: a matrix cell mixes its tone
+into the cell's own text colour instead, 50% for the bullet (3:1) and 35% for
+the title (4.5:1). `tests/matrix-cell-contrast.test.js` measures both in a
+browser.
 
 A **numbered** marker is deliberately not included. It is a filled disc with a
 number on it, so it is text-on-a-surface, and that number already reads via

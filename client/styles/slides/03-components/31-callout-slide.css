@@ -9,8 +9,7 @@
 .slide-callout {
   --callout-tone: var(--slide-color-positive);
   /* The panel tint and its edge are derived from the tone rather than stored,
-     so they follow it on any ground and no variant needs a second colour.
-     Same pattern as matrix-slide's cell tints. */
+     so they follow it on any ground and no variant needs a second colour. */
   --callout-surface: color-mix(in srgb, var(--callout-tone) 10%, transparent);
   --callout-edge: color-mix(in srgb, var(--callout-tone) 24%, transparent);
 }

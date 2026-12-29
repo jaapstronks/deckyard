@@ -31,7 +31,7 @@ function cellHtml(cell, idx) {
     : '';
 
   return `
-    <div class="matrix-cell" data-position="${position}" data-tone="${tone}" role="region" aria-label="${escapeHtml(title || `Cell ${idx + 1}`)}" data-inline-item="cells" data-inline-item-index="${idx}">
+    <div class="matrix-cell on-surface-light" data-position="${position}" data-tone="${tone}" role="region" aria-label="${escapeHtml(title || `Cell ${idx + 1}`)}" data-inline-item="cells" data-inline-item-index="${idx}">
       ${titleHtml}
       ${bodyHtml}
     </div>

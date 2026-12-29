@@ -88,7 +88,7 @@ test('the reader marks each item <li> with its own semantic enum', () => {
     type: 'matrix-slide',
     content: { title: 'M', cells: [{ title: 'C', body: 'c' }] },
   });
-  assert.match(canvas, /class="matrix-cell"[^>]* data-tone="default"/);
+  assert.match(canvas, /class="matrix-cell[ "][^>]* data-tone="default"/);
 });
 
 test('the canvas root carries the same attribute, from the declaration', () => {

@@ -120,15 +120,6 @@ test('both rules that set the token use the one share', () => {
 });
 
 test('no bullet on the slide ground reads the raw accent', () => {
-  // A `::marker` on a surface the type paints itself is not on the slide's
-  // ground, so the slide's marker token is the wrong colour for it.
-  const OWN_SURFACE = new Map([
-    [
-      '01-layout-and-title/88-matrix-slide.css',
-      'the list sits in a matrix cell, a surface with its own tone colours',
-    ],
-  ]);
-
   const offenders = [];
   const reading = [];
   for (const file of walkFiles(SLIDES_CSS, { extensions: ['.css'] })) {
@@ -139,7 +130,6 @@ test('no bullet on the slide ground reads the raw accent', () => {
       const body = m[2];
       if (/color:\s*var\(--slide-marker-color\b/.test(body)) reading.push(rel);
       if (!/color:\s*var\(--slide-accent\)/.test(body)) continue;
-      if (OWN_SURFACE.has(rel)) continue;
       offenders.push(`${rel}: ${selector}`);
     }
   }
