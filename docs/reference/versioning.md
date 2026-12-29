@@ -289,6 +289,8 @@ Release 1.110.0 applies it to a `security!:` title: a new deck needs an owner wi
 
 Release 1.111.0 applies it to a `security!:` title again: an API key works only while its owner has an account, and on a multi-organization instance a current membership of the key's organization. A key made for an address without a user, and every key on an installation with authentication off where no user was added, answers 401 on every request until a user with that address exists.
 
+Release 1.114.0 applies it to a `fix!:` title again for the renderer runner: every load path of its host-side processes stays inside the installation (a crun without a plugin directory or user-name lookup, a check of the mapped libraries for every job). A runner host needs a fresh installation from this release, which changes its `runnerId`; an installed runner keeps working until then, and nothing changes in the webapp or in a fork's own code.
+
 When editing the Release PR body, preserve the generated robot introduction, separators and Release Please footer. The bot parses that wrapper to recognize the merged PR and publish its tag; correct version files and green CI alone do not establish that publication will run. If the wrapper was removed, restore it on the merged PR, close any duplicate release PR and rerun the release-please job before deploying.
 
 During a lane handoff, a release claim may be transferred explicitly by the maintainer. Record the new owner in the shared queue before continuing the release review and its deployment steps.
