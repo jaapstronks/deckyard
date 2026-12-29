@@ -1,5 +1,5 @@
 /**
- * Dates and times on screen follow one rule (`docs/developer/dates.md`, DY-932).
+ * Dates and times on screen follow one rule (`docs/developer/dates.md`).
  *
  * The three formatters this module replaced each wrote a month in digits
  * ("22-12-2026", "15-1"), counted a day as 24 hours, so something from 47

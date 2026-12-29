@@ -23,7 +23,7 @@
  * sets, so the locales spelled one concept up to three ways and never
  * pluralized. `formatRelativeTime` now asks `Intl.RelativeTimeFormat`, and
  * the two tests after it pin that no other module builds relative time and
- * no locale carries a key for it. One word is the exception (DY-932): "just
+ * no locale carries a key for it. One word is the exception: "just
  * now", where `Intl` only has "now". It has one key, read in one module.
  *
  * Absolute dates, times and counts follow the UI locale too (B868). A bare
@@ -32,8 +32,8 @@
  * `lib/format/` calls `toLocale*String`, always with a locale, and that no
  * `Intl` number formatter is built without one.
  *
- * Dates have one module and a closed set of forms (DY-932,
- * `docs/developer/dates.md`). `formatDate` passed any `Intl` option through
+ * Dates have one module and a closed set of forms
+ * (`docs/developer/dates.md`). `formatDate` passed any `Intl` option through
  * and `formatDateTime` passed none, so every view picked its own shape and
  * most of them got a month in digits. Both names are retired; a date is built
  * in `format-time.js` and nowhere else, `lib/format/` included.
