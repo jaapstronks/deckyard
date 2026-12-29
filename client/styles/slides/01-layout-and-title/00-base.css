@@ -353,8 +353,8 @@
    `.on-surface-accent`. That is correct and intended: all five names are
    *author* vocabulary, written in deck content and fork stylesheets rather than
    by this repo's own markup. Three of them happen to have an in-repo user
-   (`on-surface-light` on the feedback/follow-invite QR plate and the likert
-   cards,
+   (`on-surface-light` on the feedback/follow-invite QR plate, the likert
+   cards and the matrix cells,
    `on-surface-lime` on funnel and pyramid, `on-surface-mist` on cycle); the
    other two do not, and that says nothing about whether authors use them.
    Removing them is a vocabulary decision, not a dead-code one — see B190. The
@@ -433,14 +433,12 @@
   );
 }
 
-/* Several slide types render text on their own opaque light surfaces (cards,
-   matrix cells, the cycle hub, the partner-split panel). Those sit ON TOP of
-   the background image, so their text must stay dark — re-assert dark tokens.
+/* The icon card's body is an opaque light surface ON TOP of the background
+   image, so its text must stay dark — re-assert dark tokens.
 
-   Kept for the elements that have not been converted to an `on-surface-*`
-   class yet; the ones that have are gone from this list, because the class
-   covers background VARIANTS too and this block never did. */
-.slide.has-slide-bg-light-text :is(.icon-card-body, .matrix-cell) {
+   Kept for the one element that has not been converted to an `on-surface-*`
+   class yet; the ones that have are gone from this rule. */
+.slide.has-slide-bg-light-text .icon-card-body {
   --slide-on-surface: rgba(11, 11, 11, 0.92);
   --slide-on-surface-muted: rgba(11, 11, 11, 0.7);
   /* These cards are light surfaces sitting on the dark background, so the

@@ -24,7 +24,7 @@
   --slide-tone: var(--slide-color-neutral);
   /* Tint and edge derive from the tone rather than being stored, so they follow
      it on any ground and a variant never needs a second colour. Same pattern as
-     the callout panel and matrix-slide's cell tints. */
+     the callout panel. */
   --slide-aside-surface: color-mix(in srgb, var(--slide-tone) 9%, transparent);
   --slide-aside-edge: color-mix(in srgb, var(--slide-tone) 22%, transparent);
 
