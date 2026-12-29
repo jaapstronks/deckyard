@@ -38,6 +38,11 @@
  * most of them got a month in digits. Both names are retired; a date is built
  * in `format-time.js` and nowhere else, `lib/format/` included.
  *
+ * What the forms look like is in `shared/date-forms.js`, which the client and
+ * the server's mail both read (the digest once had its own, in American
+ * English). The last test pins that nothing else in the client, the server or
+ * the shared tree asks `Intl` for a date.
+ *
  * Run with: node --test tests/no-time-formatter-aliases.test.js
  */
 
@@ -146,7 +151,7 @@ test('relative time is built in format-time.js only, with one translation key', 
     const rel = path.relative(repoRoot, file).split(path.sep).join('/');
     const src = fs.readFileSync(file, 'utf8');
     const owner = rel === RELATIVE_TIME_OWNER;
-    if (!owner && /\bIntl\.RelativeTimeFormat\b/.test(src)) {
+    if (/\bIntl\.RelativeTimeFormat\b/.test(src)) {
       violations.push(
         `${rel}: builds Intl.RelativeTimeFormat — call formatRelativeTime from ${RELATIVE_TIME_OWNER}`,
       );
@@ -188,6 +193,7 @@ test('no locale carries a relative-time key but the one for "just now"', () => {
 
 const FORMAT_DIR = 'client/lib/format/';
 const DATE_OWNER = OWNED.formatRelativeTime;
+const DATE_FORMS = 'shared/date-forms.js';
 
 // `.toLocaleString(`, `.toLocaleDateString(`, `.toLocaleTimeString(` and the
 // first argument up to the next comma or closing paren.
@@ -222,11 +228,9 @@ test('dates, times and counts are formatted in the UI locale, inside lib/format 
       }
     }
     for (const [call] of src.matchAll(INTL_DATE_CALL)) {
-      if (rel !== DATE_OWNER) {
-        violations.push(
-          `${rel}: '${call.trim()}' — a date takes one of the forms in ${DATE_OWNER}`,
-        );
-      }
+      violations.push(
+        `${rel}: '${call.trim()}' — a date takes one of the forms in ${DATE_OWNER}`,
+      );
     }
     for (const [call, arg] of src.matchAll(INTL_CALL)) {
       if (namesNoLocale(arg)) {
@@ -240,5 +244,31 @@ test('dates, times and counts are formatted in the UI locale, inside lib/format 
     violations.length,
     0,
     `locale-less date/number formatting (follows the browser, not the UI):\n  ${violations.join('\n  ')}`,
+  );
+});
+
+// The two places in the server that ask `Intl` for a date and write none for a
+// reader: the date a model compares versions by, and a weekday's name.
+const SERVER_DATE_EXCEPTIONS = new Set([
+  'server/routes/api/presentations/versions.js',
+  'server/services/digest-generation.js',
+]);
+
+test('server and shared build a date in shared/date-forms.js only', () => {
+  const found = new Set();
+  for (const dir of ['server', 'shared']) {
+    for (const file of walkFiles(path.join(repoRoot, dir), {
+      extensions: ['.js'],
+      skipDirs: ['node_modules'],
+    })) {
+      const rel = path.relative(repoRoot, file).split(path.sep).join('/');
+      const src = fs.readFileSync(file, 'utf8');
+      if (src.search(INTL_DATE_CALL) !== -1) found.add(rel);
+    }
+  }
+  assert.deepEqual(
+    [...found].sort(),
+    [...SERVER_DATE_EXCEPTIONS, DATE_FORMS].sort(),
+    `a date for a reader takes one of the forms in ${DATE_FORMS}, in the reader's locale`,
   );
 });

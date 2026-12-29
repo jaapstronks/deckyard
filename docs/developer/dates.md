@@ -1,6 +1,6 @@
 # Dates and times on screen
 
-One rule for every date and time the interface shows. The place decides the form, and there are three. All of them come from one module, `client/lib/format/format-time.js`; nothing else formats a date.
+One rule for every date and time a reader sees, on screen and in a mail. The place decides the form, and there are three. What they look like is in one module, `shared/date-forms.js`; nothing else formats a date. The interface calls them through `client/lib/format/format-time.js`, which adds the UI locale. The server calls the shared module itself, see [In a mail](#in-a-mail).
 
 ## The three forms
 
@@ -41,12 +41,26 @@ The screen of the item itself then says it in the open, for a reader with a keyb
 
 Forms 2 and 3 already say the moment in the open and need none of this.
 
+## In a mail
+
+The server has no interface language: the locale is the recipient's, from `resolveRecipientLocale()`. The shared forms are `relativeTime`, `dayTime`, `fullDate` and `shortDate`; each takes the locale as its second argument and refuses to run without one.
+
+```js
+import { shortDate } from '../../shared/date-forms.js';
+
+shortDate(weekStart, locale, { now: weekEnd }); // nl "22 dec", en "22 Dec"
+```
+
+- **A mail is read later than it is written**, so "yesterday" and "3 hours ago" do not belong in it. Use a date.
+- **The zone is the server's**, because the recipient's is not known.
+- **Storage passes a moment, not a text.** The weekly digest gets the ends of its week as ISO timestamps, and `server/services/digest-generation.js` writes them in the language of the mail.
+
 ## Adding a date
 
 1. Decide the place: list, conversation or log, or the screen of one item.
 2. Call the form for it. Pass the stored value as it is: an ISO timestamp, a stored calendar day, epoch milliseconds or a `Date`. Empty or invalid input gives an empty string.
 3. Do not pass `Intl` options and do not call `toLocaleDateString`, `toLocaleTimeString` or `Intl.DateTimeFormat` yourself. The forms are a closed set on purpose: the old `formatDate` passed any option through, and every view chose a shape of its own. `tests/no-time-formatter-aliases.test.js` holds that.
-4. If no form fits, the rule is missing a place. Add the form to `format-time.js` with its cases in `tests/format-time.test.js`, and a row to the table above.
+4. If no form fits, the rule is missing a place. Add the form to `shared/date-forms.js` and its wrapper to `format-time.js`, with its cases in `tests/format-time.test.js`, and a row to the table above.
 
 A duration ("2:30", "45s") is not a date: `formatDuration` in `client/lib/format/analytics-format.js`.
 

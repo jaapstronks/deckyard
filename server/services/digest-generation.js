@@ -13,6 +13,7 @@ import { formatDuration } from '../storage/analytics/index.js';
 import { createTranslator, normalizeLocale } from '../i18n/index.js';
 import { validMailHeader } from '../integrations/email/index.js';
 import { createLogger } from '../utils/logger.js';
+import { shortDate } from '../../shared/date-forms.js';
 
 const log = createLogger('digest-generation');
 
@@ -37,7 +38,11 @@ const log = createLogger('digest-generation');
  */
 export async function generateDigestWithAI(user, analytics, locale) {
   const lang = requireLocale(locale);
-  const digest = await composeDigest(user, analytics, lang);
+  const digest = await composeDigest(
+    user,
+    withReadableWeek(analytics, lang),
+    lang,
+  );
   return { ...digest, locale: lang };
 }
 
@@ -96,7 +101,11 @@ async function composeDigest(user, analytics, locale) {
  */
 export async function generateTeamDigestWithAI(admin, teamAnalytics, locale) {
   const lang = requireLocale(locale);
-  const digest = await composeTeamDigest(admin, teamAnalytics, lang);
+  const digest = await composeTeamDigest(
+    admin,
+    withReadableWeek(teamAnalytics, lang),
+    lang,
+  );
   return { ...digest, locale: lang };
 }
 
@@ -153,6 +162,24 @@ function requireLocale(locale) {
     );
   }
   return lang;
+}
+
+/**
+ * The analytics with the week's two ends as the recipient reads them ("22 dec",
+ * "29 dec"): the mail, the quiet-week sentence and the model's prompt all take
+ * them from here. The year shows only for an end that falls in another year
+ * than the week's last day.
+ * @param {Object} analytics - `weekStart` and `weekEnd` as moments
+ * @param {string} locale
+ * @returns {Object}
+ */
+function withReadableWeek(analytics, locale) {
+  const { weekStart, weekEnd } = analytics;
+  return {
+    ...analytics,
+    weekStart: shortDate(weekStart, locale, { now: weekEnd }),
+    weekEnd: shortDate(weekEnd, locale, { now: weekEnd }),
+  };
 }
 
 /**
