@@ -137,6 +137,7 @@
   "common.theme": "Tema",
   "common.themeDefault": "Organisationens standard",
   "common.themeDefaultNamed": "Organisationens standard ({name})",
+  "common.time.justNow": "just nu",
   "common.toggleTheme": "Växla mellan mörkt och ljust läge",
   "common.unknown": "Okänd",
   "common.unknownError": "Okänt fel",

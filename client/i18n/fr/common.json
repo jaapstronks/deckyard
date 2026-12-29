@@ -139,6 +139,7 @@
   "common.theme": "Thème",
   "common.themeDefault": "Par défaut de l’organisation",
   "common.themeDefaultNamed": "Par défaut de l’organisation ({name})",
+  "common.time.justNow": "à l’instant",
   "common.toggleTheme": "Basculer entre le mode sombre et clair",
   "common.unknown": "Inconnu",
   "common.unknownError": "Erreur inconnue",

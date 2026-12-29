@@ -5,16 +5,14 @@
 
 import { h } from '../../lib/dom/index.js';
 import { t } from '../../lib/ui-i18n.js';
-import { formatDate } from '../../lib/format/analytics-format.js';
+import { formatShortDate } from '../../lib/format/format-time.js';
 import { createEmptyState } from '../../lib/dom/empty-state.js';
 
 /** Full weekday+date label for a chart tooltip. */
-const formatDateLong = (dateStr) =>
-  formatDate(dateStr, { weekday: 'short', month: 'short', day: 'numeric' });
+const formatDateLong = (dateStr) => formatShortDate(dateStr, { weekday: true });
 
-/** Compact month+day label for a chart axis tick. */
-const formatDateShort = (dateStr) =>
-  formatDate(dateStr, { month: 'short', day: 'numeric' });
+/** Compact day+month label for a chart axis tick. */
+const formatDateShort = (dateStr) => formatShortDate(dateStr);
 
 /**
  * Create dashboard timeline chart.

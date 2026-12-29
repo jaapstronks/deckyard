@@ -139,6 +139,7 @@
   "common.theme": "Design",
   "common.themeDefault": "Standard der Organisation",
   "common.themeDefaultNamed": "Standard der Organisation ({name})",
+  "common.time.justNow": "gerade eben",
   "common.toggleTheme": "Dunkel-/Hellmodus umschalten",
   "common.unknown": "Unbekannt",
   "common.unknownError": "Unbekannter Fehler",

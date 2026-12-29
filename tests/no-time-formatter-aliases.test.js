@@ -23,14 +23,20 @@
  * sets, so the locales spelled one concept up to three ways and never
  * pluralized. `formatRelativeTime` now asks `Intl.RelativeTimeFormat`, and
  * the two tests after it pin that no other module builds relative time and
- * no locale carries a key for it.
+ * no locale carries a key for it. One word is the exception: "just
+ * now", where `Intl` only has "now". It has one key, read in one module.
  *
  * Absolute dates, times and counts follow the UI locale too (B868). A bare
  * `toLocaleDateString()` speaks the browser's language, so a Dutch interface
  * in an English browser showed English dates. The last test pins that only
- * `lib/format/` calls `toLocale*String` or builds an `Intl.DateTimeFormat`,
- * always with a locale, and that no `Intl` number formatter is built without
- * one.
+ * `lib/format/` calls `toLocale*String`, always with a locale, and that no
+ * `Intl` number formatter is built without one.
+ *
+ * Dates have one module and a closed set of forms
+ * (`docs/developer/dates.md`). `formatDate` passed any `Intl` option through
+ * and `formatDateTime` passed none, so every view picked its own shape and
+ * most of them got a month in digits. Both names are retired; a date is built
+ * in `format-time.js` and nowhere else, `lib/format/` included.
  *
  * Run with: node --test tests/no-time-formatter-aliases.test.js
  */
@@ -48,14 +54,17 @@ const repoRoot = path.join(here, '..');
 // Canonical time/date/duration formatters → the one module allowed to define each.
 const OWNED = {
   formatRelativeTime: 'client/lib/format/format-time.js',
-  formatDate: 'client/lib/format/analytics-format.js',
+  formatDayTime: 'client/lib/format/format-time.js',
+  formatFullDate: 'client/lib/format/format-time.js',
+  formatShortDate: 'client/lib/format/format-time.js',
   formatDuration: 'client/lib/format/analytics-format.js',
-  formatDateTime: 'client/lib/format/format.js',
   formatTimeShort: 'client/lib/format/analytics-format.js',
 };
 
-// Retired `fmt*` spellings that must not reappear as an identifier anywhere.
-const RETIRED = ['fmtDate', 'fmtRelativeTime'];
+// Retired spellings that must not reappear as an identifier anywhere: the
+// `fmt*` prefix, and the two formatters that let a view choose its own date
+// shape (`formatDate` with free `Intl` options, `formatDateTime` with none).
+const RETIRED = ['fmtDate', 'fmtRelativeTime', 'formatDate', 'formatDateTime'];
 
 const clientFiles = walkFiles(path.join(repoRoot, 'client'), {
   extensions: ['.js'],
@@ -101,7 +110,7 @@ test('each time/date/duration formatter has one definition, in its canonical mod
   );
 });
 
-test('the retired fmt* formatter spellings stay gone', () => {
+test('the retired formatter spellings stay gone', () => {
   const violations = [];
   for (const file of clientFiles) {
     const rel = path.relative(repoRoot, file).split(path.sep).join('/');
@@ -109,7 +118,7 @@ test('the retired fmt* formatter spellings stay gone', () => {
     for (const name of RETIRED) {
       if (new RegExp(`\\b${name}\\b`).test(src)) {
         violations.push(
-          `${rel}: uses retired '${name}' — the format* spelling is canonical`,
+          `${rel}: uses retired '${name}' — a date takes one of the forms in ${OWNED.formatRelativeTime}`,
         );
       }
     }
@@ -117,7 +126,7 @@ test('the retired fmt* formatter spellings stay gone', () => {
   assert.equal(
     violations.length,
     0,
-    `retired fmt* spelling reintroduced:\n  ${violations.join('\n  ')}`,
+    `retired formatter spelling reintroduced:\n  ${violations.join('\n  ')}`,
   );
 });
 
@@ -126,19 +135,24 @@ const RELATIVE_TIME_OWNER = OWNED.formatRelativeTime;
 // A UI key for relative time: `*Ago` (`list.time.daysAgo`) or `*.justNow`.
 const RELATIVE_TIME_KEY = /(?:Ago|\.justNow)$/;
 
-test('relative time is built in formatRelativeTime only, without translation keys', () => {
+// The one word CLDR does not supply: `Intl` says "now" where the interface
+// says "just now". Read in the owner only, so it cannot grow a second spelling.
+const JUST_NOW_KEY = 'common.time.justNow';
+
+test('relative time is built in format-time.js only, with one translation key', () => {
   const violations = [];
   const keyCall = /\bt\(\s*['"`]([^'"`]+)['"`]/g;
   for (const file of clientFiles) {
     const rel = path.relative(repoRoot, file).split(path.sep).join('/');
-    if (rel === RELATIVE_TIME_OWNER) continue;
     const src = fs.readFileSync(file, 'utf8');
-    if (/\bIntl\.RelativeTimeFormat\b/.test(src)) {
+    const owner = rel === RELATIVE_TIME_OWNER;
+    if (!owner && /\bIntl\.RelativeTimeFormat\b/.test(src)) {
       violations.push(
         `${rel}: builds Intl.RelativeTimeFormat — call formatRelativeTime from ${RELATIVE_TIME_OWNER}`,
       );
     }
     for (const [, key] of src.matchAll(keyCall)) {
+      if (owner && key === JUST_NOW_KEY) continue;
       if (RELATIVE_TIME_KEY.test(key)) {
         violations.push(
           `${rel}: t('${key}') — relative time comes from formatRelativeTime, not a key`,
@@ -153,7 +167,7 @@ test('relative time is built in formatRelativeTime only, without translation key
   );
 });
 
-test('no locale carries a relative-time key', () => {
+test('no locale carries a relative-time key but the one for "just now"', () => {
   const i18nDir = path.join(repoRoot, 'client', 'i18n');
   const violations = [];
   for (const file of walkFiles(i18nDir, { extensions: ['.json'] })) {
@@ -161,6 +175,7 @@ test('no locale carries a relative-time key', () => {
     const data = JSON.parse(fs.readFileSync(file, 'utf8'));
     if (!data || typeof data !== 'object' || Array.isArray(data)) continue;
     for (const key of Object.keys(data)) {
+      if (key === JUST_NOW_KEY) continue;
       if (RELATIVE_TIME_KEY.test(key)) violations.push(`${rel}: ${key}`);
     }
   }
@@ -172,13 +187,17 @@ test('no locale carries a relative-time key', () => {
 });
 
 const FORMAT_DIR = 'client/lib/format/';
+const DATE_OWNER = OWNED.formatRelativeTime;
 
 // `.toLocaleString(`, `.toLocaleDateString(`, `.toLocaleTimeString(` and the
 // first argument up to the next comma or closing paren.
 const TO_LOCALE_CALL = /\.toLocale(?:Date|Time)?String\(\s*([^,)]*)/g;
 const INTL_CALL = /\bIntl\.(?:DateTimeFormat|NumberFormat)\(\s*([^,)]*)/g;
-// Dates have one formatter, so a view never builds its own date format.
-const INTL_DATE_CALL = /\bIntl\.DateTimeFormat\(/g;
+// Dates have one module, so nothing else builds a date format: no
+// `Intl.DateTimeFormat` and no `toLocaleDateString` / `toLocaleTimeString`.
+// (`toLocaleString` stays: it is how a count gets its thousands separators.)
+const INTL_DATE_CALL =
+  /\bIntl\.DateTimeFormat\(|\.toLocale(?:Date|Time)String\(/g;
 
 /** True when a captured first argument names no locale. */
 function namesNoLocale(arg) {
@@ -194,7 +213,7 @@ test('dates, times and counts are formatted in the UI locale, inside lib/format 
     for (const [call, arg] of src.matchAll(TO_LOCALE_CALL)) {
       if (!rel.startsWith(FORMAT_DIR)) {
         violations.push(
-          `${rel}: '${call.trim()}' — format through ${FORMAT_DIR} (formatDate, formatDateTime, formatCount)`,
+          `${rel}: '${call.trim()}' — format through ${FORMAT_DIR} (a date form from format-time.js, formatCount)`,
         );
       } else if (namesNoLocale(arg)) {
         violations.push(
@@ -203,9 +222,9 @@ test('dates, times and counts are formatted in the UI locale, inside lib/format 
       }
     }
     for (const [call] of src.matchAll(INTL_DATE_CALL)) {
-      if (!rel.startsWith(FORMAT_DIR)) {
+      if (rel !== DATE_OWNER) {
         violations.push(
-          `${rel}: '${call.trim()}' — format through ${FORMAT_DIR} (formatDate, formatDateTime)`,
+          `${rel}: '${call.trim()}' — a date takes one of the forms in ${DATE_OWNER}`,
         );
       }
     }

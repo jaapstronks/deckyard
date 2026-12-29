@@ -1,4 +1,4 @@
-import { formatDateTime } from '../../../lib/format/format.js';
+import { formatDayTime } from '../../../lib/format/format-time.js';
 import { createModal } from '../../../lib/dom/modal.js';
 import {
   copyToClipboard,
@@ -32,7 +32,7 @@ async function copyText(text) {
 export function openConflictModal({ root, pres, conflictDetails } = {}) {
   const who = safeString(conflictDetails?.updatedBy?.displayName || '');
   const when = conflictDetails?.modified
-    ? formatDateTime(conflictDetails.modified)
+    ? formatDayTime(conflictDetails.modified)
     : '';
 
   const hintText =

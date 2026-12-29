@@ -1,4 +1,7 @@
-import { formatDateTime } from '../../../lib/format/format.js';
+import {
+  formatDayTime,
+  formatFullDate,
+} from '../../../lib/format/format-time.js';
 import {
   createModal,
   createPromiseModal,
@@ -84,6 +87,16 @@ export function openVersionsModal({
     ],
   );
   const listEl = h('div', { class: 'stack is-gap-sm' });
+  // The deck list says "3 days ago"; this is where the exact moment stands in
+  // the open (docs/developer/dates.md).
+  const lastChanged = pres?.modified
+    ? h('div', {
+        class: 'help',
+        text: t('editor.versions.lastChanged', 'Last changed: {date}', {
+          date: formatFullDate(pres.modified, { time: true }),
+        }),
+      })
+    : null;
 
   const setStatus = (text) => {
     status.textContent = String(text || '');
@@ -107,7 +120,7 @@ export function openVersionsModal({
       }
       for (const v of arr) {
         const who = v?.createdBy?.displayName || t('common.unknown', 'Unknown');
-        const when = formatDateTime(v?.created);
+        const when = formatDayTime(v?.created);
         const reason = String(v?.reason || '').trim() || 'snapshot';
         const label = String(v?.label || '').trim();
         const slideCount =
@@ -295,6 +308,7 @@ export function openVersionsModal({
     h('div', { class: 'row' }, [savePointBtn]),
     status,
     backupBanner,
+    ...(lastChanged ? [lastChanged] : []),
     listEl,
   );
   modal.show(root);

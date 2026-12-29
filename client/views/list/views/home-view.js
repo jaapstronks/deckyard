@@ -8,7 +8,7 @@ import {
 import { createSandboxExamplesSection } from './sandbox-examples.js';
 import { createOnboardingChecklist } from '../onboarding-checklist.js';
 import { displayNameFromEmail } from '../../../lib/format/user-format.js';
-import { formatDate } from '../../../lib/format/analytics-format.js';
+import { formatFullDate } from '../../../lib/format/format-time.js';
 import { createCollectionsApi } from '../collections/index.js';
 import {
   createLibraryThemeResolver,
@@ -679,11 +679,7 @@ function buildHomeHeader({ user }) {
 
   // The interface language, not the browser's: a Dutch Home said
   // "Wednesday 7 October" on an English browser (B617).
-  const dateLabel = formatDate(new Date(), {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-  });
+  const dateLabel = formatFullDate(new Date(), { weekday: true });
 
   return h('header', { class: 'home-header' }, [
     h('h1', { class: 'home-header-title', text: greeting }),

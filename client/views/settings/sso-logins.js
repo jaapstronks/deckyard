@@ -13,7 +13,7 @@
 import { h } from '../../lib/dom/index.js';
 import { api } from '../../lib/api.js';
 import { t } from '../../lib/ui-i18n.js';
-import { formatDateTime } from '../../lib/format/format.js';
+import { formatDayTime } from '../../lib/format/format-time.js';
 
 /**
  * One login as a collapsible row: when, who, how it ended, and the claims.
@@ -29,7 +29,7 @@ function renderLogin(login) {
         });
   return h('details', { class: 'sso-login' }, [
     h('summary', {
-      text: `${formatDateTime(login.at)} · ${login.email || '—'} · ${outcome}`,
+      text: `${formatDayTime(login.at)} · ${login.email || '—'} · ${outcome}`,
     }),
     h('pre', {
       class: 'sso-login-claims',

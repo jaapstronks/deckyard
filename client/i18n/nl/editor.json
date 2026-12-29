@@ -1189,6 +1189,7 @@
   "editor.versions.labelModalHint": "Voeg eventueel een label toe om dit save point later te herkennen.",
   "editor.versions.labelModalTitle": "Save point maken",
   "editor.versions.labelPlaceholder": "Bijv. Voor grote wijzigingen",
+  "editor.versions.lastChanged": "Laatst gewijzigd: {date}",
   "editor.versions.preview": "Versie bekijken",
   "editor.versions.preview.noSlides": "Geen slides in deze versie.",
   "editor.versions.preview.renderError": "Kon niet renderen",

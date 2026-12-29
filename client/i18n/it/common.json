@@ -139,6 +139,7 @@
   "common.theme": "Tema",
   "common.themeDefault": "Predefinito dell’organizzazione",
   "common.themeDefaultNamed": "Predefinito dell’organizzazione ({name})",
+  "common.time.justNow": "poco fa",
   "common.toggleTheme": "Alterna modalità scura/chiara",
   "common.unknown": "Sconosciuto",
   "common.unknownError": "Errore sconosciuto",

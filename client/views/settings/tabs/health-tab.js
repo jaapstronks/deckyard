@@ -14,10 +14,8 @@ import { t } from '../../../lib/ui-i18n.js';
 import { api, serverSentence } from '../../../lib/api.js';
 import { createSegmented } from '../../../lib/dom/segmented.js';
 import { createInlineError } from '../../../lib/dom/inline-error.js';
-import {
-  formatCount,
-  formatDate,
-} from '../../../lib/format/analytics-format.js';
+import { formatCount } from '../../../lib/format/analytics-format.js';
+import { formatFullDate } from '../../../lib/format/format-time.js';
 
 /** The windows the route accepts, in days. */
 const WINDOWS = ['30', '90', '365'];
@@ -67,12 +65,7 @@ const AXES = [
  * @returns {string}
  */
 function formatDay(day) {
-  return formatDate(day, {
-    timeZone: 'UTC',
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  });
+  return formatFullDate(day, { short: true });
 }
 
 /**

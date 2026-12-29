@@ -10,7 +10,7 @@ import {
   LONG_LIVED_STREAM,
 } from '../../lib/net/sse-connection.js';
 import { t } from '../../lib/ui-i18n.js';
-import { formatRelativeTime } from '../../lib/format/format-time.js';
+import { formatDayTime } from '../../lib/format/format-time.js';
 import { createAvatar } from './avatar.js';
 import { getUserProfile, prefetchProfiles } from './user-profiles.js';
 import { nav } from '../../lib/state/router.js';
@@ -266,10 +266,9 @@ export function createNotificationBell({ api }) {
       }
 
       // Timestamp
-      const timeAgo = formatRelativeTime(notif.createdAt);
       const time = h('div', {
         class: 'notification-bell-item-time',
-        text: timeAgo,
+        text: formatDayTime(notif.createdAt),
       });
       content.append(time);
 

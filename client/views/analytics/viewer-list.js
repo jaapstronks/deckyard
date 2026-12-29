@@ -3,7 +3,7 @@
  */
 
 import { t } from '../../lib/ui-i18n.js';
-import { formatRelativeTime } from '../../lib/format/format-time.js';
+import { formatDayTime } from '../../lib/format/format-time.js';
 import {
   formatDuration,
   getSourceLabel,
@@ -266,7 +266,7 @@ function createSessionRow(session) {
   const sourceLabel = getSourceLabel(session.sourceType);
 
   // Time display
-  const when = session.startedAt ? formatRelativeTime(session.startedAt) : '-';
+  const when = session.startedAt ? formatDayTime(session.startedAt) : '-';
 
   const row = h('div', { class: 'analytics-viewer-row', role: 'row' }, [
     h(

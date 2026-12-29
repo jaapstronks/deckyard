@@ -156,6 +156,7 @@
   "common.theme": "Thema",
   "common.themeDefault": "Standaard van organisatie",
   "common.themeDefaultNamed": "Standaard van organisatie ({name})",
+  "common.time.justNow": "zojuist",
   "common.toggleTheme": "Wisselen tussen donkere en lichte modus",
   "common.unknown": "Onbekend",
   "common.unknownError": "Onbekende fout",

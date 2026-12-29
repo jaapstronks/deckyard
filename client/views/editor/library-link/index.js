@@ -26,7 +26,7 @@ import { confirmModal } from '../../../lib/dom/modal.js';
 import { icon } from '../../../lib/dom/icons.js';
 import { t } from '../../../lib/ui-i18n.js';
 import { toast } from '../../../lib/dom/toast.js';
-import { formatDate } from '../../../lib/format/analytics-format.js';
+import { formatShortDate } from '../../../lib/format/format-time.js';
 import { debugLog } from '../../../lib/state/debug.js';
 import { getLangDisplayName } from '../../../../shared/i18n-utils.js';
 import {
@@ -154,9 +154,7 @@ export function createLibraryLink({
 
   function describe(item) {
     const who = item.updatedBy?.displayName || '';
-    const when = item.updatedAt
-      ? formatDate(item.updatedAt, { day: 'numeric', month: 'short' })
-      : '';
+    const when = item.updatedAt ? formatShortDate(item.updatedAt) : '';
     return t(
       'editor.libraryUpdate.message',
       'A newer version of “{name}” is in the library ({who}, {when}).',

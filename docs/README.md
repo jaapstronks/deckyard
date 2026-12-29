@@ -91,6 +91,7 @@ nothing is discoverable only by `ls`.
 | [`maintaining.md`](developer/maintaining.md)                             | Upstream's maintainer workflow for agents: planning, handoff, beta doctrine, git and releases (imported by `CLAUDE.md`) |
 | [`slide-types.md`](developer/slide-types.md)                             | Adding a custom slide type + AI integration                                                                             |
 | [`themes.md`](developer/themes.md)                                       | Adding custom themes                                                                                                    |
+| [`dates.md`](developer/dates.md)                                         | Dates and times on screen: which form on which screen, and the one module that formats them                             |
 | [`i18n.md`](developer/i18n.md)                                           | Internationalization                                                                                                    |
 | [`api.md`](developer/api.md)                                             | Public API developer guide                                                                                              |
 | [`linting.md`](developer/linting.md)                                     | Lint setup and the suppressions burndown                                                                                |
