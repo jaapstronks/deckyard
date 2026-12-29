@@ -101,7 +101,7 @@ follow a background variant either. So it gets its own token:
 
 ```css
 .slide {
-  --slide-marker-color: var(--color-accent);
+  --slide-marker-color: var(--slide-accent);
 }
 ```
 
@@ -112,14 +112,30 @@ the dot is mixed mostly toward the colour that _is_ guaranteed there:
 ```css
 --slide-marker-color: color-mix(
   in srgb,
-  var(--color-accent) 35%,
+  var(--slide-accent) 20%,
   var(--slide-bg-text)
 );
 ```
 
 A brand tint without betting on it. The threshold a graphic has to clear is the
-3:1 of WCAG 1.4.11, not the 4.5:1 of body text, and 65% of a colour that already
-clears 4.5:1 clears 3:1 with room to spare.
+3:1 of WCAG 1.4.11, not the 4.5:1 of body text.
+
+The share is 20% because of the ground a theme is most likely to ship: a
+variant in the accent colour itself. The dot is then tinted with the colour it
+sits on. At 35% a dot on `#c700bf` with white text measured 2.67:1; at 20% it
+measures 3.53:1, and the sweep in `tests/marker-color-contrast.test.js` holds
+3:1 for every such ground whose text clears 4.5:1. The number lives once, as
+`MARKER_ACCENT_SHARE` in `shared/theme-slide-backgrounds.js`, and the same test
+holds the copy in `00-base.css` equal to it.
+
+No fixed share covers every accent on every ground: a white accent mixed into
+dark text on a mid-tone ground drops under 3:1 at 20% too. A theme that pairs
+those is asking for a `--slide-marker-color` of its own.
+
+Every bullet a slide type draws on the slide's own ground reads this token:
+the list slide's dot and the `::marker` of a markdown list in the content,
+image-text, image-set and comparison slides. A bullet on a surface the type
+paints itself, like a matrix cell, is not on that ground and does not.
 
 A **numbered** marker is deliberately not included. It is a filled disc with a
 number on it, so it is text-on-a-surface, and that number already reads via
