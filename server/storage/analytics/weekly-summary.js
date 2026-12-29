@@ -14,25 +14,17 @@ import { dashboardDeckIds } from './dashboard.js';
 // ============================================================
 
 /**
- * Get the date range for the past week (Mon-Sun or last 7 days).
- * @returns {{ since: string, until: string, weekStart: string, weekEnd: string }}
+ * The last seven days. The summary passes both ends on as `weekStart` and
+ * `weekEnd`, as moments: what they read like depends on the recipient's
+ * language, which `digest-generation.js` knows and storage does not.
+ * @returns {{ since: string, until: string }}
  */
 function getWeekDateRange() {
   const now = new Date();
-  const until = now.toISOString();
-  const since = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString();
-
-  // Format dates for display
-  const weekStart = new Date(since).toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-  });
-  const weekEnd = new Date(until).toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-  });
-
-  return { since, until, weekStart, weekEnd };
+  return {
+    since: new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString(),
+    until: now.toISOString(),
+  };
 }
 
 /**
@@ -70,8 +62,8 @@ export async function getWeeklyAnalyticsForUser(scope, userId, userEmail) {
   return withDbGuard(
     {
       userName: '',
-      weekStart: dateRange.weekStart,
-      weekEnd: dateRange.weekEnd,
+      weekStart: dateRange.since,
+      weekEnd: dateRange.until,
       totalViews: 0,
       uniqueViewers: 0,
       avgDurationSeconds: 0,
@@ -117,8 +109,8 @@ export async function getWeeklyAnalyticsForUser(scope, userId, userEmail) {
       if (!userPresentations.length) {
         return {
           userName,
-          weekStart: dateRange.weekStart,
-          weekEnd: dateRange.weekEnd,
+          weekStart: dateRange.since,
+          weekEnd: dateRange.until,
           totalViews: 0,
           uniqueViewers: 0,
           avgDurationSeconds: 0,
@@ -256,8 +248,8 @@ export async function getWeeklyAnalyticsForUser(scope, userId, userEmail) {
 
       return {
         userName,
-        weekStart: dateRange.weekStart,
-        weekEnd: dateRange.weekEnd,
+        weekStart: dateRange.since,
+        weekEnd: dateRange.until,
         totalViews: currentViews,
         uniqueViewers: currentUniqueViewers,
         avgDurationSeconds: currentAvgDuration,
@@ -307,8 +299,8 @@ export async function getTeamWeeklyAnalytics(scope, organizationId) {
 
   return withDbGuard(
     {
-      weekStart: dateRange.weekStart,
-      weekEnd: dateRange.weekEnd,
+      weekStart: dateRange.since,
+      weekEnd: dateRange.until,
       totalViews: 0,
       uniqueViewers: 0,
       presentationCount: 0,
@@ -331,8 +323,8 @@ export async function getTeamWeeklyAnalytics(scope, organizationId) {
       const presentationIds = orgPresentations.map((p) => p.id);
       if (!presentationIds.length) {
         return {
-          weekStart: dateRange.weekStart,
-          weekEnd: dateRange.weekEnd,
+          weekStart: dateRange.since,
+          weekEnd: dateRange.until,
           totalViews: 0,
           uniqueViewers: 0,
           presentationCount: 0,
@@ -462,8 +454,8 @@ export async function getTeamWeeklyAnalytics(scope, organizationId) {
         percentChange > 0 ? 'up' : percentChange < 0 ? 'down' : 'flat';
 
       return {
-        weekStart: dateRange.weekStart,
-        weekEnd: dateRange.weekEnd,
+        weekStart: dateRange.since,
+        weekEnd: dateRange.until,
         totalViews: currentViews,
         uniqueViewers: Number(currentResult?.unique_viewers) || 0,
         presentationCount: presentationIds.length,

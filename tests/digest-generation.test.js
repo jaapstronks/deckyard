@@ -178,7 +178,7 @@ test('solo: no activity returns the quiet-week digest without calling AI', async
   assert.deepEqual(digest.topPresentations, []);
   assert.equal(digest.insights.length, 2);
   assert.equal(digest.weekOverWeek.views, '0 (—)');
-  assert.match(digest.highlights, /2026-08-04 to 2026-08-10/);
+  assert.match(digest.highlights, /4 Aug to 10 Aug/);
 });
 
 test('team: no activity returns the quiet-week team digest without calling AI', async () => {
@@ -444,7 +444,7 @@ test('the quiet-week digests are Dutch for a Dutch reader', async () => {
   };
   const solo = await generateDigestWithAI(user, quiet, 'nl');
   assert.equal(solo.subject, 'Je wekelijkse betrokkenheidsinzichten');
-  assert.match(solo.highlights, /Van 2026-08-04 tot 2026-08-10/);
+  assert.match(solo.highlights, /Van 4 aug tot 10 aug/);
 
   const team = await generateTeamDigestWithAI(
     admin,
@@ -570,4 +570,98 @@ test('team: the prompt has titles and counts, the mail still has the people', as
     views: 200,
   });
   assert.equal(digest.topPresenters[0].name, 'Alice');
+});
+
+// ---------------------------------------------------------------------------
+// The week, in the recipient's language and in the app's short form.
+// ---------------------------------------------------------------------------
+
+/**
+ * The week as storage hands it over: two moments. Ten in the morning UTC is the
+ * same day from Honolulu to Auckland, so the suite's own zone does not matter.
+ */
+const WEEK = {
+  weekStart: '2026-12-22T10:00:00.000Z',
+  weekEnd: '2026-12-29T10:00:00.000Z',
+};
+
+const URLS = {
+  dashboardUrl: 'https://d.test',
+  preferencesUrl: 'https://d.test',
+};
+
+const { buildWeeklyDigestEmail, buildTeamDigestEmail } =
+  await import('../server/integrations/email-templates/index.js');
+const { createTranslator } = await import('../server/i18n/index.js');
+
+for (const [locale, week, team, quiet] of [
+  [
+    'nl',
+    '22 dec - 29 dec',
+    'Teaminzichten: 22 dec - 29 dec',
+    'Van 22 dec tot 29 dec',
+  ],
+  [
+    'en',
+    '22 Dec - 29 Dec',
+    'Team insights: 22 Dec - 29 Dec',
+    'from 22 Dec to 29 Dec',
+  ],
+]) {
+  test(`the week line of both digests, in ${locale}`, async () => {
+    resetSeam();
+    const tr = createTranslator(locale);
+    const solo = buildWeeklyDigestEmail({
+      tr,
+      digest: await generateDigestWithAI(
+        user,
+        { hasActivity: false, ...WEEK },
+        locale,
+      ),
+      ...URLS,
+    });
+    const admins = buildTeamDigestEmail({
+      tr,
+      digest: await generateTeamDigestWithAI(
+        admin,
+        { hasActivity: false, presentationCount: 1, ...WEEK },
+        locale,
+      ),
+      ...URLS,
+    });
+    for (const part of ['htmlContent', 'textContent']) {
+      const lines = solo[part].split('\n').map((line) => line.trim());
+      assert.ok(lines.includes(week), `${part} has the line "${week}"`);
+      assert.ok(solo[part].includes(quiet), `${part} says "${quiet}"`);
+      assert.ok(admins[part].includes(team), `${part} says "${team}"`);
+      assert.ok(admins[part].includes(quiet), `team ${part} says "${quiet}"`);
+    }
+  });
+}
+
+test('a week across the turn of the year names the old year', async () => {
+  resetSeam();
+  const digest = await generateDigestWithAI(
+    user,
+    {
+      hasActivity: false,
+      weekStart: '2026-12-28T10:00:00.000Z',
+      weekEnd: '2027-01-04T10:00:00.000Z',
+    },
+    'nl',
+  );
+  assert.equal(digest.weekStart, '28 dec 2026');
+  assert.equal(digest.weekEnd, '4 jan');
+});
+
+test('the model gets the week as the recipient reads it', async () => {
+  resetSeam();
+  aiResponse = JSON.stringify({ subject: 'S', highlights: 'H' });
+  const digest = await generateDigestWithAI(
+    user,
+    { ...soloAnalytics(), ...WEEK },
+    'nl',
+  );
+  assert.match(JSON.stringify(lastFetch), /PERIOD: 22 dec to 29 dec/);
+  assert.equal(digest.weekStart, '22 dec');
 });

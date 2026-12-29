@@ -142,7 +142,8 @@ not, and that result is discarded by most call sites.
   `generateTeamDigestWithAI` require it, tell the model to write every field
   in that language, render the template fallbacks and the analytics insights
   (from their `type` and `data`, never their English `text`) through the
-  translator, and stamp it on `digest.locale`. The digest senders render the
+  translator, write the week's dates through `shared/date-forms.js`
+  ([dates.md](../developer/dates.md#in-a-mail)), and stamp it on `digest.locale`. The digest senders render the
   chrome in `digest.locale` and refuse a digest that names none, so prose and
   frame cannot disagree (B390).
 - **Digest** — `scheduleDigestEmailJob()` starts in `server/server.js` and runs
