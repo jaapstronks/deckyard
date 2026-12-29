@@ -175,7 +175,7 @@ test('a graphic marker has its own token, and variants flip it', () => {
   ]);
   assert.match(
     css,
-    /--slide-marker-color: color-mix\(in srgb, var\(--slide-accent\) 35%, var\(--slide-bg-text\)\)/,
+    /--slide-marker-color: color-mix\(in srgb, var\(--slide-accent\) \d+%, var\(--slide-bg-text\)\)/,
   );
 
   // A variant with no text colour has not moved the ground, so it must not

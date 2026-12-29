@@ -414,7 +414,10 @@
    its text colour — a background image, or a variant that declared one — the
    accent is no longer guaranteed against that ground, so the dot is mixed
    mostly toward the colour that IS guaranteed there, keeping a brand tint
-   without betting on it. A numbered marker is deliberately NOT included: it is
+   without betting on it. The share is 20% because the ground can be the
+   accent itself: a theme's accent-coloured variant. At 35% a dot on such a
+   ground measured 2.67:1; at 20% it clears 3:1 wherever the text clears
+   4.5:1 (tests/marker-color-contrast.test.js). A numbered marker is deliberately NOT included: it is
    a filled disc with a number on it, and that number already reads via
    --t-color-accent-contrast, which is the pair that would break if the disc
    moved. */
@@ -425,7 +428,7 @@
 .slide.has-slide-bg-dark-text {
   --slide-marker-color: color-mix(
     in srgb,
-    var(--slide-accent) 35%,
+    var(--slide-accent) 20%,
     var(--slide-bg-text)
   );
 }
