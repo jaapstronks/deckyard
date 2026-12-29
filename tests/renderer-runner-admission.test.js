@@ -22,7 +22,7 @@ import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import net from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -96,8 +96,11 @@ const broker = spawn(process.execPath, [START], {
     BROKER_DOUBLE_SELF_TEST_HASH: SELF_TEST,
     BROKER_DOUBLE_RUNNER_ID: RUNNER_ID,
   },
-  stdio: ['ignore', 'pipe', 'inherit'],
+  stdio: ['ignore', 'pipe', 'pipe'],
 });
+let stderr = '';
+broker.stderr.setEncoding('utf8');
+broker.stderr.on('data', (chunk) => (stderr += chunk));
 broker.stdout.setEncoding('utf8');
 broker.stdout.on('data', (chunk) => {
   for (const line of chunk.split('\n').filter(Boolean))
@@ -160,4 +163,20 @@ test('registering the hash makes the same broker serve the next request', async 
   assert.equal(workers.length, 2);
   assert.match(workers[1], /^edition_[0-9a-f]{24}$/);
   assert.deepEqual(ops.slice(-3), ['reserve', 'running', 'quiescent']);
+});
+
+// Last: it ends the broker.
+test('a host library mapped after the start refuses the next job and names itself', async () => {
+  const exited = new Promise((resolve) => broker.once('close', resolve));
+  await writeFile(path.join(dir, 'host-library'), '');
+  const before = ops.length;
+  await assert.rejects(() => renderEditionInBundle(REGISTERED, input), {
+    code: RENDERER_BUNDLE_ERRORS.SANDBOX_UNAVAILABLE,
+  });
+  assert.equal(await exited, 1);
+  assert.deepEqual(ops.slice(before), ['reserve', 'running'], 'never launched');
+  assert.equal(
+    stderr,
+    'renderer broker refused a job: runner code outside the installation: /usr/lib/host-library.so\n',
+  );
 });

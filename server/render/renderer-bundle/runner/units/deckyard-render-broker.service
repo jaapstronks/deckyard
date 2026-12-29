@@ -22,3 +22,4 @@ SystemCallFilter=~io_setup io_submit io_getevents io_pgetevents io_cancel io_des
 StandardInput=null
 StandardOutput=journal
 StandardError=journal
+SyslogIdentifier=deckyard-render-broker

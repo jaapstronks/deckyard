@@ -413,6 +413,14 @@ export async function startSupervisor() {
             throw new Error('invalid lifecycle shape');
           if (message.op === 'reserve') {
             if (!ready || active) throw new Error('slot unavailable');
+            // No job exists yet. This process cannot unload a host library,
+            // so it ends; systemd starts a fresh one, which reconciles.
+            try {
+              assertInstalledRuntime();
+            } catch (error) {
+              log(null, 'runtime_refused', { reason: error.message });
+              process.exit(1);
+            }
             const job = {
               id: newJobId(),
               instance: instance.id,

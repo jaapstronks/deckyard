@@ -28,6 +28,24 @@
 -    }
 +  else
 +    return crun_make_error (err, ENOTSUP, "T1 requires a precreated cgroup fd");
+--- a/src/crun.c
++++ b/src/crun.c
+@@ -69 +68,0 @@
+-      cleanup_free char *handlers_path = NULL;
+@@ -71 +69,0 @@
+-      int ret;
+@@ -77,10 +75 @@
+-      handlers_path = strdup (CRUN_LIBDIR "/handlers");
+-      if (UNLIKELY (handlers_path == NULL))
+-        OOM ();
+-
+-      if (access (handlers_path, F_OK) == 0)
+-        {
+-          ret = libcrun_handler_manager_load_directory (handler_manager, handlers_path, &err);
+-          if (UNLIKELY (ret < 0))
+-            libcrun_fail_with_error (err->status, "%s", err->msg);
+-        }
++      /* Deckyard: no plugin directory; the runner loads nothing from the host. */
 --- a/src/libcrun/container.c
 +++ b/src/libcrun/container.c
 @@ -882,10 +882 @@
@@ -42,3 +60,7 @@
 -        }
 -    }
 +  /* Deckyard T1: the environment is exactly process.env, no HOME injection. */
+@@ -1707 +1698,2 @@
+-  cleanup_free char *owner = get_user_name (geteuid ());
++  /* Deckyard: always root; a name lookup would load the host's NSS modules. */
++  cleanup_free char *owner = xstrdup ("root");

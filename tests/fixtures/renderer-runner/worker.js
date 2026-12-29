@@ -20,11 +20,18 @@ const finish = (canvas, sealed = {}) =>
       sealed,
     }),
   );
-if (mode === 'spin')
+if (mode === 'spin') {
+  // Two running threads ask for twice the one-CPU quota, so the kernel must
+  // throttle every period; one thread only touches the quota by chance.
+  await new Promise((resolve, reject) => {
+    const second = new Worker('for (;;) {}', { eval: true });
+    second.once('online', resolve);
+    second.once('error', reject);
+  });
   for (;;) {
     /* Deliberate CPU exhaustion. */
   } // Deliberately exceeds the supervisor deadline.
-else if (mode === 'sleep')
+} else if (mode === 'sleep')
   await new Promise((resolve) => setTimeout(resolve, 25000));
 else if (mode === 'slow-refusal') {
   // A well-formed refusal that holds the slot long enough to queue behind it.

@@ -259,6 +259,17 @@ export async function startBroker() {
         active.worker &&
         !active.closed
       ) {
+        // The last moment before the launch: the job's copy and verification
+        // ran in this process, so its mappings cover them too.
+        try {
+          assertInstalledRuntime();
+        } catch (error) {
+          process.stderr.write(
+            `renderer broker refused a job: ${error.message}\n`,
+          );
+          shutdown(1);
+          return;
+        }
         active.worker.postMessage('run');
       } else if (
         m.op === 'cleaned' &&
