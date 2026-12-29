@@ -19,8 +19,8 @@ export const PATHS = Object.freeze({
 });
 
 /** Walk all trusted parent components. No symlink or caller-writable path.
- * The refusal names the component and the reason; these are fixed host
- * paths, and every service caller of this check discards the message. */
+ * The refusal names the component and the reason, both fixed host facts; a
+ * refused service start writes them to its journal (index.js). */
 export function trustedPath(absolute, mode = null) {
   let current = '';
   for (const part of absolute.split('/').filter(Boolean)) {
@@ -143,7 +143,9 @@ export function jobPaths(id) {
  * libraries, control.node) comes from the installation. A host package
  * update cannot reach a runner process; a host library that still gets in (a
  * unit started without the installed loader, an `/etc/ld.so.preload` entry)
- * refuses the start instead of running unnoticed. */
+ * refuses the start instead of running unnoticed. Both services repeat it for
+ * every job: the loader's last search place is always the host's `/lib`, so a
+ * later lookup (a user or host name through NSS) could still map one. */
 export function assertInstalledRuntime(
   maps = readFileSync('/proc/self/maps', 'utf8'),
 ) {

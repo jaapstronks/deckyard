@@ -5,7 +5,7 @@
  * that peer. `jobPaths` and `isInternalId` are the shipped ones.
  */
 
-import { lstatSync, openSync } from 'node:fs';
+import { existsSync, lstatSync, openSync } from 'node:fs';
 
 export {
   isInternalId,
@@ -33,8 +33,14 @@ export function loadInstallation() {
   };
 }
 
-/** The double runs on the test's own Node, not an installed loader. */
-export function assertInstalledRuntime() {}
+/** The double runs on the test's own Node, not an installed loader: a test
+ * says when a host library is mapped by creating `host-library`. */
+export function assertInstalledRuntime() {
+  if (existsSync(`${dir}/host-library`))
+    throw new Error(
+      'runner code outside the installation: /usr/lib/host-library.so',
+    );
+}
 
 export function loadControl() {
   return {

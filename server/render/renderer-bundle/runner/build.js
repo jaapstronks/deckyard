@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { sha256Hex, canonicalManifestBytes } from '../manifest.js';
 import { inventory } from './inventory.js';
+import { assertRunnerLinkage } from './linkage.js';
 import { PATHS } from './paths.js';
 
 const directory = path.dirname(fileURLToPath(import.meta.url));
@@ -82,14 +83,31 @@ export const RUNNER_LIBRARIES = Object.freeze(
 
 /** The installed loader and library path every host-side runner binary uses.
  * The units start Node through this loader; crun and the launcher carry it as
- * their ELF interpreter and RPATH (build-runtime.sh, `linkFlags`). */
+ * their ELF interpreter and RPATH (`LINK_FLAGS`; build-runtime.sh passes the
+ * same flags to crun). */
 export const RUNNER_LOADER = `${PATHS.install}/image/lib64/ld-linux-x86-64.so.2`;
 export const RUNNER_LIBRARY_PATH = `${PATHS.install}/lib:${PATHS.install}/image/lib/x86_64-linux-gnu`;
-const LINK_FLAGS = [
+export const LINK_FLAGS = Object.freeze([
   `-Wl,--dynamic-linker=${RUNNER_LOADER}`,
   `-Wl,-rpath,${RUNNER_LIBRARY_PATH}`,
   '-Wl,--disable-new-dtags',
-];
+]);
+const LINKAGE = Object.freeze({
+  loader: RUNNER_LOADER,
+  libraryPath: RUNNER_LIBRARY_PATH,
+});
+
+/** Refuse a host-side binary that would start on, or search, the host's
+ * libraries. The build checks what it linked, the installation what it was
+ * given: neither digest says how a binary finds its libraries. */
+export function assertHostBinaries(directory) {
+  for (const name of ['crun', 'launch-runtime'])
+    assertRunnerLinkage(
+      name,
+      readFileSync(path.join(directory, name)),
+      LINKAGE,
+    );
+}
 
 /** The pinned library set as `build.json` and the installation record it. */
 export function runnerLibraryPins() {
@@ -101,7 +119,7 @@ export function runnerLibraryPins() {
 export const NODE_DIGEST =
   'e32e2d16081cf644f88392934288086e7662529d0d43277c34f7aad2207cfafb';
 export const CRUN_DIGEST =
-  '0eb12dcabec38b7ca45a1a61d36efc74b7495caad6ae7dcf527cebbf470c6fe5';
+  '07f37888d31091f5c25ef8f2db0083c43d3c6f1e7f230810bf7affa415c4a25f';
 
 /** Build only into a new directory. Never installs or starts services.
  * `runtime` is build-runtime.sh's output: the pinned crun and the extracted
@@ -183,6 +201,7 @@ export function buildRunner(output, runtime) {
   });
   copyFileSync(crun, path.join(output, 'crun'));
   chmodSync(path.join(output, 'crun'), 0o555);
+  assertHostBinaries(output);
   const probeFiles = [
     [
       'self-test-worker.js',

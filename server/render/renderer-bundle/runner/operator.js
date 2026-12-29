@@ -19,7 +19,12 @@ import path from 'node:path';
 import net from 'node:net';
 import { sha256Hex, isRendererHash } from '../manifest.js';
 import { openRendererBundle } from '../store.js';
-import { NODE_DIGEST, CRUN_DIGEST, runnerLibraryPins } from './build.js';
+import {
+  NODE_DIGEST,
+  CRUN_DIGEST,
+  assertHostBinaries,
+  runnerLibraryPins,
+} from './build.js';
 import { inventory } from './inventory.js';
 import { PATHS, loadInstallation, loadControl, trustedPath } from './paths.js';
 import { saveLedger } from './ledger.js';
@@ -93,6 +98,7 @@ export async function installRunner(build, callerUid, callerGid, subid) {
     if (sha256Hex(readFileSync(`${build}/${file}`)) !== digest)
       throw new Error('native build pin mismatch');
   }
+  assertHostBinaries(build);
   // Test the kernel socket capability before installation, not after exposing
   // admission. SO_PEERPIDFD is mandatory; no PID-only fallback.
   createRequire(import.meta.url)(`${build}/control.node`);
