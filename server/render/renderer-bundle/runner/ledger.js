@@ -5,22 +5,24 @@ import {
   fsyncSync,
   renameSync,
   readFileSync,
+  rmSync,
 } from 'node:fs';
 import path from 'node:path';
 import { PATHS, trustedPath, isInternalId } from './paths.js';
 
+const NEXT = `${PATHS.register}.next`;
+
 /** Persist-before-ack, including the parent rename. A write failure closes
  * readiness and never starts a producer. This module has no recovery defaults. */
 export function saveLedger(ledger) {
-  const temporary = `${PATHS.register}.next`;
-  const fd = openSync(temporary, 'wx', 0o600);
+  const fd = openSync(NEXT, 'wx', 0o600);
   try {
     writeFileSync(fd, `${JSON.stringify(ledger)}\n`);
     fsyncSync(fd);
   } finally {
     closeSync(fd);
   }
-  renameSync(temporary, PATHS.register);
+  renameSync(NEXT, PATHS.register);
   const parent = openSync(path.dirname(PATHS.register), 'r');
   try {
     fsyncSync(parent);
@@ -29,7 +31,10 @@ export function saveLedger(ledger) {
   }
 }
 
-/** Missing/corrupt registration is an operator fault, never an empty registry. */
+/** Missing/corrupt registration is an operator fault, never an empty registry.
+ * A supervisor stopped between writing and renaming leaves `.next` behind.
+ * Nothing was acknowledged on it, so once the register itself is proven valid
+ * it is dropped; kept, it would refuse every later start. */
 export function loadLedger(installation) {
   trustedPath(PATHS.register, 0o600);
   const v = JSON.parse(readFileSync(PATHS.register, 'utf8'));
@@ -74,6 +79,7 @@ export function loadLedger(installation) {
       throw new Error('runner ledger invalid');
     seen.add(job.id);
   }
+  rmSync(NEXT, { force: true });
   return v;
 }
 

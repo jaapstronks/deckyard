@@ -167,3 +167,40 @@ test('a refused service start names its reason in the journal', () => {
   assert.match(run.stderr, /^renderer runner refused: \S.*\n$/);
   assert.equal(run.stderr.split('\n').length, 2, 'one line');
 });
+
+test('an interrupted register write does not refuse later starts; a corrupt register keeps its evidence', async (t) => {
+  const { loadLedger } =
+    await import('../server/render/renderer-bundle/runner/ledger.js');
+  const register = {
+    schema: 'deckyard.renderer-runner.ledger/1',
+    installation: 'i',
+    generation: 'a'.repeat(32),
+    instance: null,
+    jobs: [],
+  };
+  let text = JSON.stringify(register);
+  const removed = [];
+  t.mock.method(fs, 'lstatSync', (p) => ({
+    uid: 0,
+    mode: p.endsWith('register.json') ? 0o100600 : 0o40755,
+    nlink: 1,
+    isSymbolicLink: () => false,
+    isSocket: () => false,
+  }));
+  t.mock.method(fs, 'readFileSync', () => text);
+  t.mock.method(fs, 'rmSync', (p, options) => removed.push([p, options]));
+  syncBuiltinESMExports();
+  t.after(() => {
+    t.mock.restoreAll();
+    syncBuiltinESMExports();
+  });
+  assert.deepEqual(loadLedger('i'), register);
+  assert.deepEqual(removed, [
+    ['/var/lib/deckyard-render/register.json.next', { force: true }],
+  ]);
+  text = '{';
+  assert.throws(() => loadLedger('i'), SyntaxError);
+  text = JSON.stringify({ ...register, installation: 'other' });
+  assert.throws(() => loadLedger('i'), { message: 'runner ledger invalid' });
+  assert.equal(removed.length, 1);
+});
