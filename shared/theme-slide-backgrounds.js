@@ -166,6 +166,19 @@ export function mergeBackgroundOptions(fieldOptions, entries) {
 }
 
 /**
+ * How much of the brand accent a bullet dot keeps on a ground that flipped its
+ * text colour, as a percentage; the rest is that ground's text colour. One
+ * number for the generated variant rules below and for the background-image
+ * classes in 00-base.css, which a test holds equal.
+ *
+ * 20 and not more, because the ground can be the accent itself (a theme's
+ * accent-coloured variant): the dot then has to clear the 3:1 of WCAG 1.4.11
+ * on the colour it is tinted with. `tests/marker-color-contrast.test.js` sweeps
+ * that case.
+ */
+export const MARKER_ACCENT_SHARE = 20;
+
+/**
  * Generated CSS rules for normalized variants. Injected client-side per theme
  * (`injectThemeSlideBgStyles` in client/lib/theme/theme.js) and appended to the
  * export theme CSS (`themeVarsCssText` in server/utils/themes.js).
@@ -197,7 +210,7 @@ export function slideBackgroundsCssText(entries) {
         // under the brand accent too, and a bullet dot has no --slide-on-surface to
         // follow. Same treatment the background-image classes get in
         // 00-base.css; see the marker note there.
-        '  --slide-marker-color: color-mix(in srgb, var(--slide-accent) 35%, var(--slide-bg-text));',
+        `  --slide-marker-color: color-mix(in srgb, var(--slide-accent) ${MARKER_ACCENT_SHARE}%, var(--slide-bg-text));`,
         // The brand accent is tuned for the default background, so a link that
         // keeps the raw accent can go near-invisible once the variant flips the
         // ground — the #222 defect, one layer up. Mirror that fix: mix the

@@ -49,7 +49,7 @@
   margin: var(--slide-space-3) 0;
 }
 .slide-image-text .copy .body ul li::marker {
-  color: var(--slide-accent);
+  color: var(--slide-marker-color, var(--slide-accent));
 }
 .slide-image-text .copy .body a {
   color: var(--slide-link);

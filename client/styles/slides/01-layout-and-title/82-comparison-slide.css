@@ -117,7 +117,7 @@
 }
 
 .slide-comparison .body ul li::marker {
-  color: var(--slide-accent);
+  color: var(--slide-marker-color, var(--slide-accent));
 }
 
 .slide-comparison .body a {
