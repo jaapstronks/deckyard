@@ -1,0 +1,94 @@
+/**
+ * The appearance choice on Home folds from the bar into the user menu on a
+ * phone (DY-940): with the buttons in the bar, the bar broke onto a second row.
+ * Both halves must exist, flip at the same width and drive one preference.
+ */
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { JSDOM } from 'jsdom';
+
+const dom = new JSDOM('<!doctype html><body></body>', {
+  url: 'http://localhost/',
+});
+globalThis.window = dom.window;
+globalThis.document = dom.window.document;
+globalThis.localStorage = dom.window.localStorage;
+globalThis.location = dom.window.location;
+globalThis.Node = dom.window.Node;
+globalThis.HTMLElement = dom.window.HTMLElement;
+globalThis.fetch = async () =>
+  new Response('{}', { headers: { 'content-type': 'application/json' } });
+
+const { createTopbar } = await import('../client/views/list/topbar.js');
+
+function mountTopbar(t) {
+  const detachers = [];
+  const { el } = createTopbar({
+    features: {},
+    api: async () => ({}),
+    user: { email: 'jaap@example.com', name: 'Jaap' },
+    detachers,
+  });
+  document.body.append(el);
+  t.after(() => {
+    for (const detach of detachers) detach();
+    el.remove();
+  });
+  return el;
+}
+
+const checked = (el) =>
+  [...el.querySelectorAll('[role="radio"]')].map((r) =>
+    r.getAttribute('aria-checked'),
+  );
+
+test('the bar and the user menu each hold one half, on the same rung', (t) => {
+  const el = mountTopbar(t);
+  const halves = [...el.querySelectorAll('.topbar-fold-sm')];
+  assert.equal(halves.length, 2);
+  assert.ok(halves[0].matches('.presentation-topbar-content > *'));
+  assert.ok(halves[1].matches('.user-menu > .dropdown-menu > *'));
+  assert.deepEqual(
+    [...halves[1].querySelectorAll('button')].map((b) => b.textContent),
+    ['System', 'Light', 'Dark'],
+    'the menu half names its choices in words',
+  );
+
+  // The menu half's rule is pinned by topbar-fold-ladder.test.js; this is the
+  // bar half, which lives in the list's own sheet.
+  const css = readFileSync('client/styles/app/list/31-list-layout.css', 'utf8');
+  assert.match(
+    css,
+    /@media \(max-width: 640px\) \{(?:[^{}]|\{[^{}]*\})*\.presentation-topbar-content > \.topbar-fold-sm \{\s*display: none;/,
+  );
+});
+
+test('both halves show and set the same preference', (t) => {
+  const el = mountTopbar(t);
+  const [bar, menu] = el.querySelectorAll('.topbar-fold-sm');
+  const details = el.querySelector('.user-menu');
+  details.open = true;
+
+  menu.querySelectorAll('button')[2].click();
+  assert.deepEqual(checked(menu), ['false', 'false', 'true']);
+  assert.deepEqual(checked(bar), checked(menu));
+  assert.equal(document.documentElement.dataset.uiMode, 'dark');
+  assert.equal(details.open, true, 'a choice leaves the menu open');
+
+  bar.querySelectorAll('button')[1].click();
+  assert.deepEqual(checked(menu), ['false', 'true', 'false']);
+});
+
+test('Escape closes the user menu and returns focus to its trigger', (t) => {
+  const el = mountTopbar(t);
+  const details = el.querySelector('.user-menu');
+  details.open = true;
+  details.querySelector('.ui-mode-menu button').focus();
+  document.dispatchEvent(
+    new dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+  );
+  assert.equal(details.open, false);
+  assert.equal(document.activeElement, details.querySelector('summary'));
+});

@@ -306,6 +306,16 @@ summary.ghost-icon-btn::-webkit-details-marker {
   background: hsl(var(--app-danger-soft));
 }
 
+/* A menu row that is one choice of several (organization, appearance): a
+   fixed-width check slot so the labels of the active and inactive rows start on
+   the same x. Empty on the inactive rows, hence the explicit width rather than
+   a margin. */
+.dropdown-item-check {
+  flex: 0 0 auto;
+  width: 1em;
+  text-align: center;
+}
+
 .dropdown-item:disabled {
   opacity: 0.55;
   cursor: not-allowed;
@@ -350,15 +360,6 @@ summary.ghost-icon-btn::-webkit-details-marker {
   border-radius: var(--ps-radius-full);
   cursor: pointer;
   transition: all var(--ps-transition-fast);
-}
-
-/* Organization switcher: a fixed-width check slot so the labels of the active
-   and inactive rows start on the same x. Empty on the inactive rows, hence the
-   explicit width rather than a margin. */
-.user-menu-org-check {
-  flex: 0 0 auto;
-  width: 1em;
-  text-align: center;
 }
 
 .user-menu-trigger:hover {

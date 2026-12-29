@@ -144,11 +144,11 @@ test('two organizations: both listed, the active one checked', async () => {
   // Both rows carry the fixed-width check slot — the empty one on the inactive
   // row is what keeps the two labels starting on the same x.
   assert.equal(
-    section.el.querySelectorAll('.user-menu-org-check').length,
+    section.el.querySelectorAll('.dropdown-item-check').length,
     2,
     'every row has the check slot, filled or not',
   );
-  assert.equal(rows[1].querySelector('.user-menu-org-check').textContent, '');
+  assert.equal(rows[1].querySelector('.dropdown-item-check').textContent, '');
 });
 
 test('clicking the organization you are already in does nothing', async () => {

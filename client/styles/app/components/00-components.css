@@ -933,3 +933,13 @@ table.csv-grid {
   width: 34px;
   padding: var(--ps-space-1-5) 0;
 }
+
+/* The same choice as rows in a menu, on the screens that fold the buttons away:
+   those are phones, so each row is a full touch target. */
+.ui-mode-menu {
+  flex-direction: column;
+}
+
+.ui-mode-menu .dropdown-item {
+  min-height: 44px;
+}

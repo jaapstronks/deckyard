@@ -21,9 +21,11 @@ import { nav } from '../../lib/state/router.js';
  * @param {Object} options
  * @param {Object} options.user - Current user object { email, name?, organizationId? }
  * @param {Function} [options.onLogout] - Optional custom logout handler
+ * @param {Array<Node>} [options.foldedItems] - Menu halves of controls the
+ *   caller's bar folds away on a narrow screen; the caller owns their cleanup
  * @returns {{ el: HTMLElement, detach: Function }}
  */
-export function createUserMenu({ user, onLogout } = {}) {
+export function createUserMenu({ user, onLogout, foldedItems = [] } = {}) {
   const detachers = [];
 
   const email = user?.email || '';
@@ -107,6 +109,8 @@ export function createUserMenu({ user, onLogout } = {}) {
       });
   if (orgSection) menuItems.push(orgSection.el);
 
+  menuItems.push(...foldedItems);
+
   // Settings
   const btnSettings = h('button', {
     class: 'dropdown-item',
@@ -177,6 +181,7 @@ export function createUserMenu({ user, onLogout } = {}) {
       close: () => {
         details.open = false;
       },
+      returnFocusEl: summary,
     }),
   );
 
