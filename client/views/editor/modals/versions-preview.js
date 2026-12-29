@@ -6,7 +6,7 @@
 import { createModal } from '../../../lib/dom/modal.js';
 import { renderSlideElement } from '../../../lib/slide-runtime/slide-render.js';
 import { resolveDeckLang } from '../../../../shared/i18n-utils.js';
-import { formatDateTime } from '../../../lib/format/format.js';
+import { formatFullDate } from '../../../lib/format/format-time.js';
 import { t } from '../../../lib/ui-i18n.js';
 import { h } from '../../../lib/dom/index.js';
 
@@ -26,7 +26,7 @@ export function openVersionPreviewModal({
   version,
   theme,
 } = {}) {
-  const versionDate = formatDateTime(version?.created);
+  const versionDate = formatFullDate(version?.created, { time: true });
   const versionLabel = version?.label || '';
   const titleText = versionLabel
     ? `${versionLabel} (${versionDate})`

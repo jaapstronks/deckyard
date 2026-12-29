@@ -1,18 +1,3 @@
-import { getUiLocale } from '../ui-i18n.js';
-
-/**
- * Format an ISO timestamp as a full date-and-time string in the UI locale.
- * @param {string} iso - ISO 8601 timestamp
- * @returns {string}
- */
-export function formatDateTime(iso) {
-  try {
-    return new Date(iso).toLocaleString(getUiLocale());
-  } catch {
-    return iso;
-  }
-}
-
 /**
  * Human-readable byte size (B / KB / MB). Empty string for a falsy size.
  * @param {number} bytes

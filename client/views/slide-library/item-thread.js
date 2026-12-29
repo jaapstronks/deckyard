@@ -17,7 +17,7 @@ import { confirmModal, createModal } from '../../lib/dom/modal.js';
 import { createInlineError } from '../../lib/dom/inline-error.js';
 import { serverSentence } from '../../lib/api.js';
 import { t } from '../../lib/ui-i18n.js';
-import { formatRelativeTime } from '../../lib/format/format-time.js';
+import { formatDayTime } from '../../lib/format/format-time.js';
 import {
   commentAuthorName,
   renderCommentBodyNodes,
@@ -101,7 +101,7 @@ export function createLibraryItemThread({ api, item }) {
       h('span', { class: 'comment-author', text: commentAuthorName(message) }),
       h('span', {
         class: 'comment-time',
-        text: formatRelativeTime(message.createdAt),
+        text: formatDayTime(message.createdAt),
       }),
     ]);
     if (message.canDelete) {

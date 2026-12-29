@@ -140,6 +140,7 @@
   "common.theme": "Tema",
   "common.themeDefault": "Standard for organisasjonen",
   "common.themeDefaultNamed": "Standard for organisasjonen ({name})",
+  "common.time.justNow": "akkurat nå",
   "common.toggleTheme": "Bytt mellom mørk og lys modus",
   "common.unknown": "Ukjent",
   "common.unknownError": "Ukjent feil",

@@ -156,6 +156,7 @@
   "common.theme": "Theme",
   "common.themeDefault": "Organization default",
   "common.themeDefaultNamed": "Organization default ({name})",
+  "common.time.justNow": "just now",
   "common.toggleTheme": "Toggle dark/light mode",
   "common.unknown": "Unknown",
   "common.unknownError": "Unknown error",

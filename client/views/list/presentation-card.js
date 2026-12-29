@@ -4,7 +4,7 @@ import { toast } from '../../lib/dom/toast.js';
 import { confirmModal } from '../../lib/dom/modal.js';
 import { planRowRemoval } from '../../lib/dom/row-removal.js';
 import { displayNameFromEmail } from '../../lib/format/user-format.js';
-import { formatRelativeTime } from '../../lib/format/format-time.js';
+import { timeAgo } from '../../lib/dom/time-ago.js';
 import { t } from '../../lib/ui-i18n.js';
 import { createAvatar, getUserProfile } from '../user/index.js';
 import { icon } from '../../lib/dom/icons.js';
@@ -242,7 +242,8 @@ export function createCardRenderer({
     const author = authorForPresentation(p);
     const profile = author.id ? getUserProfile(author.id) : null;
     const authorName = profile?.name || author.displayName;
-    const when = formatRelativeTime(p?.modified);
+    // How long ago, with the exact moment for a pointer and a screen reader.
+    const when = timeAgo(p?.modified);
 
     // Create avatar with profile image support
     const avatar = createAvatar({
@@ -499,7 +500,7 @@ export function createCardRenderer({
           h('div', { class: 'presentation-author-info' }, [
             h('span', { class: 'presentation-author-name', text: authorName }),
             h('span', { class: 'presentation-author-divider', text: '·' }),
-            h('span', { text: when }),
+            when,
           ]),
           // Visibility indicator
           getVisibilityIndicator(p, t),

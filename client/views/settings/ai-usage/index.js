@@ -8,10 +8,8 @@ import { h } from '../../../lib/dom/index.js';
 import { createInlineError } from '../../../lib/dom/inline-error.js';
 import { t } from '../../../lib/ui-i18n.js';
 import { api } from '../../../lib/api.js';
-import {
-  formatCount,
-  formatDate,
-} from '../../../lib/format/analytics-format.js';
+import { formatCount } from '../../../lib/format/analytics-format.js';
+import { formatFullDate } from '../../../lib/format/format-time.js';
 
 /** Days of history the card asks for. */
 const HISTORY_DAYS = 14;
@@ -121,7 +119,7 @@ export function createAiUsageCard() {
         usageTable(
           [t('settings.admin.aiUsage.day', 'Day'), calls, tokens],
           days.map((row) => [
-            formatDate(row.day),
+            formatFullDate(row.day, { short: true }),
             formatCount(row.calls || 0),
             tokensOf(row),
           ]),

@@ -4,19 +4,19 @@
 
 import { h } from '../../../lib/dom/index.js';
 import { t } from '../../../lib/ui-i18n.js';
-import { formatRelativeTime } from '../../../lib/format/format-time.js';
+import { formatDayTime } from '../../../lib/format/format-time.js';
 import { createEmptyState } from '../../../lib/dom/empty-state.js';
 import { permissionOptions } from './permission-options.js';
 
 /**
- * A key's created / last-used moment as relative time, or "Never" for a key
- * that has not been used yet.
+ * A key's created / last-used moment as day and time (a key row has no screen
+ * of its own to show it on), or "Never" for a key that has not been used yet.
  * @param {string|Date|null} date
  * @returns {string}
  */
 function keyDateLabel(date) {
   if (!date) return t('settings.apiKeys.never', 'Never');
-  return formatRelativeTime(date);
+  return formatDayTime(date);
 }
 
 /**

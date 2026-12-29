@@ -142,6 +142,7 @@
   "common.theme": "Motyw",
   "common.themeDefault": "Domyślny dla organizacji",
   "common.themeDefaultNamed": "Domyślny dla organizacji ({name})",
+  "common.time.justNow": "przed chwilą",
   "common.toggleTheme": "Przełącz tryb ciemny/jasny",
   "common.unknown": "Nieznany",
   "common.unknownError": "Nieznany błąd",

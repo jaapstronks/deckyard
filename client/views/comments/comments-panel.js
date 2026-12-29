@@ -8,7 +8,7 @@ import { t } from '../../lib/ui-i18n.js';
 import { icon, makeDropdownCaret } from '../../lib/dom/icons.js';
 import { createDropdown } from '../../lib/dom/dropdown.js';
 import { createSegmented } from '../../lib/dom/segmented.js';
-import { formatRelativeTime } from '../../lib/format/format-time.js';
+import { formatDayTime } from '../../lib/format/format-time.js';
 import { isCommentOwner, isCommentAuthor } from './comment-authz.js';
 import { attachMentionAutocomplete } from './mention-autocomplete.js';
 import { createCommentComposer } from './comment-composer.js';
@@ -118,7 +118,7 @@ export function createCommentsPanel({
   }
 
   function formatTime(isoString) {
-    return formatRelativeTime(isoString);
+    return formatDayTime(isoString);
   }
 
   // ========================================

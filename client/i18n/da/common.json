@@ -138,6 +138,7 @@
   "common.theme": "Tema",
   "common.themeDefault": "Organisationens standard",
   "common.themeDefaultNamed": "Organisationens standard ({name})",
+  "common.time.justNow": "lige nu",
   "common.toggleTheme": "Skift mellem mørk og lys tilstand",
   "common.unknown": "Ukendt",
   "common.unknownError": "Ukendt fejl",

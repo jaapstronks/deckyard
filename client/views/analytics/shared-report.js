@@ -9,9 +9,12 @@ import { createPageUnavailable } from '../../lib/dom/page-unavailable.js';
 import { t } from '../../lib/ui-i18n.js';
 import {
   formatDuration,
-  formatDate,
   getSourceLabel,
 } from '../../lib/format/analytics-format.js';
+import {
+  formatFullDate,
+  formatShortDate,
+} from '../../lib/format/format-time.js';
 
 /**
  * Render shared report view.
@@ -79,14 +82,14 @@ export async function renderSharedReport(root, token) {
       h('div', { class: 'shared-report-meta' }, [
         h('span', {
           text: t('analytics.periodRange', 'Period: {start} - {end}', {
-            start: formatDate(data.startDate),
-            end: formatDate(data.endDate),
+            start: formatFullDate(data.startDate, { short: true }),
+            end: formatFullDate(data.endDate, { short: true }),
           }),
         }),
         h('span', { text: ' · ' }),
         h('span', {
           text: t('analytics.generatedAtDate', 'Generated: {date}', {
-            date: formatDate(data.generatedAt),
+            date: formatFullDate(data.generatedAt, { time: true }),
           }),
         }),
       ]),
@@ -130,7 +133,7 @@ export async function renderSharedReport(root, token) {
             return h('div', { class: 'shared-report-chart-row' }, [
               h('span', {
                 class: 'shared-report-chart-label',
-                text: formatDate(d.date),
+                text: formatShortDate(d.date),
               }),
               h('div', { class: 'shared-report-chart-bar-container' }, [
                 h('div', {

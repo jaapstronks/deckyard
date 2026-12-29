@@ -8,7 +8,7 @@
 import { t } from '../../lib/ui-i18n.js';
 import { h } from '../../lib/dom/index.js';
 import { icon } from '../../lib/dom/icons.js';
-import { formatRelativeTime } from '../../lib/format/format-time.js';
+import { formatDayTime } from '../../lib/format/format-time.js';
 import { commentAuthorName, renderCommentBodyNodes } from './comment-body.js';
 
 /**
@@ -50,7 +50,7 @@ function commentHeader(comment) {
     h('span', { class: 'comment-author', text: commentAuthorName(comment) }),
     h('span', {
       class: 'comment-time',
-      text: formatRelativeTime(comment.createdAt),
+      text: formatDayTime(comment.createdAt),
     }),
   ]);
 }

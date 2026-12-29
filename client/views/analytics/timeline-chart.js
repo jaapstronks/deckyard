@@ -3,18 +3,18 @@
  */
 
 import { t } from '../../lib/ui-i18n.js';
-import { formatDate } from '../../lib/format/analytics-format.js';
+import { formatShortDate } from '../../lib/format/format-time.js';
 import { createEmptyState } from '../../lib/dom/empty-state.js';
 import { h } from '../../lib/dom/index.js';
 import { makeAxis } from '../../../shared/slide-types/types/chart-slide/ticks.js';
 
 /**
- * Format date for chart display (short format: M/D).
+ * Format date for chart display (day and month name: "22 Dec").
  * @param {string} dateStr - ISO date string
  * @returns {string}
  */
 function formatDateShort(dateStr) {
-  return formatDate(dateStr, { short: true });
+  return formatShortDate(dateStr);
 }
 
 const CHART_WIDTH = 800;

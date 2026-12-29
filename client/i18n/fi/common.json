@@ -141,6 +141,7 @@
   "common.theme": "Teema",
   "common.themeDefault": "Organisaation oletus",
   "common.themeDefaultNamed": "Organisaation oletus ({name})",
+  "common.time.justNow": "juuri äsken",
   "common.toggleTheme": "Vaihda tumman ja vaalean tilan välillä",
   "common.unknown": "Tuntematon",
   "common.unknownError": "Tuntematon virhe",

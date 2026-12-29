@@ -11,7 +11,10 @@ import {
 } from './utils.js';
 import { h } from '../../../lib/dom/index.js';
 import { createFieldWrap } from '../../../lib/dom/field-wrap.js';
-import { formatDateTime } from '../../../lib/format/format.js';
+import {
+  formatFullDate,
+  formatRelativeTime,
+} from '../../../lib/format/format-time.js';
 import { imageUploadAccept } from '../../../../shared/constants/image-uploads.js';
 import { isOrganizationAdmin } from '../../../../shared/organization-role.js';
 
@@ -82,7 +85,7 @@ export function createImageLibraryDetail({
           const title = String(u?.title || u?.id || '').trim() || '(Untitled)';
           // Published versions keep their own copy of the image, so deleting
           // it here does not reach them; only the decks are listed.
-          const mod = u?.modified ? ` — ${u.modified}` : '';
+          const mod = u?.modified ? ` — ${formatRelativeTime(u.modified)}` : '';
           lines.push(`- ${title}${mod}`);
         }
         if (usage.length > 8) lines.push('…');
@@ -270,9 +273,13 @@ export function createImageLibraryDetail({
     // server/storage/image-library.js); reading `created` / `modified` here
     // meant both lines always rendered the em-dash (B366).
     const created =
-      typeof it?.createdAt === 'string' ? formatDateTime(it.createdAt) : '';
+      typeof it?.createdAt === 'string'
+        ? formatFullDate(it.createdAt, { time: true })
+        : '';
     const modified =
-      typeof it?.updatedAt === 'string' ? formatDateTime(it.updatedAt) : '';
+      typeof it?.updatedAt === 'string'
+        ? formatFullDate(it.updatedAt, { time: true })
+        : '';
     const dates = h('div', { class: 'help' }, [
       h('div', {
         text: t('imageLibrary.detail.created', 'Uploaded: {date}', {
@@ -428,7 +435,10 @@ export function createImageLibraryDetail({
               return h('div', { class: 'row spread is-wrap is-gap-sm' }, [
                 h('div', { class: 'stack' }, [
                   h('div', { text: title }),
-                  h('div', { class: 'help', text: String(u?.modified || '') }),
+                  h('div', {
+                    class: 'help',
+                    text: formatRelativeTime(u?.modified),
+                  }),
                 ]),
                 h('div', { class: 'row is-wrap is-gap-sm' }, [
                   h('a', {

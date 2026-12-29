@@ -4,7 +4,7 @@
 
 import { t } from '../../lib/ui-i18n.js';
 import { confirmModal } from '../../lib/dom/modal.js';
-import { formatRelativeTime } from '../../lib/format/format-time.js';
+import { formatDayTime } from '../../lib/format/format-time.js';
 import {
   isGuestCommentAuthor,
   renderCommentBodyNodes,
@@ -342,7 +342,7 @@ export function createShareViewerCommentsSection({
   }
 
   function formatCommentTime(isoString) {
-    return formatRelativeTime(isoString);
+    return formatDayTime(isoString);
   }
 
   function show() {

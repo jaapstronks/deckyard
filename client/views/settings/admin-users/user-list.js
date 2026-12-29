@@ -4,8 +4,10 @@
 
 import { h } from '../../../lib/dom/index.js';
 import { t } from '../../../lib/ui-i18n.js';
-import { formatDate } from '../../../lib/format/analytics-format.js';
-import { formatDateTime } from '../../../lib/format/format.js';
+import {
+  formatDayTime,
+  formatFullDate,
+} from '../../../lib/format/format-time.js';
 import { confirmDelete, resendInvitation } from './actions.js';
 import { planRowRemoval } from '../../../lib/dom/row-removal.js';
 
@@ -82,7 +84,7 @@ function renderUserCard(u, currentUser, onEdit, onRefresh, planRemoval) {
     class: 'admin-user-status-item',
     title: hasLoggedIn
       ? t('admin.users.status.loggedInOn', 'Has logged in: {date}', {
-          date: formatDate(u.lastLoginAt),
+          date: formatFullDate(u.lastLoginAt, { time: true }),
         })
       : t('admin.users.status.neverLoggedIn', 'Never logged in'),
   });
@@ -129,7 +131,7 @@ function renderUserCard(u, currentUser, onEdit, onRefresh, planRemoval) {
     class: 'admin-user-last-login',
     text: hasLoggedIn
       ? t('admin.users.lastLoginAt', 'Last login: {date}', {
-          date: formatDateTime(u.lastLoginAt),
+          date: formatDayTime(u.lastLoginAt),
         })
       : t('admin.users.neverLoggedIn', 'Never logged in'),
   });
