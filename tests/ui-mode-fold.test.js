@@ -1,6 +1,6 @@
 /**
  * The appearance choice on Home folds from the bar into the user menu on a
- * phone (DY-940): with the buttons in the bar, the bar broke onto a second row.
+ * phone: with the buttons in the bar, the bar broke onto a second row.
  * Both halves must exist, flip at the same width and drive one preference.
  */
 
