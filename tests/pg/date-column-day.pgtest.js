@@ -1,7 +1,6 @@
 /**
  * The views-per-day queries and the API usage history give the stored day,
- * against real PostgreSQL, with the server in Europe/Amsterdam and in UTC
- * (DY-937).
+ * against real PostgreSQL, with the server in Europe/Amsterdam and in UTC.
  *
  * The driver hands a `date` back as a `Date` at the server's local midnight.
  * Read in UTC that is the day before east of Greenwich, so in Amsterdam the

@@ -1,5 +1,5 @@
 /**
- * A `date` column reads as the stored day in every server time zone (DY-937).
+ * A `date` column reads as the stored day in every server time zone.
  *
  * node-postgres turns a `date` into a `Date` at local midnight. The analytics
  * chart read it back through `toISOString()`, so a server in Amsterdam drew

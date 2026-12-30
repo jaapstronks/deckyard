@@ -45,7 +45,7 @@ export async function getUserIdByEmail(scope, db, email) {
  *
  * node-postgres hands a `date` back as a `Date` at midnight in the server's own
  * time zone, so the local components are the stored day. `toISOString()` reads
- * the same moment in UTC, and east of UTC that is the day before (DY-937). A
+ * the same moment in UTC, and east of UTC that is the day before. A
  * string (the test double) already is the day.
  *
  * @param {Date|string} value
