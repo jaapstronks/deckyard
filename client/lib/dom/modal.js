@@ -538,12 +538,25 @@ export function openModal(root, options = {}) {
 }
 
 /**
+ * The message of a confirm or prompt dialog. Plain text, never markup: callers
+ * put deck titles and addresses in it. A `\n` starts a new line on screen
+ * (`.modal-message` in 10-modals-base.css).
+ *
+ * @param {string} [message]
+ * @returns {HTMLElement}
+ */
+function createModalMessage(message) {
+  return h('div', { class: 'help modal-message', text: message || '' });
+}
+
+/**
  * Creates a confirmation modal with Cancel/Confirm buttons.
  *
  * @param {HTMLElement} root - Element to append modal to
  * @param {Object} options - Modal options
  * @param {string} options.title - Modal title
- * @param {string} options.message - Confirmation message
+ * @param {string} options.message - Confirmation message, plain text; `\n`
+ *   starts a new line
  * @param {string} [options.confirmLabel] - Confirm button label
  * @param {string} [options.cancelLabel] - Cancel button label
  * @param {boolean} [options.danger=false] - Use danger styling for confirm
@@ -568,7 +581,7 @@ export function confirmModal(root, options = {}) {
       onClose: (result) => resolve(result?.confirmed === true),
     });
 
-    const messageEl = h('div', { class: 'help', text: message || '' });
+    const messageEl = createModalMessage(message);
 
     const actions = h('div', { class: 'row is-end is-mt-8 modal-actions' });
     const btnCancel = h('button', {
@@ -595,7 +608,8 @@ export function confirmModal(root, options = {}) {
  * @param {HTMLElement} root - Element to append modal to
  * @param {Object} options - Modal options
  * @param {string} options.title - Modal title
- * @param {string} [options.message] - Help text shown above the input
+ * @param {string} [options.message] - Help text shown above the input, plain
+ *   text; `\n` starts a new line
  * @param {string} [options.value] - Initial input value
  * @param {string} [options.placeholder] - Input placeholder
  * @param {string} [options.confirmLabel] - Confirm button label
@@ -649,7 +663,7 @@ export function promptModal(root, options = {}) {
     actions.append(btnCancel, btnConfirm);
 
     const children = [];
-    if (message) children.push(h('div', { class: 'help', text: message }));
+    if (message) children.push(createModalMessage(message));
     children.push(field.wrap, actions);
     modalApi.content.append(...children);
     modalApi.show(root);
