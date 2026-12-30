@@ -10,10 +10,11 @@ import {
   createMoreDetails,
 } from './utils.js';
 import { h } from '../../../lib/dom/index.js';
+import { timeAgo } from '../../../lib/dom/time-ago.js';
 import { createFieldWrap } from '../../../lib/dom/field-wrap.js';
 import {
+  formatDayTime,
   formatFullDate,
-  formatRelativeTime,
 } from '../../../lib/format/format-time.js';
 import { imageUploadAccept } from '../../../../shared/constants/image-uploads.js';
 import { isOrganizationAdmin } from '../../../../shared/organization-role.js';
@@ -85,7 +86,8 @@ export function createImageLibraryDetail({
           const title = String(u?.title || u?.id || '').trim() || '(Untitled)';
           // Published versions keep their own copy of the image, so deleting
           // it here does not reach them; only the decks are listed.
-          const mod = u?.modified ? ` — ${formatRelativeTime(u.modified)}` : '';
+          // Plain text has no `<time>` to ask, so it says day and time itself.
+          const mod = u?.modified ? ` — ${formatDayTime(u.modified)}` : '';
           lines.push(`- ${title}${mod}`);
         }
         if (usage.length > 8) lines.push('…');
@@ -435,10 +437,7 @@ export function createImageLibraryDetail({
               return h('div', { class: 'row spread is-wrap is-gap-sm' }, [
                 h('div', { class: 'stack' }, [
                   h('div', { text: title }),
-                  h('div', {
-                    class: 'help',
-                    text: formatRelativeTime(u?.modified),
-                  }),
+                  h('div', { class: 'help' }, [timeAgo(u?.modified)]),
                 ]),
                 h('div', { class: 'row is-wrap is-gap-sm' }, [
                   h('a', {

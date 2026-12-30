@@ -24,6 +24,7 @@ Pick by the place, not by the space you have:
 - **A month is a word.** "22-12-2026", "12/22" and "15-1" appear nowhere. Finnish has no abbreviated month in a date, so its short forms carry the full name; the module handles that.
 - **The reader's calendar day counts, not blocks of 24 hours.** Something from 23:59 last night is "yesterday" at 00:20, and something from 39 hours back is two days ago, not "yesterday". Only within the hour do minutes count on across midnight ("30 minutes ago").
 - **The reader's time zone.** A moment is shown in the zone of the browser. A stored calendar day without a time (`2026-12-22`, a usage day) is that day for everyone; the module reads it in UTC, so it does not slide to the 21st west of Greenwich.
+- **A moment slightly ahead is "just now"** in form 1. A list holds what has happened, so a time up to an hour ahead means the reader's clock runs behind the server's. Further ahead it is a date.
 - **English is European English** (`en-GB`): 22 December, 14:05. The locale code `en` alone gives "December 22" and a 12-hour clock.
 - **The wording is the platform's.** Plurals and the words for yesterday and tomorrow come from CLDR through `Intl`. The one translated word is "just now" (`common.time.justNow`), because `Intl` only has "now".
 
@@ -39,7 +40,7 @@ h('div', { class: 'presentation-author-info' }, [name, timeAgo(deck.modified)]);
 
 The screen of the item itself then says it in the open, for a reader with a keyboard or a touch screen and no screen reader: a deck's exact last change stands at the top of its Versions dialog in the editor.
 
-Forms 2 and 3 already say the moment in the open and need none of this.
+Forms 2 and 3 already say the moment in the open and need none of this. Text that cannot hold an element, such as the message of `confirmModal()`, therefore takes form 2: the decks named there when an image is deleted.
 
 ## In a mail
 

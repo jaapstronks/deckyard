@@ -20,6 +20,9 @@ const DAY = 24 * HOUR;
 /** Days back from which form 1 shows a date instead of "6 days ago". */
 const DAYS_AGO_LIMIT = 7;
 
+/** How far ahead form 1 still reads a moment as "just now". */
+const CLOCK_SKEW_LIMIT = HOUR;
+
 /** A stored calendar day without a time: `2026-12-22`. */
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -174,7 +177,7 @@ function daysFromToday(moment) {
  * @param {string|number|Date} value - ISO 8601 timestamp, epoch ms or a Date
  * @param {string} locale - The reader's locale
  * @param {DateOptions & {justNow: string}} options - `justNow` is the
- *   translated word for anything under a minute old
+ *   translated word for anything under a minute old, or up to an hour ahead
  * @returns {string} '' for empty or invalid input
  */
 export function relativeTime(value, locale, options) {
@@ -184,7 +187,9 @@ export function relativeTime(value, locale, options) {
   const diff = moment.now - moment.time;
   const days = daysFromToday(moment);
 
-  if (Math.abs(diff) < MINUTE) return options.justNow;
+  // A list holds what has happened, so a moment slightly ahead is the reader's
+  // clock running behind the server's, not something that is still to come.
+  if (diff < MINUTE && diff > -CLOCK_SKEW_LIMIT) return options.justNow;
   // Minutes count on across midnight; from an hour on the calendar day decides.
   if (diff > 0 && diff < HOUR) {
     return fmt.format(-Math.floor(diff / MINUTE), 'minute');
