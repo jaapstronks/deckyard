@@ -7,7 +7,7 @@
  * American order. Pinned here with a fixed clock, in Dutch and English:
  *
  *   1. **How long ago** at its edges: a minute, an hour, midnight, seven
- *      calendar days and the turn of the year.
+ *      calendar days, the turn of the year and a clock that runs behind.
  *   2. **Day and time**, back and ahead.
  *   3. **The full date**, long, short, with a time and with a weekday.
  *   4. **The reader's zone decides the day**, also across the daylight-saving
@@ -109,6 +109,19 @@ test('how long ago: just now, minutes and hours within today', async () => {
     '15 uur geleden',
     '15 hours ago',
   );
+});
+
+test('how long ago: a reader whose clock runs behind reads "just now"', async () => {
+  const ago = formatRelativeTime;
+  await both(ago, '2026-12-29T15:01:30+01:00', 'zojuist', 'just now');
+  await both(ago, '2026-12-29T15:05:00+01:00', 'zojuist', 'just now');
+  await both(ago, '2026-12-29T15:59:59+01:00', 'zojuist', 'just now');
+  // Also when the server is already on the next day.
+  await both(ago, '2026-12-30T00:03:00+01:00', 'zojuist', 'just now', {
+    now: '2026-12-29T23:58:00+01:00',
+  });
+  // An hour or more ahead is no slow clock: a date.
+  await both(ago, '2026-12-29T16:00:00+01:00', '29 dec', '29 Dec');
 });
 
 test('how long ago: the calendar day counts, not blocks of 24 hours', async () => {
