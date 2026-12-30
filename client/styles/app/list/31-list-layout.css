@@ -268,6 +268,14 @@
   min-width: 0;
 }
 
+/* The bell and the user menu. */
+.presentation-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: inherit;
+  flex-shrink: 0;
+}
+
 /* The appearance buttons. The search field absorbs a shortage of width, so they
    keep one row; at sm they fold into the user menu, whose half follows the fold
    ladder in shell/10-shell-topbar-dropdown.css. */
@@ -294,6 +302,21 @@
 
   .presentation-topbar-content > .topbar-fold-sm {
     display: none;
+  }
+}
+
+/* A phone with enlarged text: the bell grows with the text, the screen does
+   not. Once less than 5rem is left for the search field, the field moves to
+   a row of its own, below the bell and the menu: those stay on top so that the
+   opened menu keeps the full height of the screen. At the default text size the
+   field has that room down to 320px, so the bar stays one row. */
+@media (max-width: 480px) {
+  .presentation-topbar-content {
+    flex-wrap: wrap-reverse;
+  }
+
+  .presentation-topbar-content > .topbar-search-wrapper {
+    flex-basis: 5rem;
   }
 }
 

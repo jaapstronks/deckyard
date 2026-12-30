@@ -65,6 +65,34 @@ test('the bar and the user menu each hold one half, on the same rung', (t) => {
   );
 });
 
+test('with enlarged text the bell and the menu wrap as one group', (t) => {
+  const el = mountTopbar(t);
+  const group = el.querySelector(
+    '.presentation-topbar-content > .presentation-topbar-actions',
+  );
+  assert.equal(group.children.length, 2);
+  assert.ok(group.children[0].matches('.notification-bell'));
+  assert.ok(group.children[1].matches('.user-menu'));
+
+  // The floor is in rem, so it grows with the text; in px the search field
+  // would slide under the bell again.
+  const list = readFileSync(
+    'client/styles/app/list/31-list-layout.css',
+    'utf8',
+  );
+  assert.match(
+    list,
+    /@media \(max-width: 480px\) \{\s*\.presentation-topbar-content \{\s*flex-wrap: wrap-reverse;\s*\}\s*\.presentation-topbar-content > \.topbar-search-wrapper \{\s*flex-basis: 5rem;/,
+  );
+
+  // A taller bar pushes the content down only while it is in the flow.
+  const shell = readFileSync('client/styles/app/shell/40-sidebar.css', 'utf8');
+  assert.match(
+    shell,
+    /@media \(max-width: 768px\) \{(?:[^{}]|\{[^{}]*\})*\.app-shell\.has-sidebar > \.topbar \{\s*position: sticky;/,
+  );
+});
+
 test('both halves show and set the same preference', (t) => {
   const el = mountTopbar(t);
   const [bar, menu] = el.querySelectorAll('.topbar-fold-sm');
