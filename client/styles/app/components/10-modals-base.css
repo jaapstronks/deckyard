@@ -72,6 +72,14 @@
   margin-right: calc(-1 * var(--ps-space-2));
 }
 
+/* The message of a confirm or prompt dialog is plain text that may hold a list:
+   keep its line breaks, and break a title without spaces rather than scroll
+   the dialog sideways. */
+.modal-message {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
 .modal.ps-modal {
   width: min(860px, 100%);
   padding: 0;
