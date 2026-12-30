@@ -1,5 +1,5 @@
 /**
- * The message of a confirm or prompt dialog keeps its line breaks (DY-945).
+ * The message of a confirm or prompt dialog keeps its line breaks.
  *
  * Callers build a message with `\n`: the decks that use an image, the fields a
  * slide conversion drops. Rendered as ordinary text those lines ran together
