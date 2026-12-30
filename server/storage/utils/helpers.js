@@ -41,6 +41,23 @@ export async function getUserIdByEmail(scope, db, email) {
 }
 
 /**
+ * A `date` column as the stored day, `YYYY-MM-DD`.
+ *
+ * node-postgres hands a `date` back as a `Date` at midnight in the server's own
+ * time zone, so the local components are the stored day. `toISOString()` reads
+ * the same moment in UTC, and east of UTC that is the day before (DY-937). A
+ * string (the test double) already is the day.
+ *
+ * @param {Date|string} value
+ * @returns {string}
+ */
+export function dateColumnToDay(value) {
+  if (!(value instanceof Date)) return String(value).slice(0, 10);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}`;
+}
+
+/**
  * Escape a user-typed string so it matches itself inside a SQL `LIKE`/`ILIKE`
  * pattern.
  *

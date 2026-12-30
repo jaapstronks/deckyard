@@ -455,11 +455,14 @@ test('plurals follow the language: Polish takes the CLDR form per count', async 
 });
 
 test('timeAgo keeps the exact moment within reach without a mouse', async () => {
+  // `timeAgo` reads in the zone of the machine, so both moments are local ones:
+  // three calendar days apart wherever the suite runs.
+  const now = new Date(2026, 11, 29, 15).getTime();
   const realNow = Date.now;
-  Date.now = () => Date.parse(NOW);
+  Date.now = () => now;
   try {
     await useLocale('en');
-    const iso = '2026-12-26T08:00:00.000Z';
+    const iso = new Date(2026, 11, 26, 8).toISOString();
     const el = timeAgo(iso, { class: 'when' });
     const exact = formatFullDate(iso, { time: true });
     assert.equal(el.tagName, 'TIME');

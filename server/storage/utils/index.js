@@ -2,7 +2,7 @@
  * Cross-store helpers — the sole public seam over `server/storage/utils/`.
  *
  * Not a store: it holds the small helpers (`parseJson`, e-mail → user id,
- * `LIKE`-pattern escaping) that no one store owns, most of them because they
+ * a `date` column → its day, `LIKE`-pattern escaping) that no one store owns, most of them because they
  * were duplicated across stores before they moved here. The
  * database-availability guard `withDbGuard` is a database primitive and lives
  * in `server/db/client.js` (B665).
@@ -12,4 +12,9 @@
  * pins.
  */
 
-export { parseJson, getUserIdByEmail, escapeLikePattern } from './helpers.js';
+export {
+  parseJson,
+  getUserIdByEmail,
+  dateColumnToDay,
+  escapeLikePattern,
+} from './helpers.js';

@@ -15,6 +15,7 @@
 import { sql } from 'kysely';
 import { withDbGuard } from '../db/client.js';
 import { toStorageContext } from './scope.js';
+import { dateColumnToDay } from './utils/index.js';
 import { normalizeEmail } from '../../shared/email.js';
 import {
   resolveNamesForAddresses,
@@ -24,19 +25,6 @@ import {
 /** The UTC day a call is counted on, `YYYY-MM-DD`. */
 export function usageDay(now = new Date()) {
   return now.toISOString().slice(0, 10);
-}
-
-/**
- * A DATE column as `YYYY-MM-DD`. node-postgres hands a DATE back as a `Date`
- * at local midnight, so the local components are the stored day; a string
- * (the test double) is already that.
- * @param {Date|string} value
- * @returns {string}
- */
-function dayOf(value) {
-  if (!(value instanceof Date)) return String(value).slice(0, 10);
-  const pad = (n) => String(n).padStart(2, '0');
-  return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}`;
 }
 
 /** A counter column as a number: BIGINT arrives as a string. */
@@ -195,7 +183,7 @@ export async function listOrganizationAiUsage(scope, { today, days = 30 }) {
     const byDay = new Map();
     const todayRows = [];
     for (const row of rows) {
-      const day = dayOf(row.date);
+      const day = dateColumnToDay(row.date);
       if (!byDay.has(day)) byDay.set(day, []);
       byDay.get(day).push(row);
       if (day === today) todayRows.push(row);

@@ -59,7 +59,8 @@ The three database-layer modules act for no organization, so they live in
   storage (incl. the GDPR view-session path), behind an `index.js` barrel.
 - `server/storage/cache/` — `permission-cache.js`.
 - `server/storage/utils/` — not a store: the cross-store helpers behind one
-  `index.js` seam (`parseJson`, `escapeLikePattern` and the scope-first
+  `index.js` seam (`parseJson`, `escapeLikePattern`, `dateColumnToDay` for the
+  stored day of a `date` column in any server time zone, and the scope-first
   `getUserIdByEmail(scope, db, email)` from `helpers.js`). Slug generation and validation live in `shared/slug.js`, shared with the browser.
 - `server/storage/identity-resolver.js` /
   `server/storage/identity-verification.js` — map an external identifier to a
