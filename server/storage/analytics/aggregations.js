@@ -7,6 +7,7 @@ import { sql } from 'kysely';
 import { norm } from '../../utils/normalize.js';
 import { withDbGuard } from '../../db/client.js';
 import { applyDateFilters } from '../../analytics/helpers.js';
+import { dateColumnToDay } from '../utils/index.js';
 
 async function scopedPresentationIds(scope, db, ids) {
   const { organizationId } = toStorageContext(scope, 'scopedPresentationIds');
@@ -222,7 +223,7 @@ export async function getPresentationAnalyticsOverview(
         avgDurationSeconds: Math.round(Number(metrics?.avg_duration) || 0),
         completionRate: completionRate(completion.values()),
         viewsByDay: viewsByDayRows.map((row) => ({
-          date: row.date?.toISOString?.()?.split('T')[0] || String(row.date),
+          date: dateColumnToDay(row.date),
           views: Number(row.views) || 0,
         })),
         topSourceTypes: sourceTypesRows.map((row) => ({

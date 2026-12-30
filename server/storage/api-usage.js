@@ -6,6 +6,7 @@
 import { sql } from 'kysely';
 import { withDbGuard } from '../db/client.js';
 import { TIER_LIMITS } from './api-keys.js';
+import { dateColumnToDay } from './utils/index.js';
 
 // ============================================================
 // USAGE TRACKING
@@ -133,7 +134,7 @@ export async function getUsageHistory(apiKeyId, options = {}) {
       .execute();
 
     const history = rows.map((row) => ({
-      date: row.date,
+      date: dateColumnToDay(row.date),
       requestCount: row.request_count || 0,
       aiRequestCount: row.ai_request_count || 0,
       exportCount: row.export_count || 0,

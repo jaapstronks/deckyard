@@ -10,6 +10,7 @@ import { normalizeEmail } from '../../../shared/email.js';
 import { applyDateFilters } from '../../analytics/helpers.js';
 import { completionRate, getCompletionCounts } from './aggregations.js';
 import { keysetPage, keysetRows } from '../keyset.js';
+import { dateColumnToDay } from '../utils/index.js';
 
 function requireDashboardOrganization(scope, organizationId, operation) {
   const context = toStorageContext(scope, operation);
@@ -216,7 +217,7 @@ export async function getDashboardTimeline(
     const rows = await query.execute();
 
     return rows.map((row) => ({
-      date: row.date?.toISOString?.()?.split('T')[0] || String(row.date),
+      date: dateColumnToDay(row.date),
       views: Number(row.views) || 0,
       uniqueViewers: Number(row.unique_viewers) || 0,
     }));

@@ -27,6 +27,7 @@ import { sql } from 'kysely';
 import { withDbGuard } from '../db/client.js';
 import { sandboxEnabled } from '../config/sandbox.js';
 import { fireAndForget } from '../utils/fire-and-forget.js';
+import { dateColumnToDay } from './utils/index.js';
 
 /**
  * The axes a key may be counted on (D247). A key on any other axis is a
@@ -134,19 +135,6 @@ function assertEntry({ axis, key }) {
  */
 function today() {
   return new Date().toISOString().slice(0, 10);
-}
-
-/**
- * A `date` column as `YYYY-MM-DD`. The pg driver hands a `date` back as a
- * `Date` at local midnight, so the local components are the stored day.
- *
- * @param {Date|string} value
- * @returns {string}
- */
-function toDay(value) {
-  if (!(value instanceof Date)) return String(value).slice(0, 10);
-  const pad = (n) => String(n).padStart(2, '0');
-  return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}`;
 }
 
 /**
@@ -259,7 +247,7 @@ export async function readInstanceHealth({ sinceDay } = {}) {
     return rows.map((row) => ({
       axis: row.axis,
       key: row.key,
-      day: toDay(row.day),
+      day: dateColumnToDay(row.day),
       count: Number(row.count) || 0,
     }));
   });
@@ -281,7 +269,7 @@ export async function readFirstInstanceHealthDay() {
       .orderBy('day', 'asc')
       .limit(1)
       .executeTakeFirst();
-    return row ? toDay(row.day) : null;
+    return row ? dateColumnToDay(row.day) : null;
   });
 }
 
