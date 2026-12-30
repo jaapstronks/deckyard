@@ -7,12 +7,25 @@ import { icon } from './icons.js';
 import { t } from '../ui-i18n.js';
 import { h } from './index.js';
 
+/** The preferences in the order every appearance control lists them. */
+const MODES = [
+  { value: 'system', iconName: 'monitor' },
+  { value: 'light', iconName: 'sun' },
+  { value: 'dark', iconName: 'moon' },
+];
+
 function prefLabel(p) {
   if (p === 'light') return t('appearance.light', 'Light');
   if (p === 'dark') return t('appearance.dark', 'Dark');
   return t('appearance.system', 'System');
 }
 
+/**
+ * The appearance choice as three icon buttons, for a bar with room for them.
+ *
+ * @param {{ className?: string }} [options]
+ * @returns {{ el: HTMLElement, detach: Function }}
+ */
 export function createUiModeSwitcher({ className = '' } = {}) {
   const wrap = h('div', {
     class:
@@ -22,41 +35,29 @@ export function createUiModeSwitcher({ className = '' } = {}) {
     'aria-label': t('appearance.label', 'Appearance'),
   });
 
-  const mkBtn = (value, iconName, ariaLabel) => {
-    const btn = h('button', {
-      class: 'sb-segmented-btn',
-      type: 'button',
-      role: 'radio',
-      'aria-checked': 'false',
-      'aria-label': ariaLabel,
-      title: ariaLabel,
-      onclick: () => setUiModePreference(value),
-    });
-
-    btn.append(icon(iconName, { size: 16, className: 'ui-mode-icon' }));
-    return btn;
-  };
-
-  const btnSystem = mkBtn(
-    'system',
-    'monitor',
-    t('appearance.system', 'System'),
+  const buttons = MODES.map(({ value, iconName }) =>
+    h(
+      'button',
+      {
+        class: 'sb-segmented-btn',
+        type: 'button',
+        role: 'radio',
+        'aria-checked': 'false',
+        'aria-label': prefLabel(value),
+        title: prefLabel(value),
+        onclick: () => setUiModePreference(value),
+      },
+      [icon(iconName, { size: 16, className: 'ui-mode-icon' })],
+    ),
   );
-  const btnLight = mkBtn('light', 'sun', t('appearance.light', 'Light'));
-  const btnDark = mkBtn('dark', 'moon', t('appearance.dark', 'Dark'));
-  wrap.append(btnSystem, btnLight, btnDark);
+  wrap.append(...buttons);
 
   const sync = ({ preference } = {}) => {
     const p = preference || getUiModePreference();
-    const s = p === 'system';
-    const l = p === 'light';
-    const d = p === 'dark';
-    btnSystem.classList.toggle('is-active', s);
-    btnLight.classList.toggle('is-active', l);
-    btnDark.classList.toggle('is-active', d);
-    btnSystem.setAttribute('aria-checked', s ? 'true' : 'false');
-    btnLight.setAttribute('aria-checked', l ? 'true' : 'false');
-    btnDark.setAttribute('aria-checked', d ? 'true' : 'false');
+    MODES.forEach(({ value }, i) => {
+      buttons[i].classList.toggle('is-active', value === p);
+      buttons[i].setAttribute('aria-checked', value === p ? 'true' : 'false');
+    });
     wrap.title = t('appearance.title', 'Appearance: {mode}', {
       mode: prefLabel(p),
     });
@@ -66,4 +67,69 @@ export function createUiModeSwitcher({ className = '' } = {}) {
   sync({ preference: getUiModePreference() });
 
   return { el: wrap, detach };
+}
+
+/**
+ * The same choice as labelled rows inside a dropdown menu, for a bar that folds
+ * the buttons away. Picking one leaves the menu open: the page changes behind
+ * it, and that is what the choice is judged by.
+ *
+ * @param {{ className?: string }} [options]
+ * @returns {{ el: HTMLElement, detach: Function }}
+ */
+export function createUiModeMenuSection({ className = '' } = {}) {
+  const rows = MODES.map(({ value, iconName }) => {
+    const check = h('span', {
+      class: 'dropdown-item-check',
+      'aria-hidden': 'true',
+    });
+    const el = h(
+      'button',
+      {
+        class: 'dropdown-item',
+        type: 'button',
+        role: 'radio',
+        'aria-checked': 'false',
+        onclick: () => setUiModePreference(value),
+      },
+      [
+        check,
+        icon(iconName, { size: 16, className: 'ui-mode-icon' }),
+        h('span', { text: prefLabel(value) }),
+      ],
+    );
+    return { value, el, check };
+  });
+
+  const sync = ({ preference } = {}) => {
+    const p = preference || getUiModePreference();
+    for (const { value, el, check } of rows) {
+      const active = value === p;
+      el.setAttribute('aria-checked', active ? 'true' : 'false');
+      check.replaceChildren(...(active ? [icon('check', { size: 14 })] : []));
+    }
+  };
+
+  const detach = subscribeUiMode(sync);
+  sync({ preference: getUiModePreference() });
+
+  return {
+    el: h(
+      'div',
+      {
+        class: `ui-mode-menu ${className}`.trim(),
+        role: 'radiogroup',
+        'aria-label': t('appearance.label', 'Appearance'),
+      },
+      [
+        h('div', {
+          class: 'dropdown-help',
+          text: t('appearance.label', 'Appearance'),
+        }),
+        ...rows.map((row) => row.el),
+        h('div', { class: 'dropdown-sep' }),
+      ],
+    ),
+    detach,
+  };
 }

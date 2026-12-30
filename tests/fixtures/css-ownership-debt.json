@@ -405,10 +405,7 @@
   ],
   "shell/10-shell-topbar-dropdown.css": [
     "app-shell",
-    "dropdown-help",
-    "dropdown-item",
     "dropdown-menu-right",
-    "dropdown-sep",
     "dropdown-submenu",
     "dropdown-submenu-caret",
     "dropdown-submenu-menu",
@@ -454,7 +451,6 @@
     "user-menu-email",
     "user-menu-header",
     "user-menu-name",
-    "user-menu-org-check",
     "user-menu-trigger"
   ],
   "shell/110-sandbox-banner.css": [

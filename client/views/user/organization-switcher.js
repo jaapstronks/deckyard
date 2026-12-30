@@ -145,7 +145,7 @@ export function createOrganizationSection({
       },
       [
         // Fixed-width slot so active and inactive labels line up.
-        h('span', { class: 'user-menu-org-check', 'aria-hidden': 'true' }, [
+        h('span', { class: 'dropdown-item-check', 'aria-hidden': 'true' }, [
           isActive ? icon('check', { size: 14 }) : null,
         ]),
         h('span', { text: label }),

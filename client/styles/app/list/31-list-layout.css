@@ -268,25 +268,32 @@
   min-width: 0;
 }
 
+/* The appearance buttons. The search field absorbs a shortage of width, so they
+   keep one row; at sm they fold into the user menu, whose half follows the fold
+   ladder in shell/10-shell-topbar-dropdown.css. */
+.presentation-topbar-content > .topbar-fold-sm {
+  flex-shrink: 0;
+}
+
 @media (max-width: 768px) {
   .presentation-topbar-brand {
     width: auto;
   }
 }
 
-/* Mobile: Compact logo, hide title text */
+/* Mobile: compact bar */
 @media (max-width: 640px) {
   .presentation-topbar-brand {
     padding: 0 var(--ps-space-2);
   }
 
-  .presentation-brand-logo {
-    height: 28px;
-  }
-
   .presentation-topbar-content {
     padding: 0 var(--ps-space-3);
     gap: var(--ps-space-2);
+  }
+
+  .presentation-topbar-content > .topbar-fold-sm {
+    display: none;
   }
 }
 
@@ -532,12 +539,30 @@
 .presentation-brand-logo {
   height: 36px;
   width: auto;
+  /* An instance logo can have any proportion: past the sidebar column it scales
+     down instead of pushing the rest of the bar aside. */
+  max-width: calc(var(--ps-sidebar-width) - 2 * var(--ps-space-3));
   display: block;
   object-fit: contain;
+  object-position: left center;
   flex: 0 0 auto;
   /* The SVG is black; invert to white for dark UI */
   filter: var(--app-logo-filter);
   opacity: 0.95;
+}
+
+@media (max-width: 640px) {
+  .presentation-brand-logo {
+    height: 28px;
+  }
+}
+
+/* On a phone the wordmark gives way to the search field, which needs the room
+   for its first word at 320px. */
+@media (max-width: 480px) {
+  .presentation-brand-logo {
+    max-width: 88px;
+  }
 }
 
 /* An instance logo (APP_LOGO_URL) carries its own colours. */

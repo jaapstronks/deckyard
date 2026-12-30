@@ -6,7 +6,10 @@
 import { t } from '../../lib/ui-i18n.js';
 import { getAppLogoUrl, getAppName } from '../../lib/theme/branding.js';
 import { icon } from '../../lib/dom/icons.js';
-import { createUiModeSwitcher } from '../../lib/dom/ui-mode-switcher.js';
+import {
+  createUiModeMenuSection,
+  createUiModeSwitcher,
+} from '../../lib/dom/ui-mode-switcher.js';
 import { createNotificationBell, createUserMenu } from '../user/index.js';
 import { h } from '../../lib/dom/index.js';
 import { takeEscape } from '../../lib/dom/escape.js';
@@ -74,9 +77,11 @@ export function createTopbar({ features, api, user, detachers, onSearch }) {
   // Topbar content (right side)
   const topbarContent = h('div', { class: 'presentation-topbar-content' });
 
-  // UI mode switcher (dark/light mode)
-  const uiMode = createUiModeSwitcher({});
-  detachers.push(uiMode.detach);
+  // UI mode switcher (dark/light mode). On a phone the bar has no room for it
+  // and it moves into the user menu; `topbar-fold-sm` marks both halves.
+  const uiMode = createUiModeSwitcher({ className: 'topbar-fold-sm' });
+  const uiModeMenu = createUiModeMenuSection({ className: 'topbar-fold-sm' });
+  detachers.push(uiMode.detach, uiModeMenu.detach);
 
   // Notification bell
   const notificationBell = createNotificationBell({
@@ -85,7 +90,7 @@ export function createTopbar({ features, api, user, detachers, onSearch }) {
   detachers.push(notificationBell.detach);
 
   // User menu (settings + sign out)
-  const userMenu = createUserMenu({ user });
+  const userMenu = createUserMenu({ user, foldedItems: [uiModeMenu.el] });
   detachers.push(userMenu.detach);
 
   topbarContent.append(
