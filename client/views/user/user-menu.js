@@ -5,6 +5,7 @@
  */
 
 import { h, installDismissOnOutside } from '../../lib/dom/index.js';
+import { installMenuFit } from '../../lib/dom/dropdown.js';
 import { createAvatar, updateAvatar } from './avatar.js';
 import { getUserProfileAsync } from './user-profiles.js';
 import { displayNameFromEmail } from '../../lib/format/user-format.js';
@@ -172,6 +173,8 @@ export function createUserMenu({ user, onLogout, foldedItems = [] } = {}) {
     menuItems,
   );
   details.append(summary, menu);
+
+  detachers.push(installMenuFit(details, menu));
 
   // Close on outside click / Escape
   detachers.push(

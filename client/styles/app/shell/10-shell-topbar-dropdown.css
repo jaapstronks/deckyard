@@ -267,6 +267,15 @@ summary.ghost-icon-btn::-webkit-details-marker {
   display: block;
 }
 
+/* A menu in a top bar never runs off the screen or under the tab bar: it
+   scrolls in the room that `installMenuFit` (client/lib/dom/dropdown.js)
+   measured when it opened. */
+.dropdown-menu.is-fitted {
+  max-height: var(--dropdown-room);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 .dropdown-help {
   padding: var(--ps-space-2) var(--ps-space-3);
   font-size: var(--ps-text-xs);
