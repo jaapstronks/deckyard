@@ -96,8 +96,11 @@ export function createTopbar({ features, api, user, detachers, onSearch }) {
   topbarContent.append(
     searchWrapper,
     uiMode.el,
-    notificationBell.el,
-    userMenu.el,
+    // One group, so that very large text on a phone moves the two together.
+    h('div', { class: 'presentation-topbar-actions' }, [
+      notificationBell.el,
+      userMenu.el,
+    ]),
   );
 
   return {

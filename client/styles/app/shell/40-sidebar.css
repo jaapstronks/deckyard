@@ -256,11 +256,24 @@
    ============================================================ */
 
 @media (max-width: 768px) {
+  /* No sidebar beside the content here, so the bar can stay in the flow: the
+     content starts below it at any height, also when enlarged text gives the
+     bar a second row. */
+  .app-shell.has-sidebar {
+    flex-direction: column;
+  }
+
+  .app-shell.has-sidebar > .topbar {
+    position: sticky;
+  }
+
   .app-shell.has-sidebar > .app-sidebar {
     display: none;
   }
 
   .app-shell.has-sidebar > .presentation-grid-content {
+    margin-top: 0;
+    min-height: 0;
     margin-left: 0;
     padding-bottom: 80px; /* Space for bottom tabs */
   }
