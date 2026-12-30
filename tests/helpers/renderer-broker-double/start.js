@@ -6,9 +6,13 @@
  * the real code.
  */
 
-import { register } from 'node:module';
+import { registerHooks } from 'node:module';
 
-register('./hooks.js', import.meta.url);
+import { resolve } from './hooks.js';
+
+// Not `register()`: Node 26 deprecates it with a warning on stderr, and the
+// lifecycle test compares this process's stderr byte for byte.
+registerHooks({ resolve });
 const { startBroker } =
   await import('../../../server/render/renderer-bundle/runner/broker.js');
 await startBroker();

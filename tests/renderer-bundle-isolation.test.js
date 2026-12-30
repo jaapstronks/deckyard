@@ -633,13 +633,22 @@ sealNetwork();
 await import('./probe.mjs');
 `,
   );
+  // Node 26's permission model refuses sockets by itself; Node 22's has no
+  // network permission. Allow them where the flag exists, so what is measured
+  // stays the filter and the scan, on every Node this suite runs on.
+  const allowNet = process.allowedNodeEnvironmentFlags.has('--allow-net')
+    ? ['--allow-net']
+    : [];
   const result = await new Promise((resolve, reject) => {
     const child = spawn(
       process.execPath,
-      rendererWorkerArgs({
-        script: launcher,
-        readable: [a.dir, probeDir],
-      }),
+      [
+        ...allowNet,
+        ...rendererWorkerArgs({
+          script: launcher,
+          readable: [a.dir, probeDir],
+        }),
+      ],
       { env: workerEnv(), stdio: ['ignore', 'pipe', 'pipe'] },
     );
     const timer = setTimeout(() => child.kill('SIGKILL'), 5000);

@@ -15,7 +15,9 @@
  * records a valid one as the per-session override (getSessionLocaleOverride) so
  * the URL param outranks the stored/server preference for the session — the fix
  * for the sandbox ignoring `?locale=nl`. It's exercised here with a mocked `fetch`
- * (manifest) and the graceful localStorage-less `storage` shim.
+ * (manifest) and the graceful localStorage-less `storage` shim. `sessionStorage`
+ * is removed up front, because Node 26 ships a working one and Node 22 does not;
+ * a test that needs one installs its own (`withSessionStorage`).
  *
  * Run with: node --test tests/ui-locale-url-param.test.js
  */
@@ -30,6 +32,9 @@ import {
   clearSessionLocaleOverride,
   withSessionLocaleParam,
 } from '../client/lib/ui-i18n.js';
+
+// Start every test without session storage, whatever this Node ships.
+delete globalThis.sessionStorage;
 
 /** Run `fn` with `fetch` stubbed to serve a locale manifest of `ids`. */
 async function withManifest(ids, fn) {
@@ -123,7 +128,6 @@ test('clearSessionLocaleOverride drops the override (explicit save supersedes ?l
 
 /** Run `fn` with a Map-backed `sessionStorage` installed on globalThis. */
 async function withSessionStorage(fn) {
-  const prev = Object.getOwnPropertyDescriptor(globalThis, 'sessionStorage');
   const store = new Map();
   Object.defineProperty(globalThis, 'sessionStorage', {
     configurable: true,
@@ -136,13 +140,12 @@ async function withSessionStorage(fn) {
   try {
     return await fn(store);
   } finally {
-    if (prev) Object.defineProperty(globalThis, 'sessionStorage', prev);
-    else delete globalThis.sessionStorage;
+    delete globalThis.sessionStorage;
   }
 }
 
 test('without a session record, a param-less resolve has no override', async () => {
-  // No sessionStorage here (node): the override lasts one document only.
+  // No sessionStorage here (removed above): the override lasts one document only.
   await withManifest(['en', 'nl'], async () => {
     await resolveInitialUiLocale('?locale=nl');
     assert.equal(getSessionLocaleOverride(), 'nl');

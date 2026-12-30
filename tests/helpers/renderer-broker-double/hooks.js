@@ -11,8 +11,8 @@ const STANDINS = Object.freeze({
   'node:worker_threads': new URL('./worker-threads.js', import.meta.url).href,
 });
 
-/** @type {import('node:module').ResolveHook} */
-export async function resolve(specifier, context, next) {
+/** @type {import('node:module').ResolveHookSync} */
+export function resolve(specifier, context, next) {
   if (
     context.parentURL?.endsWith('/renderer-bundle/runner/broker.js') &&
     Object.hasOwn(STANDINS, specifier)

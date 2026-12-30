@@ -292,7 +292,10 @@ design.
 ### Automated tests
 
 `npm test` runs the node test suite (`tests/**/*.test.js`, using the built-in
-`node --test` runner). CI runs the same suite on every push and PR.
+`node --test` runner). CI runs the same suite on every push and PR, on Node 22.
+It also passes on Node 24 and 26, so your local version does not matter. A test
+must not lean on what one version lacks: Node 26 ships a `sessionStorage`, warns
+on stderr about `module.register()`, and refuses sockets under `--permission`.
 
 The storage layer additionally runs against a real PostgreSQL in the
 `test-postgres` CI job (`npm run test:pg`); it is deliberately outside

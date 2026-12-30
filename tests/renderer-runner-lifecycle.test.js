@@ -445,8 +445,12 @@ test('every test file a runner module names exists', () => {
 
 const START = path.join(here, 'helpers', 'renderer-broker-double', 'start.js');
 
-/** Start a broker double against a supervisor that does `onConnect`. */
-async function brokerDouble(onConnect) {
+/**
+ * Start a broker double against a supervisor that does `onConnect`. It is
+ * cleaned up after `t`, also when an assertion fails: a supervisor left
+ * listening keeps this file's process alive and hangs the whole suite.
+ */
+async function brokerDouble(t, onConnect) {
   const dir = await mkdtemp(path.join(tmpdir(), 'deckyard-broker-life-'));
   await mkdir(path.join(dir, 'store'));
   const supervisor = net.createServer(onConnect);
@@ -468,33 +472,28 @@ async function brokerDouble(onConnect) {
   const exited = new Promise((resolve) =>
     child.once('exit', (code, signal) => resolve({ code, signal })),
   );
-  return {
-    child,
-    exited,
-    stderr: () => stderr,
-    async close() {
-      child.kill('SIGKILL');
-      await new Promise((resolve) => supervisor.close(resolve));
-      await rm(dir, { recursive: true, force: true });
-    },
-  };
+  t.after(async () => {
+    child.kill('SIGKILL');
+    await new Promise((resolve) => supervisor.close(resolve));
+    await rm(dir, { recursive: true, force: true });
+  });
+  return { child, exited, stderr: () => stderr };
 }
 
-test('a broker refused before registration exits 1 with one stderr line', async () => {
-  const broker = await brokerDouble((socket) => socket.destroy());
+test('a broker refused before registration exits 1 with one stderr line', async (t) => {
+  const broker = await brokerDouble(t, (socket) => socket.destroy());
   const { code } = await broker.exited;
   assert.equal(code, 1);
   assert.equal(
     broker.stderr(),
     'renderer broker lost supervisor (unregistered)\n',
   );
-  await broker.close();
 });
 
-test('a registered broker exits 0 on SIGTERM, without the loss line', async () => {
+test('a registered broker exits 0 on SIGTERM, without the loss line', async (t) => {
   let registered;
   const ready = new Promise((resolve) => (registered = resolve));
-  const broker = await brokerDouble((socket) => {
+  const broker = await brokerDouble(t, (socket) => {
     const bound = { instance: '1'.repeat(32), generation: '2'.repeat(32) };
     const channel = lifecycleChannel(
       socket,
@@ -510,5 +509,4 @@ test('a registered broker exits 0 on SIGTERM, without the loss line', async () =
   const { code } = await broker.exited;
   assert.equal(code, 0);
   assert.equal(broker.stderr(), '');
-  await broker.close();
 });
