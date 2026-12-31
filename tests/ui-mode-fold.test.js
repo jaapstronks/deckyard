@@ -56,12 +56,17 @@ test('the bar and the user menu each hold one half, on the same rung', (t) => {
     'the menu half names its choices in words',
   );
 
-  // The menu half's rule is pinned by topbar-fold-ladder.test.js; this is the
-  // bar half, which lives in the list's own sheet.
+  // Both halves flip in one query of the list's own sheet, and it counts in rem:
+  // the buttons grow with the text, so a px width would let them push the search
+  // field over the logo again.
   const css = readFileSync('client/styles/app/list/31-list-layout.css', 'utf8');
   assert.match(
     css,
-    /@media \(max-width: 640px\) \{(?:[^{}]|\{[^{}]*\})*\.presentation-topbar-content > \.topbar-fold-sm \{\s*display: none;/,
+    /\.presentation-topbar \{\s*container: home-topbar \/ inline-size;/,
+  );
+  assert.match(
+    css,
+    /@container home-topbar \(max-width: 40rem\) \{\s*\.presentation-topbar-content > \.topbar-fold-sm \{\s*display: none;\s*\}\s*\.presentation-topbar \.presentation-topbar-actions \.topbar-fold-sm \{\s*display: flex;/,
   );
 });
 
