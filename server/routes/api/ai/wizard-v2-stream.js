@@ -19,6 +19,7 @@ import { createSseProgress } from '../../../utils/import-progress.js';
 import { log, createDeckFromParts } from './shared.js';
 import { loadSlideTypeOffer } from '../../../utils/org-slide-types.js';
 import { buildMergedSlideTypes } from '../../../utils/custom-slide-type-runtime.js';
+import { logFailure } from '../../../utils/log-failure.js';
 
 /**
  * POST /api/ai/wizard-v2/stream — Server-Sent Events for progress + final
@@ -135,7 +136,7 @@ export async function handleAiWizardV2Stream({
       return true;
     }
 
-    log.error('[AI Wizard V2 Stream] Error:', e);
+    logFailure(log.error, '[AI Wizard V2 Stream] Error:', e);
     sseError(res, e?.message || 'Deck generation failed');
   }
 

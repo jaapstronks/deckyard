@@ -19,6 +19,7 @@ import { buildMergedSlideTypes } from '../../../utils/custom-slide-type-runtime.
 import { createLogger } from '../../../utils/logger.js';
 import { sseWrite, sseError, openSseStream } from '../../../utils/sse.js';
 import { withPresentationAuth } from '../../../utils/route-middleware.js';
+import { logFailure } from '../../../utils/log-failure.js';
 const log = createLogger('analyze');
 
 /**
@@ -154,7 +155,7 @@ export async function handlePresentationAnalyze(
     if (signal.aborted) {
       log.info(`${id}: cancelled by the client`);
     } else {
-      log.error('Error:', error);
+      logFailure(log.error, 'Error:', error);
       sseError(res, error?.message || 'Analysis failed');
     }
   }

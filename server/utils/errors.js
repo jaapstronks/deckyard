@@ -3,6 +3,7 @@
  */
 
 import { assertErrorDetails, locateDetails } from './error-details.js';
+import { boundErrorDetails, boundErrorText } from './error-bounds.js';
 import { reasonEntry } from '../storage/reasons.js';
 
 /**
@@ -62,8 +63,8 @@ export class AppError extends Error {
     return {
       ok: false,
       error: this.code,
-      message: this.message,
-      ...(this.details ? { details: this.details } : {}),
+      message: boundErrorText(this.message),
+      ...(this.details ? { details: boundErrorDetails(this.details) } : {}),
     };
   }
 }
@@ -232,7 +233,7 @@ export function errorToResponse(err) {
   return {
     ok: false,
     error: codeForStatus(status),
-    message: err?.message || 'Unknown error',
+    message: boundErrorText(err?.message) || 'Unknown error',
   };
 }
 

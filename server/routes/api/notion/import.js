@@ -31,6 +31,7 @@ import {
 } from '../../../utils/import-progress.js';
 import { buildMergedSlideTypes } from '../../../utils/custom-slide-type-runtime.js';
 import { loadSlideTypeOffer } from '../../../utils/org-slide-types.js';
+import { logFailure } from '../../../utils/log-failure.js';
 const log = createLogger('import');
 
 /**
@@ -281,7 +282,7 @@ export async function handleNotionImportStream({
     if (signal.aborted) {
       log.info('[Notion Import Stream] cancelled by the client');
     } else {
-      log.error('[Notion Import Stream] Error:', e);
+      logFailure(log.error, '[Notion Import Stream] Error:', e);
       const msg = String(e?.message || e || 'Unknown error');
       sseError(res, msg);
     }

@@ -23,6 +23,7 @@ import {
 import { untrustedData } from '../utils/llm/untrusted-data.js';
 import { runWithAiAttribution } from '../utils/llm/meter.js';
 import { logError } from '../utils/logger.js';
+import { boundErrorText } from '../utils/error-bounds.js';
 
 const PROTOCOL_VERSION = '2024-11-05';
 const SERVER_NAME = 'deckyard';
@@ -99,7 +100,7 @@ function toolError(id, reason) {
     logError('mcp', 'Tool call failed:', reason);
     message = INTERNAL_ERROR_MESSAGE;
   }
-  let text = `Error: ${message}`;
+  let text = `Error: ${boundErrorText(message)}`;
   if (reason instanceof AppError) {
     // `toJSON()` is the register-checked emission point (error-details.js);
     // the JSON-RPC result has no `ok`, `isError` says it.

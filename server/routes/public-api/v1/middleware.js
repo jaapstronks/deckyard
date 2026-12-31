@@ -31,6 +31,11 @@ import {
   isInternalFailure,
 } from '../../../utils/errors.js';
 import { logError } from '../../../utils/logger.js';
+import { logFailure } from '../../../utils/log-failure.js';
+import {
+  boundErrorDetails,
+  boundErrorText,
+} from '../../../utils/error-bounds.js';
 import { loadPresentationForActor } from '../../../services/presentations.js';
 
 // ============================================================
@@ -479,8 +484,10 @@ export function sendV1Error(
   { code, details, headers } = {},
 ) {
   const body = { error: code || codeForStatus(status) };
-  if (message != null && message !== '') body.message = message;
-  if (details != null) body.details = details;
+  if (message != null && message !== '') {
+    body.message = boundErrorText(message);
+  }
+  if (details != null) body.details = boundErrorDetails(details);
   serveJson(res, status, body, headers || {});
   return true;
 }
@@ -581,8 +588,8 @@ export function withV1ErrorHandler(moduleName, handler) {
       const reqCtx = [ctx?.req?.method, ctx?.url?.pathname]
         .filter(Boolean)
         .join(' ');
-      logError(
-        moduleName,
+      logFailure(
+        (...parts) => logError(moduleName, ...parts),
         reqCtx ? `Error handling ${reqCtx}:` : 'Error:',
         err,
       );

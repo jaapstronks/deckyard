@@ -41,6 +41,7 @@ import {
   DEFAULT_DECK_LANG,
   normalizeLang,
 } from '../../../../shared/i18n-utils.js';
+import { logFailure } from '../../../utils/log-failure.js';
 const log = createLogger('import-images');
 
 export async function handlePresentationsImportImages({
@@ -122,7 +123,7 @@ export async function handlePresentationsImportImages({
     } else if (err instanceof DeckImagesRefusal) {
       sseError(res, err.message);
     } else {
-      log.error('[import-images] Error:', err?.message, err?.stack);
+      logFailure(log.error, '[import-images] Error:', err);
       sseError(res, 'Failed to import the deck');
     }
   }
