@@ -22,6 +22,10 @@
  * The presence session is a stand-in (the test server runs no collab
  * backend); what is under test is the bar's layout, not the transport.
  *
+ * Home's bar is walked too, at the default text size and at 200%: its
+ * appearance buttons grow with the text, and once pushed the search field over
+ * the logo on a small tablet.
+ *
  * Requires Chrome; skips locally without one and fails under CI, like
  * tests/viewer-chrome-smoke.test.js, whose server setup this mirrors.
  */
@@ -53,6 +57,12 @@ const skip =
  * brings a control back.
  */
 const WIDTHS = [341, 480, 481, 640, 641, 768, 769, 1023, 1024, 1280, 1281];
+
+/**
+ * Home's widths: the band edges, and the stretch above sm where enlarged text
+ * ran out of room first. From xs up the bar is one row, also at 200% text.
+ */
+const HOME_WIDTHS = [481, 640, 641, 650, 660, 680, 768, 769, 1023, 1024, 1280];
 
 /** One peer (no chip), five (the most avatars; capped, +4), and a +103. */
 const PEER_COUNTS = [1, 5, 104];
@@ -184,6 +194,119 @@ for (const mode of POINTER_MODES) {
     { skip },
     () => walkLadder(mode),
   );
+}
+
+for (const mode of POINTER_MODES) {
+  test(
+    `${mode.name}: the bar on Home stays one row without overlap, also at 200% text`,
+    { skip },
+    () => walkHome(mode),
+  );
+}
+
+/**
+ * Walk Home's widths at the default text size and at 200% in one pointer mode.
+ *
+ * @param {{ name: string, query: string }} mode
+ */
+async function walkHome(mode) {
+  const page = await ctx.browsers[mode.name].newPage();
+  const cdp = await page.createCDPSession();
+  const resize = (width) =>
+    cdp.send('Emulation.setDeviceMetricsOverride', {
+      width,
+      height: 800,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
+  // A deck thumbnail makes the server start a Chrome of its own, which nothing
+  // here closes: the test process would never exit.
+  await cdp.send('Network.enable');
+  await cdp.send('Network.setBlockedURLs', {
+    urls: ['*/api/presentations/*/thumbnail*'],
+  });
+  try {
+    await resize(HOME_WIDTHS[0]);
+    await page.goto(`${ctx.base}/`, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('.presentation-topbar .user-menu', {
+      timeout: 15000,
+    });
+    // The logo has no width until it has loaded.
+    await page.waitForFunction(
+      () =>
+        document.querySelector('.presentation-brand-logo')?.naturalWidth > 0,
+      { timeout: 15000 },
+    );
+    await page.addStyleTag({
+      content: '*, *::before, *::after { transition: none !important; }',
+    });
+
+    const failures = [];
+    for (const text of ['100%', '200%']) {
+      await page.evaluate((size) => {
+        document.documentElement.style.fontSize = size;
+      }, text);
+      for (const width of HOME_WIDTHS) {
+        await resize(width);
+        assert.ok(
+          await page.evaluate((q) => matchMedia(q).matches, mode.query),
+          `the ${mode.name} launch must match ${mode.query} at ${width}px`,
+        );
+        for (const f of await page.evaluate(measureHomeBar))
+          failures.push(`${width}px, ${text} text: ${f}`);
+      }
+    }
+    assert.deepEqual(failures, [], `Home's bar must fit (${mode.name})`);
+  } finally {
+    await page.close();
+  }
+}
+
+/**
+ * Runs in the page. The controls of Home's bar, left to right, must sit inside
+ * the viewport, share one row and end before the next one starts; the
+ * appearance choice must be in the bar or in the user menu, never both.
+ *
+ * @returns {string[]} one line per violation
+ */
+function measureHomeBar() {
+  const EPS = 0.5;
+  const bar = document.querySelector('.presentation-topbar');
+  const controls = [
+    '.presentation-brand-logo',
+    '.topbar-search-wrapper',
+    '.presentation-topbar-content > .topbar-fold-sm',
+    '.notification-bell',
+    '.user-menu',
+  ]
+    .map((sel) => ({ sel, r: bar.querySelector(sel).getBoundingClientRect() }))
+    .filter(({ r }) => r.width > 0);
+
+  const out = [];
+  const vw = document.documentElement.clientWidth;
+  for (const [i, { sel, r }] of controls.entries()) {
+    if (r.left < -EPS || r.right > vw + EPS) out.push(`${sel} is off screen`);
+    const next = controls[i + 1];
+    if (!next) continue;
+    if (r.right > next.r.left + EPS) {
+      out.push(
+        `${sel} overlaps ${next.sel} by ${(r.right - next.r.left).toFixed(1)}px`,
+      );
+    }
+    if (r.bottom <= next.r.top || next.r.bottom <= r.top) {
+      out.push(`${sel} and ${next.sel} are on different rows`);
+    }
+  }
+
+  const half = (sel) => getComputedStyle(bar.querySelector(sel)).display;
+  const inBar = half('.presentation-topbar-content > .topbar-fold-sm');
+  const inMenu = half('.user-menu .dropdown-menu > .topbar-fold-sm');
+  if ((inBar === 'none') === (inMenu === 'none')) {
+    out.push(
+      `the appearance choice is ${inBar} in the bar, ${inMenu} in the menu`,
+    );
+  }
+  return out;
 }
 
 /**

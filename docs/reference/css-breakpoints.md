@@ -50,7 +50,11 @@ displays. `min-width` only — these never appear as a `max-width`.
 4. **Non-width conditions are out of scope** and unrestricted: `hover`,
    `pointer`, `orientation`, `prefers-reduced-motion`, `prefers-color-scheme`,
    `print`, `max-height`, `min-resolution`.
-5. **Widths are always `px`.** `em`/`rem` media widths are not used.
+5. **Widths are always `px`.** `em`/`rem` media widths are not used: in a media
+   query they follow the browser's default text size, not the page's own. Where
+   a fold has to follow enlarged text, use a container query in `rem` at the
+   rung's default-size equivalent. Home's top bar does: 40rem is `sm`
+   (`client/styles/app/list/31-list-layout.css`).
 6. **Always the `min-width:` / `max-width:` colon form.** The Media Queries 4
    range syntax — `(width <= 600px)`, `(400px <= width <= 900px)` — is rejected:
    it expresses the same thing in a shape the ladder check cannot compare, so

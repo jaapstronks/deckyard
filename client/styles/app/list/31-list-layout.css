@@ -243,6 +243,7 @@
 
 /* List topbar with sidebar-aligned brand */
 .presentation-topbar {
+  container: home-topbar / inline-size;
   padding: 0;
   /* Add safe-area-inset for iOS devices with dynamic island/notch */
   padding-top: env(safe-area-inset-top, 0);
@@ -277,10 +278,30 @@
 }
 
 /* The appearance buttons. The search field absorbs a shortage of width, so they
-   keep one row; at sm they fold into the user menu, whose half follows the fold
-   ladder in shell/10-shell-topbar-dropdown.css. */
+   keep one row; when the bar gets too narrow they fold into the user menu.
+
+   The buttons grow with the text and the screen does not, so this fold counts
+   in rem: 40rem is the sm rung (640px) at the default text size and 1280px at
+   200%, the same point browser zoom gives. A media query cannot do this, since
+   rem there ignores the page's own text size. Both halves are set here and
+   outrank the px rung of the fold ladder (shell/10-shell-topbar-dropdown.css),
+   so that they always flip together. */
 .presentation-topbar-content > .topbar-fold-sm {
   flex-shrink: 0;
+}
+
+.presentation-topbar .presentation-topbar-actions .topbar-fold-sm {
+  display: none;
+}
+
+@container home-topbar (max-width: 40rem) {
+  .presentation-topbar-content > .topbar-fold-sm {
+    display: none;
+  }
+
+  .presentation-topbar .presentation-topbar-actions .topbar-fold-sm {
+    display: flex;
+  }
 }
 
 @media (max-width: 768px) {
@@ -298,10 +319,6 @@
   .presentation-topbar-content {
     padding: 0 var(--ps-space-3);
     gap: var(--ps-space-2);
-  }
-
-  .presentation-topbar-content > .topbar-fold-sm {
-    display: none;
   }
 }
 

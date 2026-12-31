@@ -77,8 +77,9 @@ export function createTopbar({ features, api, user, detachers, onSearch }) {
   // Topbar content (right side)
   const topbarContent = h('div', { class: 'presentation-topbar-content' });
 
-  // UI mode switcher (dark/light mode). On a phone the bar has no room for it
-  // and it moves into the user menu; `topbar-fold-sm` marks both halves.
+  // UI mode switcher (dark/light mode). On a phone, or with enlarged text on a
+  // wider screen, the bar has no room for it and it moves into the user menu;
+  // `topbar-fold-sm` marks both halves.
   const uiMode = createUiModeSwitcher({ className: 'topbar-fold-sm' });
   const uiModeMenu = createUiModeMenuSection({ className: 'topbar-fold-sm' });
   detachers.push(uiMode.detach, uiModeMenu.detach);
