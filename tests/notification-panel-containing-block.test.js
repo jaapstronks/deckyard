@@ -2,7 +2,7 @@
  * On a phone the notification panel is a fixed sheet at the bottom of the
  * screen. Safari before 18.4 takes a size container as the containing block of
  * a fixed box, and both top bars are one, so a plain `bottom` offset puts the
- * sheet above the screen there (DY-951).
+ * sheet above the screen there.
  *
  * jsdom has no layout, so the offset is read from the stylesheet and worked
  * out for both containing blocks.
