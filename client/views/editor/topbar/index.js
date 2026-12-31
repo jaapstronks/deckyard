@@ -85,7 +85,7 @@ export function createEditorTopbar({
   // still seeds the initials; the profile lookup keys on the stable id.
   const ownerEmail = pres?.ownerEmail || '';
   const ownerId = pres?.ownerId || pres?.createdBy?.id || '';
-  const authorDisplayEl = h('div', { class: 'topbar-author topbar-fold-xl' });
+  const authorDisplayEl = h('div', { class: 'topbar-author' });
 
   if (ownerEmail || ownerId) {
     // Start from the name the address derives; the profile lookup below
@@ -296,7 +296,7 @@ export function createEditorTopbar({
   // (D260): no button, no ⋯ entry, no share-link probe for one.
   const btnAnalytics = hasAnalytics
     ? h('button', {
-        class: 'ghost-icon-btn topbar-analytics-btn topbar-fold-lg',
+        class: 'ghost-icon-btn topbar-analytics-btn topbar-fold-xl',
         type: 'button',
         title: t('editor.analytics', 'Analytics'),
         'aria-label': t('editor.analytics', 'Analytics'),
@@ -307,7 +307,7 @@ export function createEditorTopbar({
 
   /**
    * Analytics is a control with two conditions, not one: the fold ladder says
-   * *where* it lives (bar from 1024px up, ⋯ menu below), and this says whether
+   * *where* it lives (bar above the xl rung, ⋯ menu below), and this says whether
    * it exists at all — analytics only counts external viewers, so a deck with
    * neither a publication nor a share link has nothing to show.
    *

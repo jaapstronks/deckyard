@@ -45,6 +45,9 @@ const RUNGS = { xl: 1280, lg: 1023, md: 768, sm: 640 };
  */
 const NEVER_FOLDS = {
   backBtn: 'the way out of the editor; nothing else leads back',
+  authorDisplayEl:
+    'a statement, not a control, with nothing to mirror; it only appears ' +
+    'from 1400px up, above every rung',
   topbarTitleEl: 'the flexible element — it absorbs what the row has left',
   'topbar-spacer':
     'empty flex that pushes zones 2 and 3 right; nothing mounts into it, so ' +

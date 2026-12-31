@@ -19,6 +19,10 @@
  *    while its last control sits flush against a phone's edge, and
  * 3. no child of the bar overlaps the next one.
  *
+ * The deck is a shared one, so the analytics button is there, and the bar
+ * speaks Dutch and German: measured in English without that button, it once ran
+ * 41px off an iPad's screen.
+ *
  * It walks the bar at 200% text as well: the controls grow with the text, and
  * with folds in px the bar once ran up to 630px off the screen.
  *
@@ -59,7 +63,15 @@ const skip =
  * where a band is tightest; the high edge is one pixel before the next rung
  * brings a control back.
  */
-const WIDTHS = [341, 480, 481, 640, 641, 768, 769, 1023, 1024, 1280, 1281];
+const WIDTHS = [
+  341, 480, 481, 640, 641, 768, 769, 1023, 1024, 1280, 1281, 1399, 1400,
+];
+
+/**
+ * The interface languages the editor's bar is walked in: Dutch, and German,
+ * whose labeled buttons are the widest of all translations.
+ */
+const EDITOR_LOCALES = { nl: 'Presenteren', de: 'Präsentieren' };
 
 /**
  * The editor's widths at 200% text: the smallest phone, where the bar is
@@ -199,11 +211,13 @@ after(async () => {
 });
 
 for (const mode of POINTER_MODES) {
-  test(
-    `${mode.name}: no topbar element crosses the viewport or its neighbour, with peers, at any band edge`,
-    { skip },
-    () => walkLadder(mode),
-  );
+  for (const locale of Object.keys(EDITOR_LOCALES)) {
+    test(
+      `${mode.name}, ${locale}: no topbar element crosses the viewport or its neighbour, on a shared deck with peers, at any band edge`,
+      { skip },
+      () => walkLadder(mode, locale),
+    );
+  }
 }
 
 for (const mode of POINTER_MODES) {
@@ -320,11 +334,12 @@ function measureHomeBar() {
 }
 
 /**
- * Walk every band edge with every peer count in one pointer mode.
+ * Walk every band edge with every peer count in one pointer mode and language.
  *
  * @param {{ name: string, query: string }} mode
+ * @param {keyof typeof EDITOR_LOCALES} locale
  */
-async function walkLadder(mode) {
+async function walkLadder(mode, locale) {
   const page = await ctx.browsers[mode.name].newPage();
   const cdp = await page.createCDPSession();
   const resize = (width) =>
@@ -338,11 +353,26 @@ async function walkLadder(mode) {
   page.on('pageerror', (err) => pageErrors.push(String(err?.message || err)));
   try {
     await resize(WIDTHS[0]);
-    await page.goto(`${ctx.base}/app/${ctx.deck.id}`, {
+    await page.goto(`${ctx.base}/app/${ctx.deck.id}?locale=${locale}`, {
       waitUntil: 'domcontentloaded',
     });
     await page.waitForSelector('.topbar .topbar-presence', {
       timeout: 15000,
+    });
+
+    assert.equal(
+      await page.$eval('.topbar-present-label', (el) => el.textContent),
+      EDITOR_LOCALES[locale],
+      'the bar must speak the language it is measured in',
+    );
+
+    // The widest bar: the analytics button of a shared deck (the bar's own
+    // switch clears the inline `display`, and the fold rule decides) and an
+    // author whose first name reaches its cap.
+    await page.evaluate(() => {
+      document.querySelector('.topbar-analytics-btn').style.display = '';
+      document.querySelector('.topbar-author-name').textContent =
+        'Maximiliane-Charlotte';
     });
 
     // Mount the real presence UI on the bar's slot. `setPresenceNames` is
