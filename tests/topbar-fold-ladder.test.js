@@ -30,7 +30,11 @@ const CSS_FILE = 'client/styles/app/shell/10-shell-topbar-dropdown.css';
 const JS_ROOTS = ['client/views/editor'];
 const TOPBAR_FILE = 'client/views/editor/topbar/index.js';
 
-/** The rung → `max-width` it folds at. Must stay on the documented ladder. */
+/**
+ * The rung → `max-width` it folds at, in px at the default text size. Must stay
+ * on the documented ladder. The stylesheet spells it in rem, in a container
+ * query, so that the fold follows enlarged text.
+ */
 const RUNGS = { xl: 1280, lg: 1023, md: 768, sm: 640 };
 
 /**
@@ -82,7 +86,7 @@ test('every fold rung in the markup is one of the documented rungs', () => {
   }
 });
 
-test('each used rung declares both halves inside its own media query', () => {
+test('each used rung declares both halves inside its own container query', () => {
   const used = new Set(
     sources.flatMap(({ text }) =>
       [...text.matchAll(/topbar-fold-([a-z]+)/g)].map((m) => m[1]),
@@ -106,8 +110,8 @@ test('each used rung declares both halves inside its own media query', () => {
     // Both halves flip inside one query, so they cannot flip at different
     // widths and leave the control in the bar and the menu at once — or in
     // neither, which is how an action becomes unreachable.
-    const query = mediaBlock(css, width);
-    assert.ok(query, `${rung}: no "@media (max-width: ${width}px)" block`);
+    const query = foldBlock(css, width);
+    assert.ok(query, `${rung}: no "${foldHead(width)}" block`);
     assert.match(
       query,
       new RegExp(
@@ -306,7 +310,17 @@ function stampedRungs(text) {
 }
 
 /**
- * Every `@media (max-width: <width>px)` block in `text`, concatenated and
+ * The opening of the query that folds at `width` px at the default text size.
+ *
+ * @param {number} width
+ * @returns {string}
+ */
+function foldHead(width) {
+  return `@container topbar (max-width: ${width / 16}rem) {`;
+}
+
+/**
+ * Every fold query at `width` in `text` (see `foldHead`), concatenated and
  * brace-matched so nested rules come along. A regex cannot do this on its
  * own: a block contains braces of its own. All of them, not the first —
  * nothing stops a second query at the same width further down the file.
@@ -315,8 +329,8 @@ function stampedRungs(text) {
  * @param {number} width
  * @returns {string|null} null when the file has no query at that width
  */
-function mediaBlock(text, width) {
-  const head = `@media (max-width: ${width}px) {`;
+function foldBlock(text, width) {
+  const head = foldHead(width);
   const blocks = [];
   let from = 0;
   for (;;) {

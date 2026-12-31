@@ -418,6 +418,13 @@ summary.ghost-icon-btn::-webkit-details-marker {
    selector's context decides which half renders, so the two cannot drift
    apart. Rungs come from `docs/reference/css-breakpoints.md`; no new widths.
 
+   The rungs are container queries in rem, because the controls grow with the
+   text and the screen does not: at 200% text the bar runs out of room at twice
+   the width. At the default text size 80, 63.9375, 48, 40 and 30rem are the
+   1280, 1023, 768, 640 and 480px of the table below. The container is called
+   `topbar`: `.topbar-frame` around the editor's bar, and Home's bar itself,
+   which uses the sm rung for its appearance choice.
+
    The ladder is a width budget, not a taste. Before B354 every rung was
    guessed and none of them held: the bar overflowed at *every* width below
    ~870px, and again in a band just above each breakpoint (641-657, 769-870,
@@ -448,6 +455,8 @@ summary.ghost-icon-btn::-webkit-details-marker {
      <= 640   collab stack  - its menu entry names who else is here
      <= 640   the Present caret - its one item, Companion, moves to the menu
      <= 480   nothing folds: the CTA sheds its word, the gutter halves
+     <  320   only with enlarged text: the bell, the gutter and the language
+              trigger give back the room they gained with it
 
    The floor, walked pixel by pixel with no peers and with five (identical,
    because the stack has folded by then):
@@ -487,7 +496,7 @@ summary.ghost-icon-btn::-webkit-details-marker {
   display: none;
 }
 
-@media (max-width: 1280px) {
+@container topbar (max-width: 80rem) {
   .topbar > .topbar-fold-xl {
     display: none;
   }
@@ -508,7 +517,7 @@ summary.ghost-icon-btn::-webkit-details-marker {
   }
 }
 
-@media (max-width: 1023px) {
+@container topbar (max-width: 63.9375rem) {
   .topbar > .topbar-fold-lg {
     display: none;
   }
@@ -523,7 +532,7 @@ summary.ghost-icon-btn::-webkit-details-marker {
   }
 }
 
-@media (max-width: 768px) {
+@container topbar (max-width: 48rem) {
   .topbar > .topbar-fold-md {
     display: none;
   }
@@ -532,7 +541,7 @@ summary.ghost-icon-btn::-webkit-details-marker {
   }
 }
 
-@media (max-width: 640px) {
+@container topbar (max-width: 40rem) {
   /* The Present caret is the one rung inside a bar child: Present stays, its
      extras fold, and the CTA gets back the corners the caret had squared. */
   .topbar-present-group > .topbar-fold-sm,
@@ -571,7 +580,7 @@ summary.ghost-icon-btn::-webkit-details-marker {
   }
 }
 
-@media (max-width: 480px) {
+@container topbar (max-width: 30rem) {
   /* A phone. Nothing further folds here - the four controls left are the
      minimum the editor needs - so the room comes out of the two things that
      still spend it on decoration: the CTA's word and the outer gutter. */
@@ -594,6 +603,33 @@ summary.ghost-icon-btn::-webkit-details-marker {
   }
 }
 
+/* A phone with enlarged text: narrower than 20rem, which at the default text
+   size is less than the smallest phone (320px) and so never applies. Nothing
+   can fold any more and the text has to keep its size, so the room comes out
+   of what grew along with it without saying anything: the gutter, the language
+   caret, the empty spacer's gap and the box around the bell
+   (editor/20-editor-layout.css). */
+@container topbar (max-width: 19.9375rem) {
+  .topbar {
+    padding-left: max(var(--ps-space-1), env(safe-area-inset-left, 0));
+    padding-right: max(var(--ps-space-1), env(safe-area-inset-right, 0));
+  }
+  .topbar .lang-menu .dropdown-caret,
+  .topbar-spacer {
+    display: none;
+  }
+
+  /* The more-menu spans the screen, like the language menu below: hung from
+     its trigger, it ran off the left edge. */
+  .topbar > .dropdown > .dropdown-menu {
+    position: fixed;
+    left: var(--ps-space-1);
+    right: var(--ps-space-1);
+    top: auto;
+    min-width: 0;
+  }
+}
+
 /* Language menu wrapper: positioning context for the translate-invite popover */
 .lang-menu-wrapper {
   position: relative;
@@ -611,7 +647,7 @@ summary.ghost-icon-btn::-webkit-details-marker {
   display: none;
 }
 
-@media (max-width: 1280px) {
+@container topbar (max-width: 80rem) {
   /* The floor above exists so a longer language name does not reflow the bar.
      The code is fixed-width by construction, so the floor has nothing to hold
      and only costs room the title needs. */
@@ -629,7 +665,7 @@ summary.ghost-icon-btn::-webkit-details-marker {
   min-width: 15rem;
 }
 
-@media (max-width: 480px) {
+@container topbar (max-width: 30rem) {
   /* Hung from the trigger's right edge, the menu ran 48px off the left of a
      320px screen and cut every row's first word (DY-874). On a phone it spans
      the screen between the gutters instead; `top` stays at its static

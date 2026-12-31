@@ -1,3 +1,20 @@
+/* The box around the editor's bar, there to be measured: a container query
+   cannot style the element it measures, and the bar's own padding and gap are
+   on the fold ladder (shell/10-shell-topbar-dropdown.css). As the shell's flex
+   item it carries the stacking order. */
+.topbar-frame {
+  container: topbar / inline-size;
+  flex-shrink: 0;
+  z-index: var(--z-sticky);
+}
+
+/* The ladder's last band, a phone with enlarged text. */
+@container topbar (max-width: 19.9375rem) {
+  .is-editor .notification-bell-btn {
+    width: 36px;
+  }
+}
+
 /* 3-column editor layout (editor route only): slides | canvas | inspector.
    Two rows: row 1 holds the head of each working column - the slide bar with
    Canvas | Fields over the canvas, the rail head with Inspector | Comments over

@@ -48,6 +48,12 @@
   text-decoration: none;
 }
 
+@media (max-width: 640px) {
+  .settings-page .settings-overview-link {
+    padding-inline: var(--ps-space-2);
+  }
+}
+
 .settings-page .topbar-title {
   flex: 1;
   min-width: 0;
