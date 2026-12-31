@@ -459,7 +459,6 @@
     "slides-drawer-toggle"
   ],
   "shell/40-sidebar.css": [
-    "app-bottom-tabs",
     "app-bottom-tabs-inner",
     "app-shell",
     "app-sidebar",

@@ -338,6 +338,7 @@ export function createEditorTopbarMoreMenu({
     title: t('common.moreOptions', 'More options'),
     ariaLabel: t('common.moreOptions', 'More options'),
     menuClass: 'dropdown-menu-right',
+    fitScreen: true,
     // `btnAnalyze` is null where AI is off,
     // `btnAnalytics` where analytics is, `btnCompanion` where live is;
     // `append` would print that.

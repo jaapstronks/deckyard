@@ -736,6 +736,7 @@ export function createLanguageMode({
     triggerClass: 'btn btn-secondary btn-sm',
     triggerContent: [langMenuLabel, langMenuCode, makeDropdownCaret()],
     detailsClass: 'lang-menu',
+    fitScreen: true,
     ariaLabel: t('editor.langMode.title', 'Language mode (edit + present)'),
   });
   const menu = langMenu.menu;

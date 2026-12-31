@@ -13,6 +13,40 @@
 import { h, installDismissOnOutside } from './index.js';
 import { makeDropdownCaret } from './icons.js';
 
+/** Room left between a fitted menu and the edge or tab bar below it, in px. */
+const MENU_GAP = 8;
+
+/**
+ * Keep an open menu above the bottom of the screen, and above the tab bar
+ * where a page has one: the menu gets the room that is left as its maximum
+ * height and scrolls inside it. The room is measured because the bar above
+ * grows with the text size, so no constant in the stylesheet holds.
+ *
+ * For a menu that hangs from a bar that stays put. A menu inside a scrolling
+ * panel does not need it: there the panel scrolls.
+ *
+ * @param {HTMLElement} details - the `<details class="dropdown">`
+ * @param {HTMLElement} menu - its `.dropdown-menu`
+ * @returns {Function} detach
+ */
+export function installMenuFit(details, menu) {
+  const fit = () => {
+    if (!details.open) return;
+    const tabs = document.querySelector('.app-bottom-tabs');
+    const tabsRect = tabs?.getBoundingClientRect();
+    const floor = tabsRect?.height ? tabsRect.top : window.innerHeight;
+    const room = floor - menu.getBoundingClientRect().top - MENU_GAP;
+    menu.style.setProperty('--dropdown-room', `${Math.max(0, room)}px`);
+  };
+  menu.classList.add('is-fitted');
+  details.addEventListener('toggle', fit);
+  window.addEventListener('resize', fit);
+  return () => {
+    details.removeEventListener('toggle', fit);
+    window.removeEventListener('resize', fit);
+  };
+}
+
 /**
  * Build a details-based dropdown (trigger `<summary>` + `.dropdown-menu`).
  *
@@ -34,6 +68,8 @@ import { makeDropdownCaret } from './icons.js';
  * @param {Array<Node>} [opts.items] - initial menu children.
  * @param {boolean} [opts.dismissOnOutside=true] - install outside-click +
  *   Escape dismissal. Submenus pass `false` (the parent menu owns dismissal).
+ * @param {boolean} [opts.fitScreen=false] - keep the open menu on screen and
+ *   let it scroll, see `installMenuFit`. For menus in a top bar.
  * @returns {{ el: HTMLElement, details: HTMLElement, summary: HTMLElement,
  *   menu: HTMLElement, close: Function, detach: Function }}
  */
@@ -48,6 +84,7 @@ export function createDropdown({
   menuClass,
   items,
   dismissOnOutside = true,
+  fitScreen = false,
 } = {}) {
   let content = triggerContent;
   if (content == null && label != null) {
@@ -78,14 +115,20 @@ export function createDropdown({
     details.open = false;
   };
 
-  let detach = () => {};
+  const detachers = [];
   if (dismissOnOutside) {
-    detach = installDismissOnOutside({
-      rootEl: details,
-      isOpen: () => !!details.open,
-      close,
-    });
+    detachers.push(
+      installDismissOnOutside({
+        rootEl: details,
+        isOpen: () => !!details.open,
+        close,
+      }),
+    );
   }
+  if (fitScreen) detachers.push(installMenuFit(details, menu));
+  const detach = () => {
+    for (const d of detachers) d();
+  };
 
   return { el: details, details, summary, menu, close, detach };
 }
