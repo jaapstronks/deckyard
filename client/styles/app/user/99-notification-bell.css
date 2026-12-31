@@ -62,10 +62,11 @@
   top: calc(100% + var(--ps-space-2));
   right: 0;
   z-index: var(--z-drawer);
-  width: 340px;
-  /* The room below the bar, measured by `createMenuFit`
-     (client/lib/dom/dropdown.js). */
-  max-height: min(420px, var(--dropdown-room, 420px));
+  /* 340 x 420 px, and more with enlarged text. The width leaves the
+     bell its distance to the right edge; the height stops at the room below
+     the bar, measured by `createMenuFit` (client/lib/dom/dropdown.js). */
+  width: max(340px, min(21.25rem, 60vw));
+  max-height: min(max(420px, 26.25rem), var(--dropdown-room, 420px));
   display: none;
   flex-direction: column;
   background: hsl(var(--app-bg-elevated));
@@ -119,13 +120,6 @@
   background: hsl(var(--app-accent-soft));
 }
 
-/* A finger needs a 44px target; the header actions grow to it. */
-@media (pointer: coarse) {
-  .notification-bell-mark-all {
-    min-height: 44px;
-  }
-}
-
 /* Filter chips (events-inbox lenses: All / Mentions / Unread / Archived) */
 .notification-bell-filters {
   display: flex;
@@ -164,7 +158,7 @@
 .notification-bell-list {
   flex: 1;
   overflow-y: auto;
-  max-height: 360px;
+  max-height: max(360px, 22.5rem);
 }
 
 /* Row wrapper: the item button plus its absolutely positioned archive button.
@@ -317,6 +311,28 @@
   background: hsl(var(--app-accent-primary));
   border-radius: var(--ps-radius-full);
   margin-top: 0.4rem;
+}
+
+/* A finger needs a 44px target and has no hover to reveal the archive
+   button with. */
+@media (pointer: coarse) {
+  .notification-bell-mark-all,
+  .notification-bell-filter-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .notification-bell-item {
+    padding-right: max(var(--ps-space-9), 44px);
+  }
+
+  .notification-bell-archive-btn {
+    top: 0;
+    right: 0;
+    min-width: 44px;
+    min-height: 44px;
+    opacity: 1;
+  }
 }
 
 /* On a low screen, such as a phone on its side, the header and filters would

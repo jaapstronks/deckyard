@@ -128,7 +128,27 @@ test('the stylesheet holds the notification panel to the measured room', () => {
     'client/styles/app/user/99-notification-bell.css',
     'utf8',
   );
-  assert.match(css, /max-height: min\(420px, var\(--dropdown-room, 420px\)\);/);
+  assert.match(
+    css,
+    /max-height: min\(max\(420px, 26\.25rem\), var\(--dropdown-room, 420px\)\);/,
+  );
+});
+
+test('on a touch screen every button in the notification panel is 44px', () => {
+  const css = readFileSync(
+    'client/styles/app/user/99-notification-bell.css',
+    'utf8',
+  );
+  const coarse = css.match(/@media \(pointer: coarse\) \{([\s\S]*?)\n\}/)[1];
+  for (const button of ['mark-all', 'filter-btn', 'archive-btn']) {
+    assert.match(
+      coarse,
+      new RegExp(
+        `\\.notification-bell-${button}[,\\s][^}]*min-width: 44px;\\s*min-height: 44px;`,
+      ),
+      button,
+    );
+  }
 });
 
 test('a menu outside a top bar keeps its own height', (t) => {
