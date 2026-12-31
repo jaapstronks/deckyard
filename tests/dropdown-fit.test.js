@@ -25,6 +25,8 @@ globalThis.fetch = async () =>
   new Response('{}', { headers: { 'content-type': 'application/json' } });
 
 const { createDropdown } = await import('../client/lib/dom/dropdown.js');
+const { createNotificationBell } =
+  await import('../client/views/user/notification-bell.js');
 const { createUserMenu } = await import('../client/views/user/user-menu.js');
 
 const MENU_TOP = 64;
@@ -87,6 +89,46 @@ test('an open menu follows a resize, until it is detached', (t) => {
   window.innerHeight = 800;
   window.dispatchEvent(new window.Event('resize'));
   assert.equal(room(menu), `${320 - MENU_TOP - GAP}px`);
+});
+
+test('the notification panel ends above the tab bar and follows a resize', (t) => {
+  globalThis.EventSource = class {
+    addEventListener() {}
+    close() {}
+  };
+  const bell = createNotificationBell({
+    api: async () => ({ notifications: [], unreadCount: 0 }),
+  });
+  document.body.append(bell.el);
+  t.after(() => {
+    bell.detach();
+    document.body.replaceChildren();
+  });
+  const panel = bell.el.querySelector('.notification-bell-dropdown');
+  panel.getBoundingClientRect = rect(54, 420);
+  window.innerHeight = 375;
+  addTabBar(306, 69);
+
+  bell.el.querySelector('.notification-bell-btn').click();
+  assert.equal(room(panel), `${306 - 54 - GAP}px`);
+
+  document.querySelector('.app-bottom-tabs').remove();
+  window.innerHeight = 390;
+  window.dispatchEvent(new window.Event('resize'));
+  assert.equal(room(panel), `${390 - 54 - GAP}px`);
+
+  bell.detach();
+  window.innerHeight = 800;
+  window.dispatchEvent(new window.Event('resize'));
+  assert.equal(room(panel), `${390 - 54 - GAP}px`);
+});
+
+test('the stylesheet holds the notification panel to the measured room', () => {
+  const css = readFileSync(
+    'client/styles/app/user/99-notification-bell.css',
+    'utf8',
+  );
+  assert.match(css, /max-height: min\(420px, var\(--dropdown-room, 420px\)\);/);
 });
 
 test('a menu outside a top bar keeps its own height', (t) => {

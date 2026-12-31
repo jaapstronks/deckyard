@@ -4,6 +4,7 @@
  */
 
 import { h, installDismissOnOutside } from '../../lib/dom/index.js';
+import { createMenuFit } from '../../lib/dom/dropdown.js';
 import { icon } from '../../lib/dom/icons.js';
 import {
   createSSEConnection,
@@ -187,6 +188,9 @@ export function createNotificationBell({ api }) {
     returnFocusEl: bellBtn,
   });
 
+  // Keep the panel on a low screen, such as a phone on its side.
+  const panelFit = createMenuFit(dropdown, () => isOpen);
+
   function updateBadge() {
     if (unreadCount > 0) {
       badge.textContent = unreadCount > 99 ? '99+' : String(unreadCount);
@@ -321,6 +325,7 @@ export function createNotificationBell({ api }) {
     if (isOpen) return;
     isOpen = true;
     dropdown.classList.add('is-open');
+    panelFit.fit();
     bellBtn.setAttribute('aria-expanded', 'true');
     loadNotifications();
   }
@@ -636,6 +641,7 @@ export function createNotificationBell({ api }) {
     },
     detach: () => {
       detachDismiss();
+      panelFit.detach();
       stream.stop();
     },
   };

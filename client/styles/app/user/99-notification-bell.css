@@ -63,7 +63,9 @@
   right: 0;
   z-index: var(--z-drawer);
   width: 340px;
-  max-height: 420px;
+  /* The room below the bar, measured by `createMenuFit`
+     (client/lib/dom/dropdown.js). */
+  max-height: min(420px, var(--dropdown-room, 420px));
   display: none;
   flex-direction: column;
   background: hsl(var(--app-bg-elevated));
@@ -287,6 +289,8 @@
   font-weight: 600;
   color: hsl(var(--app-text-primary));
   line-height: 1.35;
+  /* A word wider than the column would run under the unread dot. */
+  overflow-wrap: break-word;
 }
 
 .notification-bell-item-body {
@@ -313,6 +317,21 @@
   background: hsl(var(--app-accent-primary));
   border-radius: var(--ps-radius-full);
   margin-top: 0.4rem;
+}
+
+/* On a low screen, such as a phone on its side, the header and filters would
+   leave the list next to no height, so the panel scrolls as a whole. */
+@media (min-width: 481px) and (max-height: 480px) {
+  .notification-bell-dropdown {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .notification-bell-list {
+    flex: none;
+    max-height: none;
+    overflow-y: visible;
+  }
 }
 
 /* Mobile adjustments */
