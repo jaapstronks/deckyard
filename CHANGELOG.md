@@ -4,6 +4,36 @@ Notable changes to Deckyard. The format follows
 [Keep a Changelog](https://keepachangelog.com/); given the project's pace,
 entries are grouped per release rather than exhaustively listed.
 
+## [1.114.0](https://github.com/jaapstronks/deckyard/compare/v1.113.0...v1.114.0) (2026-12-31)
+
+
+### ⚠ BREAKING CHANGES
+
+* a renderer runner host needs a fresh installation from this release (new crun, units and runnerId); an installed runner keeps working until then.
+
+### Fixed
+
+* a deck saved just now reads "just now" on a slow clock (DY-938) ([#2097](https://github.com/jaapstronks/deckyard/issues/2097)) ([1f69d6d](https://github.com/jaapstronks/deckyard/commit/1f69d6d085453629f05486a0d5cd44f8e180a6b0))
+* an issued share link can no longer be changed (DY-918) ([#2088](https://github.com/jaapstronks/deckyard/issues/2088)) ([f2296df](https://github.com/jaapstronks/deckyard/commit/f2296dfd73669e83c05f8025c6d13c8de979f4e4))
+* bullets stay visible on a theme background in the accent colour (DY-933) ([#2090](https://github.com/jaapstronks/deckyard/issues/2090)) ([66a2295](https://github.com/jaapstronks/deckyard/commit/66a2295aa920cc475d833773b7938cef04fe6b67))
+* dates read as words, in the form the screen asks for (DY-932) ([#2091](https://github.com/jaapstronks/deckyard/issues/2091)) ([528a118](https://github.com/jaapstronks/deckyard/commit/528a11899524b27d05e87e9c3d6d655e132cda28))
+* keep every runner load path inside the installation (DY-892) ([#2092](https://github.com/jaapstronks/deckyard/issues/2092)) ([0fa4c54](https://github.com/jaapstronks/deckyard/commit/0fa4c54565c320b00e79ea30c7cbab7182901b94))
+* keep line breaks in confirm and prompt messages (DY-945) ([#2100](https://github.com/jaapstronks/deckyard/issues/2100)) ([63d7a6f](https://github.com/jaapstronks/deckyard/commit/63d7a6f75192d7de92a91e116c8f7bcbb2295ce3))
+* keep search and bell apart on Home with large text (DY-944) ([#2099](https://github.com/jaapstronks/deckyard/issues/2099)) ([f9df78d](https://github.com/jaapstronks/deckyard/commit/f9df78dd093025fd4e1de2887144389d5a386667))
+* keep search off the logo on Home with large text (DY-947) ([#2104](https://github.com/jaapstronks/deckyard/issues/2104)) ([4acb8fb](https://github.com/jaapstronks/deckyard/commit/4acb8fbc9d4283bb5317dc32bdac91d07ea21c98))
+* keep the editor's top bar on screen on an iPad (DY-950) ([#2106](https://github.com/jaapstronks/deckyard/issues/2106)) ([0e5f671](https://github.com/jaapstronks/deckyard/commit/0e5f671b23ac18048da0c05b358f0f0b1060f972))
+* keep the editor's top bar on screen with large text (DY-949) ([#2105](https://github.com/jaapstronks/deckyard/issues/2105)) ([6f7cf9b](https://github.com/jaapstronks/deckyard/commit/6f7cf9b59942533f331ab6e82cc41f4139f7515c))
+* keep the Home top bar on one row on a phone (DY-940) ([#2095](https://github.com/jaapstronks/deckyard/issues/2095)) ([60ce063](https://github.com/jaapstronks/deckyard/commit/60ce063a0e118b31b38d5f5e485bfa59780cde20))
+* keep the top bar menus on screen with large text (DY-946) ([#2102](https://github.com/jaapstronks/deckyard/issues/2102)) ([4ce1456](https://github.com/jaapstronks/deckyard/commit/4ce145602ff3dde5aebc6848470c907a29d14a05))
+* matrix cells read on every slide background (DY-934) ([#2093](https://github.com/jaapstronks/deckyard/issues/2093)) ([6e7e6f6](https://github.com/jaapstronks/deckyard/commit/6e7e6f60b9c8e502a10041439f4ed63ace3cfb2a))
+* the weekly digest writes its dates in the reader's language (DY-935) ([#2094](https://github.com/jaapstronks/deckyard/issues/2094)) ([29d3b73](https://github.com/jaapstronks/deckyard/commit/29d3b73236e4296b4d6f1db4b7ae8c7a842158fc))
+* views per day and API usage name the stored day (DY-937) ([#2096](https://github.com/jaapstronks/deckyard/issues/2096)) ([ad648c1](https://github.com/jaapstronks/deckyard/commit/ad648c102215e3045443057f48dac10bd400eb36))
+
+
+### Changed
+
+* release the runner load paths as a beta minor ([05565e5](https://github.com/jaapstronks/deckyard/commit/05565e5d64a2960c48258fe695cb6b1d1d0cf279))
+
 ## [1.113.0](https://github.com/jaapstronks/deckyard/compare/v1.112.1...v1.113.0) (2026-12-24)
 
 
