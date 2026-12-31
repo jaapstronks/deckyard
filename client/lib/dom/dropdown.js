@@ -17,7 +17,7 @@ import { makeDropdownCaret } from './icons.js';
 const MENU_GAP = 8;
 
 /**
- * Keep an open menu above the bottom of the screen, and above the tab bar
+ * Keep an open menu or panel above the bottom of the screen, and above the tab bar
  * where a page has one: the menu gets the room that is left as its maximum
  * height and scrolls inside it. The room is measured because the bar above
  * grows with the text size, so no constant in the stylesheet holds.
@@ -25,25 +25,41 @@ const MENU_GAP = 8;
  * For a menu that hangs from a bar that stays put. A menu inside a scrolling
  * panel does not need it: there the panel scrolls.
  *
- * @param {HTMLElement} details - the `<details class="dropdown">`
- * @param {HTMLElement} menu - its `.dropdown-menu`
- * @returns {Function} detach
+ * The stylesheet reads the room from `--dropdown-room`. A `<details>` menu
+ * takes `installMenuFit`, which measures when it opens; a panel with a state
+ * of its own calls `fit` right after it is shown.
+ *
+ * @param {HTMLElement} menu
+ * @param {() => boolean} isOpen
+ * @returns {{ fit: Function, detach: Function }}
  */
-export function installMenuFit(details, menu) {
+export function createMenuFit(menu, isOpen) {
   const fit = () => {
-    if (!details.open) return;
+    if (!isOpen()) return;
     const tabs = document.querySelector('.app-bottom-tabs');
     const tabsRect = tabs?.getBoundingClientRect();
     const floor = tabsRect?.height ? tabsRect.top : window.innerHeight;
     const room = floor - menu.getBoundingClientRect().top - MENU_GAP;
     menu.style.setProperty('--dropdown-room', `${Math.max(0, room)}px`);
   };
+  window.addEventListener('resize', fit);
+  return { fit, detach: () => window.removeEventListener('resize', fit) };
+}
+
+/**
+ * `createMenuFit` for the menu of a `<details class="dropdown">`.
+ *
+ * @param {HTMLElement} details - the `<details class="dropdown">`
+ * @param {HTMLElement} menu - its `.dropdown-menu`
+ * @returns {Function} detach
+ */
+export function installMenuFit(details, menu) {
+  const { fit, detach } = createMenuFit(menu, () => details.open);
   menu.classList.add('is-fitted');
   details.addEventListener('toggle', fit);
-  window.addEventListener('resize', fit);
   return () => {
     details.removeEventListener('toggle', fit);
-    window.removeEventListener('resize', fit);
+    detach();
   };
 }
 
