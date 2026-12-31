@@ -3,6 +3,8 @@ import path from 'node:path';
 import { envInt } from '../config/utils.js';
 import { isAppError, getStatusCode, errorToResponse } from './errors.js';
 import { logError } from './logger.js';
+import { logFailure } from './log-failure.js';
+import { boundErrorDetails, boundErrorText } from './error-bounds.js';
 import { reasonEntry } from '../storage/reasons.js';
 import { assertErrorDetails, locateDetails } from './error-details.js';
 
@@ -181,10 +183,12 @@ export function jsonError(
   { details, headers } = {},
 ) {
   const body = { ok: false, error: code };
-  if (message != null && message !== '') body.message = message;
+  if (message != null && message !== '') {
+    body.message = boundErrorText(message);
+  }
   if (details != null) {
     assertErrorDetails(code, details);
-    body.details = details;
+    body.details = boundErrorDetails(details);
   }
   serveJson(res, status, body, headers || {});
   return true;
@@ -422,8 +426,8 @@ export function withErrorHandler(moduleName, handler) {
       const reqCtx = [ctx?.req?.method, ctx?.url?.pathname]
         .filter(Boolean)
         .join(' ');
-      logError(
-        moduleName,
+      logFailure(
+        (...parts) => logError(moduleName, ...parts),
         reqCtx ? `Error handling ${reqCtx}:` : 'Error:',
         err,
       );

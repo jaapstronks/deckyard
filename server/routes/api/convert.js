@@ -16,6 +16,7 @@ import { getConvertParams } from '../../utils/request-validators.js';
 import { generatedDeckToParts } from '../../utils/ai/index.js';
 import { loadAiThemeContext } from '../../utils/themes.js';
 import { createLogger } from '../../utils/logger.js';
+import { logFailure } from '../../utils/log-failure.js';
 import { sseWrite, sseError, openSseStream } from '../../utils/sse.js';
 import { clientDisconnectSignal } from '../../utils/client-disconnect.js';
 import { dispatchRoutes } from '../../utils/router.js';
@@ -374,7 +375,7 @@ async function handleConvertStream({
     if (signal.aborted) {
       log.info('[Convert Stream] cancelled by the client');
     } else {
-      log.error('[Convert Stream] Error:', e);
+      logFailure(log.error, '[Convert Stream] Error:', e);
       sseError(res, e.message || 'Conversion failed');
     }
   }

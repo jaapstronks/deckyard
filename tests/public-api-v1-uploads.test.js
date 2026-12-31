@@ -23,6 +23,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { format } from 'node:util';
 import { createMockReq, createMockRes } from './helpers/http-mocks.js';
 
 process.env.DEFAULT_ORGANIZATION_ID = '00000000-0000-0000-0000-0000000000aa';
@@ -321,6 +322,31 @@ describe('POST /api/v1/uploads', () => {
         /Unsupported content type.*PNG, JPG, GIF, WebP, SVG/,
       );
     }
+  });
+
+  test('a refusal does not repeat a megabyte the caller sent', async () => {
+    const long = 'x'.repeat(1024 * 1024);
+    const slides = `/presentations/${DECK}/slides`;
+    const scopes = ['read', 'write'];
+    const logged = [];
+    const original = console.error;
+    console.error = (...args) => logged.push(format(...args));
+    try {
+      for (const res of [
+        await upload({ dataUrl: `data:image/${long};base64,${PNG}` }),
+        await call('POST', slides, { scopes, body: { type: long } }),
+        await call('PUT', `${slides}/s1`, { scopes, body: { type: long } }),
+      ]) {
+        assert.equal(res.status, 400);
+        assert.equal(res.body.error, 'bad_request');
+        assert.match(res.body.message, /^Un(supported|known).*x{100}/);
+        assert.ok(JSON.stringify(res.body).length < 2200);
+      }
+    } finally {
+      console.error = original;
+    }
+    assert.equal(logged.length, 3);
+    for (const line of logged) assert.ok(line.length < 2200, `${line.length}`);
   });
 
   test('a file over the storage ceiling is a 400, a body over the cap a 413', async () => {

@@ -16,6 +16,7 @@ import {
   DeckImagesRefusal,
   readDeckImageFiles,
 } from '../../../services/deck-images-import.js';
+import { logFailure } from '../../../utils/log-failure.js';
 const log = createLogger('import-slides-as-images');
 
 /**
@@ -162,7 +163,7 @@ export async function handlePresentationImportSlidesAsImages(
     }
     // A refusal of the files has its sentence above; anything else is a
     // server fault, logged here and not repeated to the client.
-    log.error('[import-slides] Error:', err?.message, err?.stack);
+    logFailure(log.error, '[import-slides] Error:', err);
     sendError('Failed to import slides');
     return true;
   }

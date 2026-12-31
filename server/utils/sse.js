@@ -1,5 +1,6 @@
 import { guardSseConnection } from './sse-limiter.js';
 import { clientDisconnectSignal } from './client-disconnect.js';
+import { boundErrorText } from './error-bounds.js';
 
 /**
  * Default interval for the per-connection comment heartbeat. 15s keeps
@@ -149,7 +150,10 @@ function formatSSEMessage(event, data) {
  * @returns {{message: string}}
  */
 export function sseErrorPayload(message, extra = null) {
-  return { message: String(message || 'Unknown error'), ...(extra || {}) };
+  return {
+    message: boundErrorText(String(message || 'Unknown error')),
+    ...(extra || {}),
+  };
 }
 
 /**

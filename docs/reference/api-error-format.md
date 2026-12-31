@@ -147,6 +147,28 @@ Thrown `AppError`s serialize via `toJSON()` into the same envelope (the code
 defaults from the HTTP status, see `codeForStatus`); the top-level handler and
 `withErrorHandler` emit it too.
 
+### How long an error may be, and what is logged
+
+A refusal often quotes what it refuses (`Unknown slide type: …`), so the caller
+would decide how long the answer and the log line are, up to the request-body
+cap. One bound covers both:
+
+- **The answer**: `message`, and every string inside `details`, is at most
+  `MAX_ERROR_TEXT` (2000) characters. A longer one is cut in the middle and says
+  how many characters were left out. The emitters do this (`jsonError()`,
+  `AppError.toJSON()`, `errorToResponse()`, `sendV1Error()`, `sseError()`, the
+  MCP `toolError`), so code that throws may quote freely. Keys, codes, statuses
+  and list lengths do not change. Source:
+  [`server/utils/error-bounds.js`](../../server/utils/error-bounds.js).
+- **The log**: a catch-all logs through `logFailure()`
+  ([`server/utils/log-failure.js`](../../server/utils/log-failure.js)), never
+  the caught error directly. Below 500 that is one bounded line with status,
+  code and sentence, line breaks removed and no stack; from 500 up it is the
+  whole error with its stack.
+
+Pinned by `tests/refusal-bounds.test.js`, and through the real v1 router by
+`tests/public-api-v1-uploads.test.js`.
+
 ## Consuming it (client)
 
 `api()` (`client/lib/api.js`) is the single choke point. On a non-2xx JSON body it
