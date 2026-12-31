@@ -4,6 +4,16 @@ Notable changes to Deckyard. The format follows
 [Keep a Changelog](https://keepachangelog.com/); given the project's pace,
 entries are grouped per release rather than exhaustively listed.
 
+## [1.114.1](https://github.com/jaapstronks/deckyard/compare/v1.114.0...v1.114.1) (2026-12-31)
+
+
+### Fixed
+
+* keep the notification panel on screen on a phone held sideways (DY-955) ([#2112](https://github.com/jaapstronks/deckyard/issues/2112)) ([57cf838](https://github.com/jaapstronks/deckyard/commit/57cf8386e6d9656311924abbfba9a7c29fbc4f1f))
+* keep the notification panel on screen on an older iPhone (DY-951) ([#2108](https://github.com/jaapstronks/deckyard/issues/2108)) ([82d1c33](https://github.com/jaapstronks/deckyard/commit/82d1c33e26927b99cc4627f954c4ac0474a156ca))
+* let the notification panel grow with enlarged text ([#2113](https://github.com/jaapstronks/deckyard/issues/2113)) ([6c42c19](https://github.com/jaapstronks/deckyard/commit/6c42c1988374e5ea0f5cf7e7270812ee843aaa28))
+* show the whole notification panel on a phone (DY-954) ([#2111](https://github.com/jaapstronks/deckyard/issues/2111)) ([6edb46b](https://github.com/jaapstronks/deckyard/commit/6edb46bf0ebea28c802df0db0ee16658ef38c9bd))
+
 ## [1.114.0](https://github.com/jaapstronks/deckyard/compare/v1.113.0...v1.114.0) (2026-12-31)
 
 
