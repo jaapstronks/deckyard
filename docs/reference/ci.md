@@ -79,6 +79,20 @@ Every external action is pinned to a full commit SHA, with the version it belong
 
 A bump by hand follows the same steps. A fork takes the pins from upstream in its merge round and does not bump them itself.
 
+## Package versions
+
+Dependabot groups the minor and patch updates of npm packages in one weekly pull request. It does not run our install scripts, so that pull request stays red when it touches a vendored package: `client/vendor/` still holds the old copies. It can also leave the root of `package-lock.json` out of step with `package.json`, which `tests/optional-dependencies-gate.test.js` refuses. Rebasing it does not help; replace it with a pull request of your own:
+
+1. Branch from a fresh `main` and take over `package.json` and `package-lock.json` from the Dependabot branch. Keep any newer version `main` has in the meantime.
+2. Run `npm install --package-lock-only --ignore-scripts`, which settles the root of the lockfile.
+3. Run `npm ci` and `npm run vendor:collab`, and commit everything that changes in `client/vendor/`. The install itself rewrites the icons, KaTeX, hls.js and the other vendored copies; only `collab.js` needs its own command.
+4. List what moved in the lockfile, the indirect packages too: a patch can pull in a new major of its own dependency. Read the release notes of every package that runs in production, and look for new install scripts.
+5. Run `npm run lint`, `npm run format:check`, `npm test`, `npm run test:pg` and `npm audit`.
+6. Check by hand what the suite does not see: with a new `lucide-static`, the icons whose drawing changed; with a new Hocuspocus, live editing in two tabs.
+7. Close the Dependabot pull request with a link to the replacement.
+
+The reviewer of the replacement repeats steps 3 and 4 and waits for a green run. A pull request that only touches development tools and is green needs no replacement: read the lockfile diff and the source changes, and run the lint.
+
 ## Running it locally
 
 | Job                | Command                                                                                                         |
