@@ -226,7 +226,7 @@ export function createEditorTopbarMoreMenu({
     onclick: () => run(onShowShortcuts),
   });
 
-  // The bar halves of these three fold at their rung; `.topbar-fold-<rung>`
+  // The bar halves of these fold at their rung; `.topbar-fold-<rung>`
   // shows the entry here at exactly the widths where the bar hides the
   // control, so a deck always has one Export, one Share and one deck grid.
   const btnOverview = menuItem({
@@ -259,14 +259,14 @@ export function createEditorTopbarMoreMenu({
     onclick: () => run(onShare),
   });
 
-  // Analytics folds at the same rung, with one extra condition on top of the
+  // Analytics folds one rung earlier, with one extra condition on top of the
   // width: a deck that nobody can reach has nothing to count. Hidden inline
   // until the caller says otherwise — an inline `display: none` beats the fold
   // rule, so "no audience" wins at every width and the entry never leads to an
   // empty dashboard.
   const btnAnalytics = onOpenAnalytics
     ? menuItem({
-        class: 'dropdown-item topbar-fold-lg',
+        class: 'dropdown-item topbar-fold-xl',
         text: t('editor.analytics', 'Analytics'),
         onclick: () => run(onOpenAnalytics),
       })

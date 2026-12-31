@@ -143,19 +143,16 @@ summary.ghost-icon-btn::-webkit-details-marker {
   display: none;
 }
 
-/* Author display in topbar - shown after title */
+/* Author display in topbar - shown after title, on a wide desktop only (see
+   Topbar Responsive below). */
 .topbar-author {
-  display: inline-flex;
+  display: none;
   align-items: center;
   gap: var(--ps-space-2);
   padding: var(--ps-space-1) var(--ps-space-2);
   border-radius: var(--ps-radius-sm);
   background: hsl(var(--app-bg-sunken) / 0.5);
   flex-shrink: 0;
-}
-
-.topbar-author:empty {
-  display: none;
 }
 
 .topbar-author-avatar {
@@ -168,7 +165,7 @@ summary.ghost-icon-btn::-webkit-details-marker {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 100px;
+  max-width: 88px;
 }
 
 .topbar-pres-title {
@@ -430,11 +427,16 @@ summary.ghost-icon-btn::-webkit-details-marker {
    ~870px, and again in a band just above each breakpoint (641-657, 769-870,
    1025-1062) - which is how Share ended up half off-screen on a phone. The
    property to keep is that each band fits from its own low edge up, measured
-   with a title at its minimum and the collab avatar stack at its widest for
-   that band (five peers and a +N; see 107-collab-presence.css):
+   with every control the band can hold: a title at its minimum, the collab
+   avatar stack at its widest for that band (five peers and a +N; see
+   107-collab-presence.css), the analytics button of a shared deck, and the
+   longest translation. That is German ("Exportieren", "Präsentieren"), 57px
+   wider than English; Dutch follows 6px behind. In px to spare at the low
+   edge, German:
 
-     band  341-480  481-640  641-768  769-1023  1024-1280  1281+
-     fits  from 341 from 481 from 641 from 769  from 1024  from 1281
+     band   641-768  769-1023  1024-1280  1281-1399  1400+
+     mouse  64       116       85         106        81
+     touch  32       84        17         26         1
 
    And it has to fit in both pointer modes. Under `(hover: none)` - every
    phone and tablet, and CI's headless Chrome - the touch-target block in
@@ -444,12 +446,16 @@ summary.ghost-icon-btn::-webkit-details-marker {
 
    What leaves the bar, and where it goes:
 
-     <= 1280  author chip   - no mirror: the avatar two slots along says it
+     <  1400  author chip   - no mirror: it states, it does nothing, and its
+              name takes up to 88px that no narrower band has
+     <= 1280  analytics     - only there on a shared deck, and the least used
+              of the deck-level actions
+     <= 1280  the gap between controls, 12px to 8px
      <= 1280  collab stack  - capped to its first avatar and a +N count
      <= 1280  the language trigger drops to its code ("NL")
      <= 1023  save status   - no mirror: a transient chip, not an action
      <= 1023  undo / redo   - no mirror: the keyboard shortcuts keep working
-     <= 1023  slide overview, Export, analytics
+     <= 1023  slide overview, Export
      <= 768   Share
      <= 640   user avatar (Settings / Sign out / theme sit in the menu), seps
      <= 640   collab stack  - its menu entry names who else is here
@@ -476,9 +482,10 @@ summary.ghost-icon-btn::-webkit-details-marker {
    its rung (a deck without a publication or a share link has nothing to
    count), and before it joined the ladder its 32px sat outside the budget: a
    *shared* deck then overflowed up to 378px and only fitted from 379. A
-   control that is sometimes there is a control the budget has to carry, so it
-   folds at lg like the other two deck-level actions, and the floor is the
-   same number either way.
+   control that is sometimes there is a control the budget has to carry: the
+   floor is the same number either way. It folds at xl, because an iPad in
+   landscape (1024 to 1210px, 44px buttons) has no room for it beside the
+   labeled buttons.
 
    The notification bell never folds: its unread badge *is* the signal, and a
    badge inside a closed menu signals nothing. The title never folds either -
@@ -487,6 +494,14 @@ summary.ghost-icon-btn::-webkit-details-marker {
    `NEVER_FOLDS` table in `tests/topbar-fold-ladder.test.js`, which also
    checks that no bar child escapes this ladder unnoticed.
    ───────────────────────────────────────────────────────────────────────────── */
+
+/* The one element that appears instead of folding: 87.5rem is 1400px, the
+   first step of the ultra-wide scale. */
+@container topbar (min-width: 87.5rem) {
+  .topbar-author:not(:empty) {
+    display: inline-flex;
+  }
+}
 
 /* Above its rung a control shows in the bar and its menu counterpart hides. */
 .dropdown-menu > .topbar-fold-xl,
@@ -502,6 +517,10 @@ summary.ghost-icon-btn::-webkit-details-marker {
   }
   .dropdown-menu > .topbar-fold-xl {
     display: flex;
+  }
+
+  .topbar {
+    gap: var(--ps-space-2);
   }
 
   /* The language trigger keeps its control and sheds its label: the code says
