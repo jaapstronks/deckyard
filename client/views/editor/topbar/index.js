@@ -567,7 +567,7 @@ export function createEditorTopbar({
   topbarShareEl?.classList?.add('topbar-fold-md');
   userMenu.el.classList.add('topbar-fold-sm');
 
-  const topbarEl = h('div', { class: 'topbar' }, [
+  const bar = h('div', { class: 'topbar' }, [
     backBtn,
     topbarTitleEl,
     authorDisplayEl,
@@ -592,6 +592,8 @@ export function createEditorTopbar({
     notificationBell.el,
     userMenu.el,
   ]);
+  // What the fold ladder measures, see `.topbar-frame`.
+  const topbarEl = h('div', { class: 'topbar-frame' }, [bar]);
 
   detachers.push(languageMode.detach);
 

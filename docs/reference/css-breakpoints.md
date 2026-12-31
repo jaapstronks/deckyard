@@ -53,8 +53,10 @@ displays. `min-width` only — these never appear as a `max-width`.
 5. **Widths are always `px`.** `em`/`rem` media widths are not used: in a media
    query they follow the browser's default text size, not the page's own. Where
    a fold has to follow enlarged text, use a container query in `rem` at the
-   rung's default-size equivalent. Home's top bar does: 40rem is `sm`
-   (`client/styles/app/list/31-list-layout.css`).
+   rung's default-size equivalent. The top bars of the editor and Home do:
+   40rem is `sm`, 63.9375rem is `lg` (1023px). Both are a container named
+   `topbar`. A container query cannot style the container itself, so a bar
+   whose own padding or gap changes needs a box around it (`.topbar-frame`).
 6. **Always the `min-width:` / `max-width:` colon form.** The Media Queries 4
    range syntax — `(width <= 600px)`, `(400px <= width <= 900px)` — is rejected:
    it expresses the same thing in a shape the ladder check cannot compare, so
@@ -69,8 +71,9 @@ and because it got the answer wrong first.
 
 Its rule: a control has exactly one home at any width, the bar or the ⋯ menu,
 and `.topbar-fold-<rung>` marks **both halves** of one control so the two
-cannot flip at different widths. The rungs it folds at, the widths each band
-needs, and why the notification bell never folds are documented where the
+cannot flip at different widths. It folds in container queries in `rem`
+(rule 5), so enlarged text folds it earlier. The rungs it folds at, the widths
+each band needs, and why the notification bell never folds are documented where the
 rules live: `client/styles/app/shell/10-shell-topbar-dropdown.css`, section
 _Topbar Responsive_. `tests/topbar-fold-ladder.test.js` fails if a rung is
 only half wired.

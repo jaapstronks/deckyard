@@ -26,13 +26,15 @@ export function showEditorLoadingSkeleton(root) {
 
   const block = (cls) => h('div', { class: `skeleton-block ${cls}` });
 
-  const topbar = h('div', { class: 'topbar skeleton-topbar' }, [
-    block('skeleton-topbar-btn'),
-    block('skeleton-topbar-title'),
-    h('div', { class: 'skeleton-topbar-actions' }, [
-      block('skeleton-topbar-chip'),
-      block('skeleton-topbar-chip'),
+  const topbar = h('div', { class: 'topbar-frame' }, [
+    h('div', { class: 'topbar skeleton-topbar' }, [
       block('skeleton-topbar-btn'),
+      block('skeleton-topbar-title'),
+      h('div', { class: 'skeleton-topbar-actions' }, [
+        block('skeleton-topbar-chip'),
+        block('skeleton-topbar-chip'),
+        block('skeleton-topbar-btn'),
+      ]),
     ]),
   ]);
 

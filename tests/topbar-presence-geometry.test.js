@@ -19,6 +19,9 @@
  *    while its last control sits flush against a phone's edge, and
  * 3. no child of the bar overlaps the next one.
  *
+ * It walks the bar at 200% text as well: the controls grow with the text, and
+ * with folds in px the bar once ran up to 630px off the screen.
+ *
  * The presence session is a stand-in (the test server runs no collab
  * backend); what is under test is the bar's layout, not the transport.
  *
@@ -57,6 +60,13 @@ const skip =
  * brings a control back.
  */
 const WIDTHS = [341, 480, 481, 640, 641, 768, 769, 1023, 1024, 1280, 1281];
+
+/**
+ * The editor's widths at 200% text: the smallest phone, where the bar is
+ * tightest, the px rungs it used to fold at, and both sides of its xs and sm
+ * folds, which sit at twice their width here.
+ */
+const LARGE_TEXT_WIDTHS = [320, 360, 480, 641, 769, 960, 961, 1024, 1280, 1281];
 
 /**
  * Home's widths: the band edges, and the stretch above sm where enlarged text
@@ -383,17 +393,34 @@ async function walkLadder(mode) {
     });
 
     const failures = [];
-    for (const width of WIDTHS) {
-      await resize(width);
-      assert.ok(
-        await page.evaluate((q) => matchMedia(q).matches, mode.query),
-        `the ${mode.name} launch must match ${mode.query} at ${width}px`,
-      );
-      for (const peers of PEER_COUNTS) {
-        await page.evaluate((n) => window.__setPeers(n), peers);
-        const found = await page.evaluate(measureTopbar);
-        for (const f of found)
-          failures.push(`${width}px, ${peers} peers: ${f}`);
+    for (const [text, widths] of [
+      ['100%', WIDTHS],
+      ['200%', LARGE_TEXT_WIDTHS],
+    ]) {
+      await page.evaluate((size) => {
+        document.documentElement.style.fontSize = size;
+      }, text);
+      for (const width of widths) {
+        await resize(width);
+        assert.ok(
+          await page.evaluate((q) => matchMedia(q).matches, mode.query),
+          `the ${mode.name} launch must match ${mode.query} at ${width}px`,
+        );
+        for (const peers of PEER_COUNTS) {
+          await page.evaluate((n) => window.__setPeers(n), peers);
+          const found = await page.evaluate(measureTopbar);
+          for (const f of found)
+            failures.push(`${width}px, ${text} text, ${peers} peers: ${f}`);
+        }
+        // The more-menu holds Settings and Sign out once the avatar folds.
+        await page.evaluate(() => {
+          document.querySelector('.topbar > .dropdown').open = true;
+        });
+        for (const f of await page.evaluate(measureTopbar))
+          failures.push(`${width}px, ${text} text, menu open: ${f}`);
+        await page.evaluate(() => {
+          document.querySelector('.topbar > .dropdown').open = false;
+        });
       }
     }
 
