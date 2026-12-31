@@ -333,6 +333,30 @@
     border-radius: var(--ps-radius-xl);
   }
 
+  /* The sheet lies over what is fixed to the bottom of a phone screen: the
+     tab bar on Home and the "Open slides" button in the editor. It stacks
+     inside the top bar, so the bar itself has to rise, past the slides drawer
+     too, for as long as the sheet is open. Both bars read `--topbar-layer`
+     (shell/40-sidebar.css, editor/20-editor-layout.css). */
+  body:has(.notification-bell-dropdown.is-open) {
+    --topbar-layer: calc(var(--z-drawer) + 1);
+  }
+
+  /* With enlarged text the header and filters fill the sheet and leave the
+     list no height, so there the sheet scrolls as a whole. */
+  @container topbar (max-width: 19.9375rem) {
+    .notification-bell-dropdown {
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+
+    .notification-bell-list {
+      flex: none;
+      max-height: none;
+      overflow-y: visible;
+    }
+  }
+
   /* Touch has no hover, so the archive affordance must stay visible. */
   .notification-bell-archive-btn {
     opacity: 1;

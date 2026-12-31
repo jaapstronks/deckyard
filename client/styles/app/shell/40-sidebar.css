@@ -15,7 +15,7 @@
   top: 0;
   left: 0;
   right: 0;
-  z-index: var(--z-header);
+  z-index: var(--topbar-layer, var(--z-header));
 }
 
 .app-shell.has-sidebar > .app-sidebar {

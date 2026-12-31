@@ -5,7 +5,7 @@
 .topbar-frame {
   container: topbar / inline-size;
   flex-shrink: 0;
-  z-index: var(--z-sticky);
+  z-index: var(--topbar-layer, var(--z-sticky));
 }
 
 /* The ladder's last band, a phone with enlarged text. */
